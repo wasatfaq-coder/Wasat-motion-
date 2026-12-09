@@ -29,7 +29,7 @@ try{
  const packet=JSON.parse(fs.readFileSync(auto.request,'utf8'));
  assert.equal(packet.referenceRequired,false);
  assert.ok(packet.sheets.length&&fs.existsSync(packet.sheets[0].file));
- const event={hook_event_name:'PostToolUse',tool_name:'Bash',cwd:dir,tool_input:{command:'npm run author:anatomy -- --render'},
+ const event={hook_event_name:'PostToolUse',tool_name:'Bash',cwd:dir,tool_input:{command:'npm run export:preview -- --candidate'},
   tool_response:{stderr:'WASAT_MOTION_EXPERT_REQUEST '+JSON.stringify({request:auto.request})}};
  const hook=(e)=>spawnSync(process.execPath,['.claude/hooks/route-motion-expert.mjs'],
   {env:{...process.env,CLAUDE_PROJECT_DIR:dir},input:JSON.stringify(e),encoding:'utf8'}).stdout;

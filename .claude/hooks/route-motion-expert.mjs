@@ -10,7 +10,7 @@ try{
  let input='';
  for await(const chunk of process.stdin)input+=chunk;
  const e=JSON.parse(input);
- if(e.hook_event_name!=='PostToolUse'||e.tool_name!=='Bash'||!/author:anatomy|export:preview|review:motion|scripts\/(?:master|author-anatomy-draft|export-anatomy-short)\.mjs/.test(e.tool_input?.command??''))process.exit(0);
+ if(e.hook_event_name!=='PostToolUse'||e.tool_name!=='Bash'||!/export:preview|review:motion|scripts\/(?:master|export-anatomy-short)\.mjs/.test(e.tool_input?.command??''))process.exit(0);
  const result=e.tool_response??{};
  const output=typeof result==='string'?result:[result.stdout,result.stderr,result.output].filter(x=>typeof x==='string').join('\n');
  const line=output.split('\n').reverse().find(s=>s.startsWith('WASAT_MOTION_EXPERT_REQUEST '));

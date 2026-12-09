@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {releaseScope} from './lib/topic-intake.mjs';
+import {requireTopic} from './lib/topic.mjs';
+import {productionStagingProblems} from './lib/production-staging.mjs';
+const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+if(process.argv.includes('--selftest')){
+ const a={id:'open',unit:'first',hero:'shutter',heroDescription:'Заслонка закрывает рабочее окно',before:'Глаз скрыт за створкой',action:{kind:'reveal',what:'Заслонка сдвигается вниз'},result:'Глаз становится виден',witness:'Кромка створки и открытый глаз'};
+ const b={id:'test',unit:'second',hero:'press',heroDescription:'Рычажный печатный пресс выдаёт жетоны',before:'Выходная направляющая пуста',action:{kind:'transfer',what:'Пресс выталкивает три жетона'},result:'Три слова стоят вместе вне пресса',witness:'Три жетона на направляющей',handoff:{from:'open',connects:'Проверяем похожую ошибку на словах'}};
+ const trial={version:1,scenes:[a,b]};
+ const opts={scope:{episode:{unitIds:['first','second']}},timeline:{scenes:[{id:'open'},{id:'test'}]}};
+ const bad=(patch,re)=>assert.match(productionStagingProblems({version:1,scenes:[a,{...b,...patch}]},opts).join('; '),re);
+ assert.deepEqual(productionStagingProblems(trial,opts),[]);
+ assert.match(productionStagingProblems(null,opts).join(),/пустой/);
+ bad({hero:a.hero},/повтор предмета/);
+ bad({action:{kind:'compare',what:'Камера приближает тот же предмет'}},/смена ракурса/);
+ bad({result:a.result},/план-дубль/);
+ bad({result:b.before},/до и после/);
+ bad({witness:''},/без озвучки/);
+ bad({handoff:{from:'somewhere',connects:'Соединяем предметы'}},/предыдущей/);
+ bad({unit:'first'},/нет отдельной сцены для шага second/);
+ assert.match(productionStagingProblems({...trial,scenes:[a]},opts).join(),/не все сцены/);
+ const kept={...b,hero:a.hero,reuse:{from:'open',kind:'verification',shows:'Створка возвращается для сверки с исходным видом'}};
+ assert.deepEqual(productionStagingProblems({version:1,scenes:[a,kept]},opts),[]);
+ console.log('Production scenes: passes distinct scene actions and a deliberate callback; catches missing coverage, repetition, camera-only and unbound handoffs.');
+}else{
+ const t=requireTopic('stage:check');
+ const load=p=>fs.existsSync(p)?read(p):null;
+ const scope=releaseScope(load(path.join(t.content,'scope-approval.json')),{slug:t.slug});
+ const timeline=process.argv.includes('--timeline-check')?read(t.timeline):undefined;
+ const result=productionStagingProblems(load(path.join(t.content,'production-scenes.json')),{scope,timeline});
+ if(result.length){console.error(result.join('\n'));process.exit(1);}
+ console.log('Production scene plan passed its structural checks. Pixels, narration and independent visual approval are separate.');
+}

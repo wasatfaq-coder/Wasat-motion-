@@ -1,0 +1,39 @@
+const key=x=>typeof x==='string'&&/^[a-z0-9][a-z0-9_-]*$/.test(x);
+const text=x=>typeof x==='string'&&x.trim().length>=8;
+const norm=x=>String(x??'').normalize('NFKC').toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const kinds=new Set(['reveal','assemble','transfer','transform','measure','actuate','compare']);
+const reuseKinds=new Set(['carry','before-after','verification']);
+const isCamera=a=>/^(?:only camera|camera|zoom|pan |crop |ракурс|зум|камера|сдвиг камеры|смена крупности|титр)/iu.test(a.trim());
+
+export function productionStagingProblems(manifest,{scope,timeline}={}){
+ if(manifest?.version!==1||!Array.isArray(manifest.scenes)||!manifest.scenes.length)
+  return ['пустой постановочный план: добавьте отдельные сцены в production-scenes.json'];
+ const issues=[],seen=new Set(),results=new Set(),firstUse=new Map(),approvedUnits=new Set(scope?.episode?.unitIds??[]),used=new Set();
+ const actual=timeline?.scenes?.map(x=>x.id);
+ let last=null;
+ for(const [index,c] of manifest.scenes.entries()){
+  const id=c?.id??'сцена '+(index+1);
+  const issue=msg=>issues.push(id+': '+msg);
+  if(!key(c?.id)||seen.has(c.id))issue('нужен уникальный идентификатор сцены');
+  if(actual&&actual[index]!==c?.id)issue('порядок и идентификаторы должны совпадать с таймлайном');
+  if(!key(c?.unit)||(approvedUnits.size&&!approvedUnits.has(c.unit)))issue('привяжите сцену к согласованному смысловому шагу');
+  else used.add(c.unit);
+  if(!key(c?.hero)||!text(c?.heroDescription))issue('укажите главный предмет и его роль в объяснении');
+  const prior=firstUse.get(c?.hero);
+  if(prior&&(!c.reuse||c.reuse.from!==prior.id||!reuseKinds.has(c.reuse.kind)||!text(c.reuse.shows)))
+   issue('повтор предмета «'+c.hero+'» требует явной связи с '+prior.id+' и нового видимого результата');
+  if(!prior&&key(c?.hero))firstUse.set(c.hero,c);
+  if(!text(c?.before)||!text(c?.action?.what)||!text(c?.result)||!kinds.has(c?.action?.kind)||
+    (text(c?.action?.what)&&isCamera(c.action.what))||norm(c?.before)===norm(c?.result)||norm(c?.action?.what)===norm(c?.result))
+   issue('опишите разные видимые состояния до и после и действие; смена ракурса или титра не считается');
+  if(!text(c?.witness))issue('укажите деталь, по которой результат виден без озвучки');
+  if(results.has(norm(c?.result))&&text(c?.result))issue('тот же результат уже показан: план-дубль не считается сценой');
+  if(text(c?.result))results.add(norm(c.result));
+  if(last&&(c?.handoff?.from!==last.id||!text(c?.handoff?.connects)))issue('укажите, что передаётся от предыдущей сцены');
+  if(!last&&c?.handoff)issue('вход первой сцены не ссылается на будущий кадр');
+  if(key(c?.id)){seen.add(c.id);last=c;}
+ }
+ if(actual&&actual.length!==manifest.scenes.length)issues.push('не все сцены таймлайна имеют постановочную карточку');
+ for(const id of approvedUnits)if(!used.has(id))issues.push('нет отдельной сцены для шага '+id);
+ return issues;
+}

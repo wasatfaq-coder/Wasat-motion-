@@ -20,12 +20,14 @@ import {checkAnatomyAnimatic} from './lib/anatomy-animatic.mjs';
 import {runMotionAutoReview} from './lib/anatomy-motion-auto-review.mjs';
 import {hashDecodedAudioSha256} from './lib/audio-provenance.mjs';
 import {releaseScope,scopeCoverageProblems} from './lib/topic-intake.mjs';
+import {productionStagingProblems} from './lib/production-staging.mjs';
 import {anatomyReleaseProofProblems,anatomyReleaseSpeechProblems,promoteReviewedExport} from './lib/anatomy-release-proof.mjs';
 
 const arg = (name, def) => {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 ? process.argv[i + 1] : def;
 };
+if (process.argv.includes('--candidate')) throw new Error('master requires separately authored production scenes and an exact reviewed animatic; --candidate cannot bypass those checks');
 const TOPIC = requireTopic('master');
 const COMP = TOPIC.comp;
 // a topic's cover is <Slug>Cover next to <Slug>Main; its variant is the one the user chose (projects/<slug>/content/cover.json)
@@ -54,8 +56,6 @@ const OUT = arg('out', path.join('out', TOPIC.slug));
 const CONC = arg('concurrency', String(Math.max(1, os.cpus().length - 1)));
 const VERIFY = process.argv.includes('--verify-existing');
 const SKIP = process.argv.includes('--skip-render') || VERIFY;
-const DRAFT = process.argv.includes('--candidate');
-if (VERIFY&&DRAFT) throw new Error('--candidate cannot verify or promote a final');
 const FILE = arg('file');
 if (process.argv.includes('--file') && (!VERIFY || !FILE || FILE.startsWith('--')))
   throw new Error('--file requires --verify-existing and an explicit candidate MP4');
@@ -89,7 +89,7 @@ const check = (name, ok, detail) => {
   log(`${ok ? 'PASS' : 'FAIL'} ${name}: ${detail}`);
 };
 
-// 1) preflight + render. Only explicit candidate mode can render a draft without signed-off prep.
+// 1) Preflight a separately authored production before any master render.
 const script = readOptional(path.join(TOPIC.content,'script.json'));
 const inputProblems = releaseInputProblems(referenceRegister, tl, script, readOptional(path.join(TOPIC.content,'dossier.json')),{scope});
 check('release inputs',inputProblems.length === 0,inputProblems.join('; ') || 'topic inputs present');
@@ -100,6 +100,8 @@ check('whole script mapped to visual beats',speechProblems.length === 0,speechPr
 if (scope) {
   const coverage = scopeCoverageProblems(scope,referenceRegister,tl);
   check('approved learning scope',coverage.length===0,coverage.join('; ')||'each approved block has a timed visible result');
+  const staging=productionStagingProblems(readOptional(path.join(TOPIC.content,'production-scenes.json')),{scope,timeline:tl});
+  check('separately authored production scenes',staging.length===0,staging.join('; ')||'a distinct action and handoff are declared for every scene');
 }
 const runGate = (name, args) => {
   const r = spawnSync(process.execPath,args,{encoding:'utf8',maxBuffer:1<<22});
@@ -126,7 +128,7 @@ if (voiced) runGate('voice coverage',['scripts/vo-check.mjs','--topic',TOPIC.slu
   }catch(error){issues.push(error.message);}
   check('early animatic',issues.length===0,issues.join('; ')||'review for the exact early draft is valid');
 }
-if (!DRAFT && Object.values(report.checks).some(c=>!c.ok)) {
+if (Object.values(report.checks).some(c=>!c.ok)) {
   report.disposition = 'candidate-not-approved';
   writeReport();
   process.exit(1);
@@ -230,7 +232,7 @@ if (coverChoice && !coverChoice.chosen) {
 }
 
 check('unchanged export',checkedSha === await renderHash(subject),'SHA-256 of bytes checked');
-if (!DRAFT&&Object.values(report.checks).every(c=>c.ok)) {
+if (Object.values(report.checks).every(c=>c.ok)) {
   try {
     await promoteReviewedExport(subject,final,checkedSha,renderHash);
     report.files.final = {...report.files.candidate,path:final};
@@ -238,8 +240,7 @@ if (!DRAFT&&Object.values(report.checks).every(c=>c.ok)) {
   } catch (error) { check('promotion',false,error.message); }
 }
 const failed = Object.entries(report.checks).filter(([, c]) => !c.ok).map(([k]) => k);
-report.disposition = DRAFT||failed.length ? 'candidate-not-approved' : 'passed';
+report.disposition = failed.length ? 'candidate-not-approved' : 'passed';
 writeReport();
-if(DRAFT)log(`DRAFT: ${candidate}; not authorized for final delivery`);
-else log(failed.length ? `FAILED: ${failed.join(', ')}` : `OK: ${final} (${(report.files.final.bytes / 1e6).toFixed(1)} MB, ${report.files.final.seconds} s)`);
-process.exit(!DRAFT&&failed.length ? 1 : 0);
+log(failed.length ? `FAILED: ${failed.join(', ')}` : `OK: ${final} (${(report.files.final.bytes / 1e6).toFixed(1)} MB, ${report.files.final.seconds} s)`);
+process.exit(failed.length ? 1 : 0);

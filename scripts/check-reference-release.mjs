@@ -1,0 +1,70 @@
+#!/usr/bin/env node
+import {createHash} from 'node:crypto';
+import {createReadStream, existsSync, readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {argOf, requireTopic} from './lib/topic.mjs';
+import {checkReferenceFidelity, checkReferenceFidelityReview} from './lib/reference-fidelity.mjs';
+
+import {checkAnatomyStyle,checkAnatomyStyleReview} from './lib/anatomy-style.mjs';
+import {checkEventDirection} from './lib/event-direction.mjs';
+import {checkCausalPayoff,checkCausalPayoffReview} from './lib/causal-payoff.mjs';
+import {checkDemonstrations,checkDemonstrationReview} from './lib/anatomy-demonstrations.mjs';
+import {checkAnatomyTrackSync,checkAnatomyTrackSyncReview} from './lib/anatomy-track-sync.mjs';
+import {checkPresentation} from './lib/anatomy-presentation.mjs';
+import {checkAnatomyReferencePlan,checkAnatomyReferenceReview} from './lib/anatomy-reference-gate.mjs';
+import {checkStorySeriesPlan,checkStorySeriesReview} from './lib/anatomy-story-series.mjs';
+import {checkFacelessPlan,checkFacelessReview} from './lib/anatomy-faceless-qa.mjs';
+import {checkAnatomyAnimatic} from './lib/anatomy-animatic.mjs';
+
+export function renderHash(file) {
+  return new Promise((resolve,reject) => {
+    const sha = createHash('sha256');
+    const stream=createReadStream(file);
+    stream.on('data',(b)=>sha.update(b));
+    stream.on('error',reject);
+    stream.on('end',()=>resolve(sha.digest('hex')));
+  });
+}
+
+if (process.argv[1] && resolve(process.argv[1])===import.meta.filename) {
+  const {slug,content,timeline} = requireTopic();
+  const file=argOf(process.argv,'file',`out/${slug}/final.mp4`);
+  const register=JSON.parse(readFileSync(`${content}/visual-register.json`,'utf8'));
+  const reviewName=`${content}/reviews/reference-fidelity.json`;
+  const review=existsSync(reviewName)?JSON.parse(readFileSync(reviewName,'utf8')):null;
+  const sha=await renderHash(file);
+  const errors=[];
+  const add=(_,message)=>errors.push(message);
+  checkReferenceFidelity(register,add);
+  checkReferenceFidelityReview(register,review,sha,add);
+  if (register.anatomyStyle?.required===true) {
+    const styleReviewName=`${content}/reviews/anatomy-style.json`;
+    const styleReview=existsSync(styleReviewName)?JSON.parse(readFileSync(styleReviewName,'utf8')):null;
+    const tl=JSON.parse(readFileSync(timeline,'utf8'));
+    checkAnatomyStyle(register,(tl.scenes??[]).map(s=>s.id),add);
+    checkEventDirection(register,tl,add);
+    checkCausalPayoff(register,tl,add);
+    checkDemonstrations(register,tl,add);
+    checkAnatomyTrackSync(register,tl,add);
+    checkPresentation(register,tl,add);
+    checkAnatomyReferencePlan(register,tl,add);
+    checkStorySeriesPlan(register,tl,add);
+    checkFacelessPlan(register,tl,add);
+    checkAnatomyStyleReview(register,tl,styleReview,sha,add);
+    checkCausalPayoffReview(register,tl,styleReview,add);
+    checkDemonstrationReview(register,tl,styleReview,add);
+    checkAnatomyTrackSyncReview(register,tl,styleReview,add);
+    checkAnatomyReferenceReview(register,tl,styleReview,add);
+    checkStorySeriesReview(register,tl,styleReview,add);
+    checkFacelessReview(register,tl,styleReview,add);
+    if(register.eventDirection?.animatic?.required===true){
+      const draft=argOf(process.argv,'animatic',`out/${slug}/animatic.mp4`);
+      const draftReportName=`${content}/reviews/anatomy-animatic.json`;
+      const draftReport=existsSync(draftReportName)?JSON.parse(readFileSync(draftReportName,'utf8')):null;
+      if(!existsSync(draft))add('error','anatomy animatic: exact draft MP4 is required; pass --animatic');
+      checkAnatomyAnimatic(register,tl,draftReport,add,{draftSha256:existsSync(draft)?await renderHash(draft):undefined,finalSha256:sha});
+    }
+  }
+  if(errors.length){errors.forEach((s)=>console.error(s));process.exitCode=1;}
+  else console.log(`visual release passed for SHA-256 ${sha}`);
+}

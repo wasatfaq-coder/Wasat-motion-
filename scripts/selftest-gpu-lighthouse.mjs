@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {tsImport} from 'tsx/esm/api';
+import {checkAnatomyReferencePlan} from './lib/anatomy-reference-gate.mjs';
+import {lighthousePlan} from './lib/gpu-lighthouse-plan.mjs';
+const m=await tsImport('../src/samples/gpu-lighthouse/GpuLighthouse.tsx',import.meta.url);
+const w=await tsImport('../src/samples/gpu-lighthouse/LighthouseWorld.tsx',import.meta.url);
+const rd=m.rasterCue;
+assert.equal(rd.rightCol-rd.leftCol,1,'demonstration must use adjacent cells as narrated');
+assert.deepEqual(m.witnesses(rd.before),[true,false]);
+assert.deepEqual(m.witnesses(rd.after),[false,true]);
+assert.equal(w.PINCELLS.length,9);
+assert.ok(w.PINCELLS.every(c=>w.inside(c.x+w.DX/2,c.y+w.DY/2,w.ROOF)));
+const {reg,tl}=lighthousePlan(),errors=[];
+checkAnatomyReferencePlan(reg,tl,(_,message)=>errors.push(message));
+assert.deepEqual(errors,[]);
+assert.equal(Object.values(reg.eventDirection.scenes).flatMap(s=>s.referenceBeats).length,19);
+assert.equal(tl.totalFrames,3240);
+console.log('Lighthouse: 19 complete visible beats, same roof sampler, actual neighbor witnesses and native frame plan');

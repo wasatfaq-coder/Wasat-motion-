@@ -9,6 +9,10 @@ This repository produces vertical motion-explainer videos (YouTube Shorts) with 
 - Each topic gets its own working branch and PR.
 
 ## Always
+- Built objects and invented mechanisms use the original Anatomy construction workflow: [details, mounts, motion, checks](docs/anatomy-original-craft.md). New topic audits bind the declared objects and mechanisms to actual code geometry.
+- Draw all render layers in SVG code, no stock, pictures, asset files or generated images. Design a new cast per story; share primitives and faceless rigs, not finished characters. [Production rules](docs/code-only-visuals.md).
+- Проверь развитие сцен по [режиссёрской проверке](docs/scene-progression.md). В новых темах заполни `progression` в visual-register.json.
+- Для реальных предметов и технических разрезов применяй [проверку геометрии и действия](docs/real-object-review.md) перед показом кадров.
 - Ask the user one question at a time with options (the grill-me way) when a decision is theirs.
 - Subagents may not be able to write files or open some sites: they return the full report as text, the main session saves it.
 - **Agents** (`.claude/agents/*.md`, six, each sets `model:`): image-architect and shorts-quality-gate on Opus; researcher, fact-checker, metaphor-auditor and speech-sound-editor on Sonnet. A new agent must set a model. Contact sheets for agents at scale 1×.
@@ -19,3 +23,15 @@ This repository produces vertical motion-explainer videos (YouTube Shorts) with 
 - Mechanisms, heroes and locations of another topic are not reused (image journal `docs/style/images-log.json`, unless one declared series); kit bricks are reused, scenes are designed anew. Another topic's code only with the user's consent in `src/lib/catalog.json`.
 - Code map: for questions about how the code is wired or what a change in shared code affects, use the `graph-pilot` skill (Graphify; `graphify update .`, code-only commands, never `graphify install`).
 - The user works from a phone: answer in Russian, keep messages short, send images and videos as files.
+
+### Независимая сверка с видео-референсом
+
+Перед выпуском вызови `anatomy-reference-reviewer` отдельно от автора. Передай точный MP4 и согласованные референсы. Ревьюер сначала смотрит без сценария и без звука; затем сверяет все смысловые реплики и шесть критериев подачи. Проход формальной проверки не заменяет просмотр, а неполный просмотр не превращай в `pass`. См. `docs/anatomy-reference-review.md`.
+
+### Серия производства и проверок Anatomy
+
+1. Попроси `anatomy-sequence-director` подготовить хук, причинные сцены, метки речи и переносы деталей.
+2. Проверь черновой MP4 отдельно через `anatomy-animatic-reviewer`; отчёт привязан к плану и SHA именно черновика. После смыслового изменения повтори прогон.
+3. Если есть люди, проверь силуэты, опоры и контакт в действии на телефоне. Готовый фильм проверяет отдельный `anatomy-reference-reviewer`. Профили не заменяют факт-проверку.
+
+См. `docs/anatomy-production-series.md`.

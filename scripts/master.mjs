@@ -108,6 +108,16 @@ report.files.final = {path: final, bytes: fs.statSync(final).size, seconds: +pro
   check('motion', motion.length === 0, motion.length ? motion.map((m) => `${m.kind}: ${m.text}`).join('; ') : 'no crop, empty half, pop or jump (scripts/motion-check.mjs)');
 }
 
+// Review identifies the exact encoded file. A generated candidate can be viewed but is not approved by this script.
+const reviewRegister = path.join(TOPIC.content, 'visual-register.json');
+if (fs.existsSync(reviewRegister)) {
+  const referenceRegister = JSON.parse(fs.readFileSync(reviewRegister, 'utf8'));
+  if (referenceRegister.anatomyStyle?.required || (referenceRegister.referenceFidelity?.required && referenceRegister.referenceFidelity.objects?.length)) {
+    const qa = spawnSync(process.execPath,['scripts/check-reference-release.mjs','--topic',TOPIC.slug,'--content',TOPIC.content,'--timeline',TIMELINE,'--file',final],{encoding:'utf8'});
+    check('visual release',qa.status===0, (qa.status===0 ? qa.stdout : qa.stderr || qa.error?.message || 'review failed').trim().slice(0,2000));
+  }
+}
+
 // 4) cover
 log('render cover');
 sh('npx', ['remotion', 'still', 'src/index.ts', COVER, cover, `--props=${COVER_PROPS}`, '--image-format=png', '--log=error']);

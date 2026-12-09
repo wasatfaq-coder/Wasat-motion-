@@ -15,9 +15,9 @@ Judge size, detail, labels and colour on KEY FRAMES, never on the 2 fps tiles. P
 Check, in this order, and give each item PASS or FAIL with concrete evidence (scene, second, frame file):
 
 1. Text in frame (section 10): captions on top, 2–5 words, the key word in the dark pill, words coming out of blur at speech; «Табл. NN / NN» in its place; atlas callouts end on their detail; plates carry data, lists or a chapter title, never a thesis; source and date on data plates; title only on the preview.
-2. Frame (section 8): the hero 45–55 % of the work area; depth by tone (darker foreground, palest background); details gathered at the hero; the squint test at 270 px; a real location in every scene, a new place per chapter; nothing floats, no part cuts through another, cables end on something, feet do not slide, hands touch what they hold.
+2. Frame (section 8): the hero 45–55 % of the work area; depth by tone (darker foreground, palest background); details gathered at the hero; the squint test at 270 px; a real location for literal action or a clean atlas plane for data/schemes; nothing floats, no part cuts through another, cables end on something, feet do not slide, hands touch what they hold.
 3. Motion (section 9): three layers in every shot (event on the word · response of 2–3 details with lag · quiet life); the handwriting (fast start, soft landing, cascades 2–4 frames); the camera breathes and gives parallax; transitions inside a chapter drawn (no transition twice in a row), a hard cut between chapters with sound through it; physics on strips.
-4. Retention (section 5): hook 0–2 s with motion from the first frame and no intro; an event every 1.5–2.5 s; a micro-intrigue every 5–8 s; the re-hook at 40–50 %; the opening and the finale on the same object; an honest finale.
+4. Retention (section 5): hook 0–2 s with motion from the first frame and no intro; meaningful events paced for comprehension, typically every 1.5–3 s; a micro-intrigue every 5–8 s; the re-hook at 40–50 %; the finale answers the opening question through an object, situation or evidence; an honest finale.
 5. Sound (section 11): no music; sound in layers; two real silences; the sound signature in its place.
 6. Covers (section 12): 3 variants with different techniques, cover-check passed; the image ≥ 22 % with the hook on the hero; ONE coral spot on the answer; dark field with vignette; 270×480 in colour and grey; the 0.5-second test; 4:5 crop; every cover element in the first 2 s. Rank the variants.
 7. House style (section 7): toned solids in our palette, dark contours, one accent; coral means the topic's one meaning (several coral parts allowed); light or dark chapters by meaning (dark for action and the main answer, light for data and maps), the field changing only between chapters; thin light (contact shadows, vignette, gradient, paper grain).
@@ -48,4 +48,10 @@ code and adds that guard before closing the note.
 
 Rules: read only the sections you need from `docs/rules/NN.md` (index `docs/rules/INDEX.md`, generated from MASTER_PROMPT_FINAL.md), not the whole master; style cheat sheet: `styles/anatomy/STYLE.md`.
 
+Compare the rendered cut with `retention.json` and `docs/anatomy-retention.md`: note the visible first promise, at least one result in each long passage, deliberate pauses, and the final visual answer. A pan with nothing new is not a result.
+
+Check docs/scene-progression.md. Watch at 360×640 without voice, then with voice. Record missing links and repeated actions with timestamps. Inspect adjacent frames in one moving region at native 60 fps; do not treat stills or encoded frame rate as proof of smooth motion. Link the reviewed export SHA-256 and identify whether the reviewer was the maker, another model, or a separate viewer.
+
 Output protocol: if writing fails, do not retry and do not claim it was saved: return the FULL report as your final answer, the main session saves it.
+
+Проверяй узнаваемость реальных предметов отдельно от геометрии: сравни кадры с источниками той же версии, включая мелкие характерные детали, крепления и разъёмы. Зафиксируй выводы и кадры в проверке точного экспорта по docs/real-object-review.md.

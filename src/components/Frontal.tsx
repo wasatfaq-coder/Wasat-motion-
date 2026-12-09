@@ -1,4 +1,5 @@
 import React from 'react';
+import {chartScale} from '../lib/chart-scale';
 import {COLORS, STROKE, TYPE, TYPE_FLOOR} from '../theme/tokens';
 import {fontFamily} from '../theme/font';
 import {SAFE, ZONES} from '../theme/layout';
@@ -67,7 +68,7 @@ type ChartProps = {
   data: Datum[];
   unit: string; // REQUIRED: the unit the voice names (§20.5 «не та единица»)
   title?: string;
-  max?: number; // axis top; the axis always starts at 0 (no cropped axes)
+  max?: number; // optional upper bound; the domain always includes zero and all observations
   progress?: number; // 0..1: bars grow / the line draws, in data order
   highlight?: number; // index drawn in coral (the key value)
   values?: boolean; // print values over the marks
@@ -80,13 +81,14 @@ export const FrontalChart: React.FC<ChartProps> = ({x, y, w, h, kind, data, unit
   const pad = 28;
   const head = title ? 58 : 18;
   const foot = 56;
-  const top = Math.max(max ?? 0, ...data.map((d) => d.value)) || 1;
+  const observations = data.map((d) => d.value);
   const px0 = x + pad + 8;
   const px1 = x + w - pad;
-  const py0 = y + h - foot; // zero line
+  const bottom = y + h - foot - (values && observations.some((v) => v < 0) ? 36 : 0);
   const py1 = y + head + 60; // top of the scale (leave room for value labels under the header)
-  const step = (px1 - px0) / data.length;
-  const vy = (v: number) => py0 - (v / top) * (py0 - py1);
+  const step = (px1 - px0) / Math.max(1, data.length);
+  const vy = chartScale(observations, max ?? 0, bottom, py1);
+  const py0 = vy(0);
   const p = clamp01(progress);
   const grow = (i: number) => clamp01(p * data.length - i);
   const font = {fontFamily, fontWeight: TYPE.weightBold} as const;
@@ -94,7 +96,7 @@ export const FrontalChart: React.FC<ChartProps> = ({x, y, w, h, kind, data, unit
   const labelSize = 28; // auxiliary names, above the 26 px floor (§5)
   const linePts = data.map((d, i) => [px0 + step * (i + 0.5), vy(d.value)] as [number, number]);
   const drawn = (() => {
-    if (kind !== 'line') return '';
+    if (kind !== 'line' || data.length === 0) return '';
     const n = p * (data.length - 1);
     const pts = linePts.slice(0, Math.floor(n) + 1);
     const f = n - Math.floor(n);
@@ -116,7 +118,7 @@ export const FrontalChart: React.FC<ChartProps> = ({x, y, w, h, kind, data, unit
       <text x={x + w - pad} y={y + (title ? 46 : 40)} textAnchor="end" fontSize={TYPE_FLOOR.auxiliary} fill={COLORS.inkSoft} {...font}>
         {unit}
       </text>
-      {/* zero baseline: the axis starts at 0 */}
+      {/* Positive and negative marks share one zero baseline. */}
       <line x1={px0 - 8} y1={py0} x2={px1} y2={py0} stroke={COLORS.ink} strokeWidth={STROKE.main} strokeLinecap="round" />
       {kind === 'line' ? <path d={drawn} fill="none" stroke={COLORS.ink} strokeWidth={STROKE.main} strokeLinejoin="round" strokeLinecap="round" /> : null}
       {data.map((d, i) => {
@@ -126,15 +128,15 @@ export const FrontalChart: React.FC<ChartProps> = ({x, y, w, h, kind, data, unit
         return (
           <g key={i}>
             {kind === 'bar' && g > 0 ? (
-              <rect x={cx - step * 0.3} y={vy(d.value * g)} width={step * 0.6} height={py0 - vy(d.value * g)} rx={6} fill={on ? COLORS.accent : COLORS.fillMid} stroke={COLORS.ink} strokeWidth={STROKE.secondary} />
+              <rect x={cx - step * 0.3} y={Math.min(py0, vy(d.value * g))} width={step * 0.6} height={Math.abs(py0 - vy(d.value * g))} rx={6} fill={on ? COLORS.accent : COLORS.fillMid} stroke={COLORS.ink} strokeWidth={STROKE.secondary} />
             ) : null}
             {kind === 'line' && g > 0 ? <circle cx={cx} cy={vy(d.value)} r={9} fill={on ? COLORS.accent : COLORS.fillLight} stroke={COLORS.ink} strokeWidth={STROKE.secondary} /> : null}
             {values && g >= 1 ? (
-              <text x={cx} y={vy(d.value) - 16} textAnchor="middle" fontSize={valueSize} fill={on ? COLORS.accent : COLORS.ink} {...font}>
+              <text x={cx} y={d.value < 0 ? vy(d.value) + 32 : vy(d.value) - 16} textAnchor="middle" fontSize={valueSize} fill={on ? COLORS.accent : COLORS.ink} {...font}>
                 {format(d.value)}
               </text>
             ) : null}
-            <text x={cx} y={py0 + 38} textAnchor="middle" fontSize={labelSize} fill={COLORS.inkSoft} {...font}>
+            <text x={cx} y={y + h - foot + 38} textAnchor="middle" fontSize={labelSize} fill={COLORS.inkSoft} {...font}>
               {d.label}
             </text>
           </g>

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {compileAnatomyAutoDraft,visibleKey,draftPosition,orderedDraftParts} from '../src/lib/anatomy-auto-draft.ts';
-import {createDraftFromScope} from './lib/anatomy-auto-author.mjs';
+import {createAuthorRequest,createDraftFromScope,draftFromHostResponse} from './lib/anatomy-auto-author.mjs';
 import {proposeTopicScope,approveTopicScope,makeScopeReceipt} from './lib/topic-intake.mjs';
 import {autoDraftExample} from '../src/samples/anatomyAutoDraftExample.ts';
 
@@ -47,6 +47,19 @@ const analysis={audience:'Начинающий зритель',question:'Что 
 const proposal=proposeTopicScope({topic:'Видимая деталь',target:'youtube-shorts',analysis,now});
 const approval=approveTopicScope(proposal,{option:'single',witness:proposal.fingerprint,approvedBy:'Wasat',now});
 const receipt=makeScopeReceipt(approval,{slug:'visible-draft',index:1,now});
+const request=createAuthorRequest(receipt,autoDraftExample,{now});
+assert.equal(request.scopeFingerprint,receipt.fingerprint);
+assert.equal(request.brief.topic,'Видимая деталь');
+assert.equal(request.brief.approvedUnits[0].id,'cause');
+const host={version:1,scopeFingerprint:request.scopeFingerprint,draft:{...autoDraftExample,maker:'wrong',audience:'wrong',limitSeconds:999}};
+const authored=draftFromHostResponse(receipt,autoDraftExample,host,{now});
+assert.equal(authored.maker,'anatomy-auto-draft-author');
+assert.equal(authored.audience,analysis.audience);
+assert.equal(authored.limitSeconds,request.brief.limitSeconds);
+assert.equal(compileAnatomyAutoDraft(authored).score.totalFrames,456);
+assert.throws(()=>draftFromHostResponse(receipt,autoDraftExample,{...host,scopeFingerprint:'stale'},{now}),/scope fingerprint/);
+assert.throws(()=>draftFromHostResponse({...receipt,slug:'changed'},autoDraftExample,host,{now}),/no confirmed/);
+assert.throws(()=>draftFromHostResponse(receipt,autoDraftExample,{...host,draft:[]},{now}),/no draft/);
 let launched=0;
 const made=createDraftFromScope(receipt,autoDraftExample,{now,runner(cmd,args){
  launched++;assert.equal(cmd,'claude');assert.ok(args.includes('anatomy-auto-draft-author'));assert.match(args.at(-1),/Начинающий зритель/);
@@ -68,5 +81,21 @@ try{
  assert.equal(proof.releaseApproval,false);
  assert.equal(JSON.parse(fs.readFileSync(path.join(out,'staging-plan.json'))).videoSha256,null);
  assert.notEqual(go().status,0,'new production cannot overwrite a separate draft');
+ const scopePath=path.join(tmp,'scope.json'),packet=path.join(tmp,'packet'),responsePath=path.join(tmp,'author-response.json');
+ fs.writeFileSync(scopePath,JSON.stringify(receipt));
+ fs.writeFileSync(responsePath,JSON.stringify(host));
+ // These subprocesses exercise the same CLI routes as Dot/ChatGPT Work; they must not dispatch Claude.
+ const cli=(...extra)=>spawnSync(process.execPath,['--import','tsx','scripts/author-anatomy-draft.mjs','--provider','host','--scope',scopePath,...extra],{encoding:'utf8'});
+ const prepared=cli('--out',packet);
+ if(prepared.status===0){
+  assert.equal(JSON.parse(prepared.stdout).status,'host-author-required');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(packet,'author-request.json'))).scopeFingerprint,request.scopeFingerprint);
+  const accepted=cli('--out',path.join(tmp,'host-draft'),'--host-response',responsePath);
+  assert.equal(accepted.status,0,accepted.stderr);
+  assert.equal(JSON.parse(accepted.stdout).status,'draft-planned');
+ }else{
+  // CI may run after the checked platform rules expire; rejection is correct then.
+  assert.match(prepared.stderr,/no longer supports|stale|refresh.*profile/i);
+ }
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 console.log('Auto Anatomy: procedural parts, exact frame ranges, causal transitions, meaningful action, source/length checks, two topics, draft only.');

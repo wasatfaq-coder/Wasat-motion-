@@ -3,7 +3,7 @@ import {execFileSync,spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {runMotionAutoReview,validateMotionNotes} from './lib/anatomy-motion-auto-review.mjs';
+import {acceptHostMotionNotes,runMotionAutoReview,validateMotionNotes} from './lib/anatomy-motion-auto-review.mjs';
 import {stagingFileSha} from './lib/anatomy-staging-plan.mjs';
 
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wasat-motion-expert-'));
@@ -16,7 +16,7 @@ try{
  assert.equal(validateMotionNotes(good,{videoSha256,duration}),true);
  assert.equal(validateMotionNotes({...good,videoSha256:'wrong'},{videoSha256,duration}),false);
  let launches=0;
- const auto=runMotionAutoReview(video,{runner(cmd,argv){
+ const auto=runMotionAutoReview(video,{provider:'auto',runner(cmd,argv){
   launches++;
   assert.equal(cmd,'claude');
   assert.ok(argv.includes('anatomy-motion-systems-expert')&&argv.includes('Read,Glob,Grep'));
@@ -36,7 +36,22 @@ try{
  assert.match(JSON.parse(hook(event)).hookSpecificOutput.additionalContext,/anatomy-motion-systems-expert.*Референс не нужен/);
  assert.equal(hook({...event,tool_input:{command:'cat unrelated.log'}}),'');
 
- assert.equal(runMotionAutoReview(video,{runner:()=>({status:null,error:{code:'ENOENT'}})}).status,'agent-not-available');
- assert.equal(runMotionAutoReview(video,{runner:()=>({status:0,stdout:JSON.stringify({...good,videoSha256:'stale'})})}).status,'agent-pending');
+ assert.equal(runMotionAutoReview(video,{provider:'auto',runner:()=>({status:null,error:{code:'ENOENT'}})}).status,'agent-not-available');
+ assert.equal(runMotionAutoReview(video,{provider:'auto',runner:()=>({status:0,stdout:JSON.stringify({...good,videoSha256:'stale'})})}).status,'agent-pending');
+ const out=path.join(dir,'host');
+ const host=runMotionAutoReview(video,{out,provider:'host',runner(){throw Error('host must not invoke a CLI');}});
+ assert.equal(host.status,'use-in-session-agent');
+ assert.equal(host.videoSha256,videoSha256);
+ assert.equal(host.releaseApproval,false);
+ assert.throws(()=>acceptHostMotionNotes(video,{...good,videoSha256:'old'},{out}),/exact MP4/);
+ assert.throws(()=>acceptHostMotionNotes(video,{...good,findings:[{...good.findings[0],at:3}]},{out}),/exact MP4/);
+ const notesFile=path.join(dir,'host-notes.json');
+ fs.writeFileSync(notesFile,JSON.stringify(good));
+ const accepted=spawnSync(process.execPath,['scripts/review-motion-auto.mjs',video,'--out',out,'--accept',notesFile],{encoding:'utf8'});
+ assert.equal(accepted.status,0,accepted.stderr);
+ const advisory=JSON.parse(accepted.stdout);
+ assert.equal(advisory.status,'recommendations');
+ assert.equal(advisory.releaseApproval,false);
+ assert.equal(advisory.report,path.join(out,'motion-expert.json'));
 }finally{fs.rmSync(dir,{recursive:true,force:true});}
 console.log('Motion expert: launches without a reference, obtains timestamped evidence, checks hash, and leaves absent/unavailable reviews pending.');

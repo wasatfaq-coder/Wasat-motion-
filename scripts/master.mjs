@@ -5,8 +5,8 @@
 //   node scripts/master.mjs --topic <slug>                    # <Slug>Main + <Slug>Cover, src/projects/<slug>/data/timeline.json, out/<slug>
 //   node scripts/master.mjs --skip-render                     # reuse out/master_video.mp4 and out/master_audio.wav
 //
-// --verify-existing reviews the same final.mp4 bytes without rendering or re-encoding.
-// Writes <out>/final.mp4, <out>/cover.png, <out>/master-report.json. Exit code 1 if any check fails.
+// Writes candidate.mp4, cover.png and master-report.json. Only a passing review promotes a candidate to final.mp4.
+// --verify-existing [--file candidate.mp4] verifies existing bytes without rendering or re-encoding.
 import {execFileSync, spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,6 +16,7 @@ import {inspectExportMotion} from './lib/export-motion.mjs';
 import {releaseInputProblems} from './lib/release-inputs.mjs';
 import {renderHash} from './check-reference-release.mjs';
 import {releaseScope,scopeCoverageProblems} from './lib/topic-intake.mjs';
+import {anatomyReleaseProofProblems,anatomyReleaseSpeechProblems,promoteReviewedExport} from './lib/anatomy-release-proof.mjs';
 
 const arg = (name, def) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -49,12 +50,17 @@ const OUT = arg('out', path.join('out', TOPIC.slug));
 const CONC = arg('concurrency', String(Math.max(1, os.cpus().length - 1)));
 const VERIFY = process.argv.includes('--verify-existing');
 const SKIP = process.argv.includes('--skip-render') || VERIFY;
+const FILE = arg('file');
+if (process.argv.includes('--file') && (!VERIFY || !FILE || FILE.startsWith('--')))
+  throw new Error('--file requires --verify-existing and an explicit candidate MP4');
 const TARGET = {I: -14, I_TOL: 0.5, TP_MAX: -1.5, LRA: 11};
 
 fs.mkdirSync(OUT, {recursive: true});
 const video = path.join(OUT, 'master_video.mp4');
 const audio = path.join(OUT, 'master_audio.wav');
 const final = path.join(OUT, 'final.mp4');
+const candidate = path.join(OUT, 'candidate.mp4');
+const subject = VERIFY ? FILE ?? (fs.existsSync(candidate) ? candidate : final) : candidate;
 const cover = path.join(OUT, 'cover.png');
 const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, {encoding: 'utf8', maxBuffer: 1 << 26, ...opts});
 // ffmpeg prints the loudnorm JSON on stderr
@@ -77,8 +83,13 @@ const check = (name, ok, detail) => {
 };
 
 // 1) preflight + render. Keep producing a candidate for playback even when editorial evidence is not ready.
-const inputProblems = releaseInputProblems(referenceRegister, tl, readOptional(path.join(TOPIC.content,'script.json')), readOptional(path.join(TOPIC.content,'dossier.json')));
+const script = readOptional(path.join(TOPIC.content,'script.json'));
+const inputProblems = releaseInputProblems(referenceRegister, tl, script, readOptional(path.join(TOPIC.content,'dossier.json')));
 check('release inputs',inputProblems.length === 0,inputProblems.join('; ') || 'topic inputs present');
+const proofProblems = anatomyReleaseProofProblems(referenceRegister,tl);
+check('required editorial checks',proofProblems.length === 0,proofProblems.join('; ') || 'all editorial checks enabled');
+const speechProblems = anatomyReleaseSpeechProblems(referenceRegister,tl,script,readOptional(path.join(TOPIC.content,'timing.json'))?.spokenNumbers);
+check('whole script mapped to visual beats',speechProblems.length === 0,speechProblems.join('; ') || 'every spoken word belongs to a planned visual beat');
 if (scope) {
   const coverage = scopeCoverageProblems(scope,referenceRegister,tl);
   check('approved learning scope',coverage.length===0,coverage.join('; ')||'each approved block has a timed visible result');
@@ -87,6 +98,14 @@ const runGate = (name, args) => {
   const r = spawnSync(process.execPath,args,{encoding:'utf8',maxBuffer:1<<22});
   check(name,r.status === 0,(r.status === 0 ? r.stdout : (r.stdout ?? '')+'\n'+(r.stderr ?? '')).trim().slice(-3500) || r.error?.message || name);
 };
+function writeReport() {
+  fs.writeFileSync(path.join(OUT, 'master-report.json'), JSON.stringify(report, null, 2) + '\n');
+}
+if (VERIFY && Object.values(report.checks).some(c=>!c.ok)) {
+  report.disposition = 'candidate-not-approved';
+  writeReport();
+  process.exit(1);
+}
 runGate('topic audit',['scripts/audit.mjs','--quick','--topic',TOPIC.slug,'--content',TOPIC.content,'--scenes',TOPIC.scenes,'--timeline',TIMELINE]);
 if (voiced) runGate('voice coverage',['scripts/vo-check.mjs','--topic',TOPIC.slug,'--content',TOPIC.content]);
 
@@ -98,12 +117,13 @@ if (!SKIP) {
     sh('npx', ['remotion', 'render', 'src/index.ts', COMP, audio, '--codec=wav', `--concurrency=${CONC}`, '--log=error'], {stdio: 'inherit'});
   }
 }
-for (const f of (VERIFY ? [final] : hasAudio ? [video,audio] : [video])) if (!fs.existsSync(f)) throw new Error(`missing ${f} (render first or drop --skip-render)`);
+for (const f of (VERIFY ? [subject] : hasAudio ? [video,audio] : [video])) if (!fs.existsSync(f)) throw new Error(`missing ${f} (render a candidate first)`);
 
 // 2) loudness: measure the mix, then encode AAC and re-measure the delivered file; lower the TP target until it passes
+const verificationSha = VERIFY ? await renderHash(subject) : null;
 if (VERIFY) {
   if (hasAudio) {
-    const la = loudnorm(final, `loudnorm=I=${TARGET.I}:TP=${TARGET.TP_MAX}:LRA=${TARGET.LRA}:print_format=json`);
+    const la = loudnorm(subject, `loudnorm=I=${TARGET.I}:TP=${TARGET.TP_MAX}:LRA=${TARGET.LRA}:print_format=json`);
     report.loudness.final = {I:+la.input_i,TP:+la.input_tp,LRA:+la.input_lra};
     check('loudness',Math.abs(+la.input_i - TARGET.I) <= TARGET.I_TOL,`${la.input_i} LUFS on the existing export`);
     check('true peak',+la.input_tp <= TARGET.TP_MAX,`${la.input_tp} dBTP on the existing export`);
@@ -115,8 +135,8 @@ if (VERIFY) {
   let measured = null;
   for (let attempt = 1; attempt <= 4; attempt++) {
     const filter = `loudnorm=I=${TARGET.I}:TP=${tp}:LRA=${TARGET.LRA}:measured_I=${m1.input_i}:measured_TP=${m1.input_tp}:measured_LRA=${m1.input_lra}:measured_thresh=${m1.input_thresh}:offset=${m1.target_offset}:linear=true`;
-    sh('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', video, '-i', audio, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-af', filter, '-ar', '48000', '-ac', '2', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', final]);
-    const m = loudnorm(final, `loudnorm=I=${TARGET.I}:TP=${TARGET.TP_MAX}:LRA=${TARGET.LRA}:print_format=json`);
+    sh('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', video, '-i', audio, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-af', filter, '-ar', '48000', '-ac', '2', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', subject]);
+    const m = loudnorm(subject, `loudnorm=I=${TARGET.I}:TP=${TARGET.TP_MAX}:LRA=${TARGET.LRA}:print_format=json`);
     measured = {I: +m.input_i, TP: +m.input_tp, LRA: +m.input_lra, tpTarget: tp, attempt};
     log(`AAC attempt ${attempt}: ${measured.I} LUFS, TP ${measured.TP} dBTP (target TP ${tp})`);
     if (measured.TP <= TARGET.TP_MAX && Math.abs(measured.I - TARGET.I) <= TARGET.I_TOL) break;
@@ -127,14 +147,15 @@ if (VERIFY) {
   check('true peak', measured.TP <= TARGET.TP_MAX, `${measured.TP} dBTP (max ${TARGET.TP_MAX}), measured on the AAC`);
 
 } else {
-  sh('ffmpeg',['-y','-hide_banner','-loglevel','error','-i',video,'-map','0:v:0','-c:v','copy','-an','-sn','-dn','-movflags','+faststart',final]);
+  sh('ffmpeg',['-y','-hide_banner','-loglevel','error','-i',video,'-map','0:v:0','-c:v','copy','-an','-sn','-dn','-movflags','+faststart',subject]);
 }
-const cadence = await inspectExportMotion(final);
+const checkedSha = verificationSha ?? await renderHash(subject);
+const cadence = await inspectExportMotion(subject);
 report.cadence = cadence;
 check('visible motion', !cadence.problem, cadence.problem ?? `${cadence.visibleChanges} visible transitions in ${cadence.frames} decoded frames`);
 
 // 3) format
-const probe = JSON.parse(sh('ffprobe', ['-v', 'error', '-count_frames', '-show_streams', '-show_format', '-of', 'json', final]));
+const probe = JSON.parse(sh('ffprobe', ['-v', 'error', '-count_frames', '-show_streams', '-show_format', '-of', 'json', subject]));
 const v = probe.streams.find((s) => s.codec_type === 'video');
 const a = probe.streams.find((s) => s.codec_type === 'audio');
 const expected = tl.totalFrames;
@@ -144,22 +165,22 @@ check('frame count', +v.nb_read_frames === expected, `${v.nb_read_frames} frames
 check('audio stream', hasAudio ? a && a.codec_name === 'aac' && a.sample_rate === '48000' && a.channels === 2 : !a,
   a ? `${a.codec_name} ${a.sample_rate} Hz ${a.channels} ch` : (hasAudio ? 'missing' : 'intentional silent master'));
 check('streams', probe.streams.length === (hasAudio ? 2 : 1), 'one picture, optional planned audio, no automatic subtitle tracks');
-const head = fs.readFileSync(final).subarray(0, 1 << 20);
+const head = fs.readFileSync(subject).subarray(0, 1 << 20);
 const moov = head.indexOf('moov');
 const mdat = head.indexOf('mdat');
 check('faststart', moov >= 0 && (mdat < 0 || moov < mdat), 'moov before mdat');
-report.files.final = {path: final, bytes: fs.statSync(final).size, seconds: +probe.format.duration};
+report.files.candidate = {path: subject, bytes: fs.statSync(subject).size, seconds: +probe.format.duration, sha256:checkedSha};
 // motion (pixels of the delivered file): crop, an empty half, pops/jumps; scene starts of the timeline are cuts
 {
   const {decode, checkFrames} = await import('./motion-check.mjs');
   const cuts = (tl.scenes ?? []).map(sc=>sc.from).filter(f=>Number.isSafeInteger(f)&&f>0);
-  const motion = checkFrames(decode(final), {captions: true, cuts});
+  const motion = checkFrames(decode(subject), {captions: true, cuts});
   report.motion = motion;
   check('motion', motion.length === 0, motion.length ? motion.map((m) => `${m.kind}: ${m.text}`).join('; ') : 'no crop, empty half, pop or jump (scripts/motion-check.mjs)');
 }
 
-// Review identifies the exact encoded file. A generated candidate can be viewed but is not approved by this script.
-if (referenceRegister) runGate('visual release',['scripts/check-reference-release.mjs','--topic',TOPIC.slug,'--content',TOPIC.content,'--timeline',TIMELINE,'--file',final]);
+// Review identifies the exact encoded file. A generated candidate can be viewed but is not approved before opening it independently.
+runGate('visual release',['scripts/check-reference-release.mjs','--require-anatomy','--topic',TOPIC.slug,'--content',TOPIC.content,'--timeline',TIMELINE,'--file',subject,'--animatic',arg('animatic',path.join(OUT,'animatic.mp4'))]);
 
 // 4) cover
 if (!VERIFY) {
@@ -173,9 +194,16 @@ if (coverChoice && !coverChoice.chosen) {
   log(`WARN cover: the user has not chosen a variant yet (${coverFile})`);
 }
 
+check('unchanged export',checkedSha === await renderHash(subject),'SHA-256 of bytes checked');
+if (Object.values(report.checks).every(c=>c.ok)) {
+  try {
+    await promoteReviewedExport(subject,final,checkedSha,renderHash);
+    report.files.final = {...report.files.candidate,path:final};
+    check('promotion',true,final);
+  } catch (error) { check('promotion',false,error.message); }
+}
 const failed = Object.entries(report.checks).filter(([, c]) => !c.ok).map(([k]) => k);
-report.files.final.sha256 = await renderHash(final);
 report.disposition = failed.length ? 'candidate-not-approved' : 'passed';
-fs.writeFileSync(path.join(OUT, 'master-report.json'), JSON.stringify(report, null, 2) + '\n');
+writeReport();
 log(failed.length ? `FAILED: ${failed.join(', ')}` : `OK: ${final} (${(report.files.final.bytes / 1e6).toFixed(1)} MB, ${report.files.final.seconds} s)`);
 process.exit(failed.length ? 1 : 0);

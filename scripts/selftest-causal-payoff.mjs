@@ -83,7 +83,7 @@ try{
   writeFileSync(media,bytes);
   writeFileSync(timeline,JSON.stringify(tl));
   writeFileSync(join(tmp,'visual-register.json'),JSON.stringify(cliReg));
-  const run=()=>spawnSync(process.execPath,['scripts/check-reference-release.mjs','--topic','test-causal',
+  const run=()=>spawnSync(process.execPath,['scripts/check-reference-release.mjs','--diagnostic','--topic','test-causal',
     '--content',tmp,'--timeline',timeline,'--file',media],{encoding:'utf8'});
   writeFileSync(rev,JSON.stringify(cliReview));
   const good=run();

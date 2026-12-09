@@ -83,7 +83,7 @@ try{
   writeFileSync(join(tmp,'visual-register.json'),JSON.stringify(register));
   writeFileSync(timelineFile,JSON.stringify(timeline));
   writeFileSync(movie,bytes);
-  const cli=()=>spawnSync(process.execPath,['scripts/check-reference-release.mjs','--topic','test-style',
+  const cli=()=>spawnSync(process.execPath,['scripts/check-reference-release.mjs','--diagnostic','--topic','test-style',
     '--content',tmp,'--timeline',timelineFile,'--file',movie],{encoding:'utf8'});
   const red=cli();
   assert.equal(red.status,1);

@@ -1,7 +1,8 @@
 import * as K from '../vendor/anatomy/iso-kit';
 import * as LatheKit from '../vendor/anatomy/lathe.mjs';
 import * as AuditKit from '../vendor/anatomy/audit.mjs';
-import {add, cross, DIM, FOOT, HandSkel, len, mul, Side, Skel, sub, unit, V3} from './rig';
+import {handMark, palmSurface, shoeSurface} from './anatomy-hand-foot-shapes';
+import {add, cross, dot, DIM, FOOT, HandSkel, len, mul, Side, Skel, sub, unit, V3} from './rig';
 
 // Faceless mannequin in the house style (MASTER_PROMPT_FINAL §22): toned solids, no face; the role reads through
 // clothing details and props. ~80 parts: hair, ears, neck, collar, shirt (chest and hips on a bending spine),
@@ -33,6 +34,7 @@ const cls = (c: Cloth): K.SolidStyle => (c === 'lit' ? {lit: true} : c === 'skin
 type Put = (at: V3, svg: string, shapes?: unknown[], name?: string, seg?: [V3, V3], r?: number) => void;
 type Solid = (paths: unknown, c: Cloth, extra?: K.SolidStyle) => string;
 const Z: V3 = [0, 0, 1];
+const SHOE = shoeSurface();
 
 /** Sleeve root starts inside the clothed torso rather than exposing a separate shoulder ball.
  * The skeleton is unchanged; only the outer surface is attached at this stable socket. */
@@ -112,16 +114,24 @@ export const drawCharacter = (s: Skel, P: K.Projection, outfit: Outfit = {}) => 
     const T = tilt(pitch + toe);
     const heel = add(add(ankle, mul(R.up, -DIM.ankle)), mul(R.fw, -FOOT.heel));
     const ballPt = add(heel, mul(R.fw, FOOT.heel + FOOT.ball));
-    const toeLen = FOOT.tip - FOOT.ball + 3;
+    const toeLen = SHOE.toe;
     const tipPt = add(ballPt, mul(T.fw, toeLen));
     group(`shoe${side}`, add(add(heel, mul(R.fw, 6)), mul(R.up, 2)), () => {
-      prism('heel', heel, R.up, R.fw, lat, [[0, -2.2], [0, 2.2], [1.6, 2.4], [1.6, -2.4]], 0, 1.4, 'dark');
-      prism('sole', heel, R.up, R.fw, lat, [[0, -2.4], [0, 2.4], [8, 2.9], [9, 2.85], [9, -2.85], [8, -2.9]], 0.9, 1.9, 'shirt');
-      prism('toe.sole', ballPt, T.up, T.fw, lat, [[0, -2.85], [0, 2.85], [toeLen - 0.7, 1.8], [toeLen, 0], [toeLen - 0.7, -1.8]], 0.9, 1.9, 'shirt');
-      prism('upper', heel, R.up, R.fw, lat, [[0.5, -2.1], [0.5, 2.1], [7.5, 2.5], [9.2, 2.45], [9.2, -2.45], [7.5, -2.5]], 1.9, 4.4, 'dark');
-      prism('toe.cap', ballPt, T.up, T.fw, lat, [[0, -2.45], [0, 2.45], [toeLen - 1.2, 1.5], [toeLen - 0.6, 0], [toeLen - 1.2, -1.5]], 1.9, 3.5, 'dark');
-      const laces = [5.4, 6.6, 7.8].map((x) => K.iso(add(add(heel, mul(R.fw, x)), mul(R.up, 4.5 - (x - 5.4) * 0.35)), P));
-      put(add(add(heel, mul(R.fw, 6.6)), mul(R.up, 4.6)), K.dotsSvg(laces, {size: 0.55, tone: 'faint'}), [], 'laces');
+      prism('heel', heel, R.up, R.fw, lat, [[0,-1.7],[.55,-2.25],[2.5,-2.32],[2.5,2.32],[.55,2.25],[0,1.7]], 0, 1.42, 'dark');
+      prism('sole', heel, R.up, R.fw, lat, SHOE.sole, .65, 1.67, 'shirt');
+      prism('toe.sole', ballPt, T.up, T.fw, lat, SHOE.foreSole, 0, 1.67, 'shirt');
+      prism('upper', heel, R.up, R.fw, lat, SHOE.upper, 1.63, 3.65, 'dark');
+      prism('ankle.counter', heel, R.up, R.fw, lat, [[.35,-1.55],[.76,-1.92],[2.9,-1.95],[3.8,-1.69],[3.8,1.69],[2.9,1.95],[.76,1.92],[.35,1.55]], 3.10, 4.12, 'dark');
+      prism('toe.cap', ballPt, T.up, T.fw, lat, SHOE.toeCap, 1.62, 3.05, 'dark');
+      const surface = (x: number, y: number, z: number) => K.iso(add(add(add(heel, mul(R.fw, x)), mul(lat, y)), mul(R.up, z)), P);
+      const thread = (points: number[][]) => K.lineSvg(points.map(([x,y,z],i) => `${i?'L':'M'}${surface(x,y,z).join(' ')}`).join(''), {tone: 'faint'});
+      const rows = [4.6, 5.85, 7.1];
+      const laces = rows.flatMap(x => [surface(x,-1.33,3.69),surface(x,1.33,3.69)]);
+      const sewing = rows.map(x => thread([[x,-1.33,3.68],[x+.25,0,3.68],[x,1.33,3.68]])).join('');
+      put(add(add(heel,mul(R.fw,6)),mul(R.up,3.72)), sewing +
+        thread([[1.1,-1.38,4.14],[2.5,-1.59,4.14],[3.36,-1.22,4.14]]) +
+        thread([[1.1,1.38,4.14],[2.5,1.59,4.14],[3.36,1.22,4.14]]) +
+        K.dotsSvg(laces,{size: .43, tone:'lo'}), [], 'shoe.sewing');
     }, false, [add(heel, mul(R.up, 2)), add(tipPt, mul(T.up, 2))], 2.6);
   }
   limb('seat', s.hip.L, s.hip.R, 4.8, 4.8, 'dark');
@@ -232,13 +242,23 @@ export const drawCharacter = (s: Skel, P: K.Projection, outfit: Outfit = {}) => 
   return {svg: sorted.map((i) => i.svg).join(''), parts, items: sorted};
 };
 
-/** A hand: palm block, thumb pad, three segments per finger (also used alone for close-ups). */
+/** Palm shell and thumb base react to the same solved finger chains used by the true grip. */
 export const drawHand = (h: HandSkel, P: K.Projection, put: Put, solid: Solid, c: Cloth = 'skin') => {
-  const F = G.frameOf(add(h.wrist, mul(h.n, -1.1)), h.n, h.fwd, h.side);
-  const palm = [[0, -2.5], [0, 2.5], [5.2, 3.3], [6.7, 2.6], [6.7, -2.6], [5.2, -3.3]];
-  put(add(h.wrist, mul(h.fwd, 3.3)), solid(G.prismOf(F, palm, 0, 2.2, P), c), [A.prism(F, palm, 0, 2.2)], 'palm');
-  const pad = add(h.knuckle[0], mul(h.fwd, -0.6));
-  put(h.knuckle[0], solid(G.sphereOf(pad, 1.45, P), c), [A.ball(pad, 1.45)], 'thumb.pad');
+  const F = G.frameOf(h.wrist, h.n, h.fwd, h.side);
+  const {contour, thumbSign, padStart, padEnd, flex} = palmSurface(h);
+  const palmFace = dot(h.n, G.viewOf(P)) >= 0 ? 1 : -1;
+  const trace = (points: number[][]) => K.lineSvg(points.map(([x,y],i) =>
+    `${i?'L':'M'}${K.iso(handMark(h,x,y*thumbSign,palmFace*1.12),P).join(' ')}`).join(''),{tone:'faint'});
+  const palmCreases = palmFace > 0
+    ? trace([[.86,.75],[1.55,1.42],[3.06,1.18+flex*.45],[4.05,.55]]) + trace([[4.27,-1.83],[4.77,-.85],[4.64,.42]])
+    : trace([[3.28,-.89],[4.28,-1.24],[5.31,-.85]]);
+  put(handMark(h,3.3,0,0), solid(G.prismOf(F, contour,-1.10,1.11,P),c,{inner:palmCreases}),
+    [A.prism(F,contour,-1.10,1.11)],'palm');
+  const bend=unit(sub(padEnd,padStart)), length=len(sub(padEnd,padStart));
+  const thumbFrame=G.frameAlong(padStart,bend);
+  const thumbProfile=[[0,.66],[length*.23,1.03+flex*.24,1],[length*.58,1.18+flex*.13,1],[length,1.02],[length+.17,.78]];
+  put(mul(add(padStart,padEnd),.5),solid(G.solidOf(thumbProfile,thumbFrame,P),c,{tone:'mid',crease:'none'}),
+    [A.solid(thumbFrame,thumbProfile)],'thumb.pad');
   h.chain.forEach((pts, i) => {
     for (let j = 0; j < 3; j++) {
       const a = pts[j];

@@ -26,8 +26,13 @@ try {
   };
   const still=clip('still','color=c=white:size=1080x1920:rate=60:duration=1');
   const moving=clip('moving','testsrc2=size=1080x1920:rate=60:duration=1');
-  const out=path.join(tmp,'out.mp4');
-  const pack=input=>spawnSync(process.execPath,['scripts/export-anatomy-short.mjs','--video',input,'--silent','--out',out],{encoding:'utf8'});
+  const out=path.join(tmp,'out.preview.mp4');
+  const pack=(input,args=['--candidate'],dest=out)=>spawnSync(process.execPath,['scripts/export-anatomy-short.mjs',...args,'--video',input,'--silent','--out',dest],{encoding:'utf8'});
+  const bypass=pack(moving,[],path.join(tmp,'final.mp4'));
+  assert.notEqual(bypass.status,0);
+  assert.match(bypass.stderr,/draft packaging only/);
+  assert.match(pack(moving,['--candidate'],path.join(tmp,'final.mp4')).stderr,/must end with .preview.mp4/);
+  assert.ok(!fs.existsSync(path.join(tmp,'final.mp4')));
   const no=pack(still);
   assert.notEqual(no.status,0);
   assert.match(no.stderr,/no visible frame-to-frame change/);
@@ -36,6 +41,7 @@ try {
   assert.equal(ok.status,0,ok.stderr);
   assert.equal((await inspectExportMotion(out)).frames,60);
   assert.equal(JSON.parse(ok.stdout).visualReview,'not reviewed');
+  assert.equal(JSON.parse(ok.stdout).disposition,'candidate-not-approved');
   const silentEffectTimeline={fps:60,totalFrames:180,scenes:[{id:'one',from:0,durationInFrames:90},{id:'two',from:90,durationInFrames:90}]};
   const reg={releasePolicyVersion:1,anatomyStyle:{required:true},eventDirection:{animatic:{required:true},scenes:{one:{events:[{id:'move',frame:14,resultFrame:50}]},two:{events:[{id:'open',frame:10,resultFrame:50}]}}},
     scenes:{two:{mechanism:'gate'}},mechanisms:{gate:{status:'approved'}}};

@@ -34,9 +34,9 @@ npx remotion render src/index.ts AnatomyGpuRebuilt out/gpu-rebuilt/silent.mp4 --
 # Зависимости Python: piper-tts, numpy, scipy; FFmpeg в PATH.
 # Используем локальные ru_RU-dmitri-medium.onnx и .onnx.json рядом с ним.
 python scripts/voice-gpu-rebuilt.py --model path/to/ru_RU-dmitri-medium.onnx
-node scripts/export-anatomy-short.mjs --video out/gpu-rebuilt/silent.mp4 \
-  --audio out/gpu-rebuilt/sound/gpu-voice-and-effects.wav --out out/gpu-rebuilt/final.mp4
-node scripts/review-video.mjs out/gpu-rebuilt/final.mp4 out/gpu-rebuilt/review
-node scripts/review-gpu-rebuilt.mjs out/gpu-rebuilt/final.mp4
+node scripts/export-anatomy-short.mjs --candidate --video out/gpu-rebuilt/silent.mp4 \
+  --audio out/gpu-rebuilt/sound/gpu-voice-and-effects.wav --out out/gpu-rebuilt/gpu.preview.mp4
+node scripts/review-video.mjs out/gpu-rebuilt/gpu.preview.mp4 out/gpu-rebuilt/review
+node scripts/review-gpu-rebuilt.mjs out/gpu-rebuilt/gpu.preview.mp4
 node scripts/selftest-anatomy-demonstrations.mjs
 ```

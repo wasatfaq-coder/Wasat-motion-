@@ -12,9 +12,9 @@
 
 ```sh
 npx remotion render src/index.ts AnatomyGpuLighthouse out/gpu-lighthouse/silent.mp4 --muted
-node scripts/export-anatomy-short.mjs --video out/gpu-lighthouse/silent.mp4 --audio path/to/54s-russian-mix.m4a --out out/gpu-lighthouse/final.mp4
+node scripts/export-anatomy-short.mjs --candidate --video out/gpu-lighthouse/silent.mp4 --audio path/to/54s-russian-mix.m4a --out out/gpu-lighthouse/gpu.preview.mp4
 node scripts/selftest-gpu-lighthouse.mjs
-node scripts/review-gpu-lighthouse.mjs out/gpu-lighthouse/final.mp4
+node scripts/review-gpu-lighthouse.mjs out/gpu-lighthouse/gpu.preview.mp4
 ```
 
 [План](../scripts/lib/gpu-lighthouse-plan.mjs) покрывает 3240 кадров и отмечает связанное видимое изменение у каждой записанной фразы. Скрипт проверяет план и сравнивает яркостные состояния рендера в этих точках, не подменяя независимый непрерывный просмотр. Профиль `anatomy-reference-reviewer` и основная проверка выпуска не разрешают объявить полное соответствие после проверки выборочных кадров.

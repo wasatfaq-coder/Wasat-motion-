@@ -7,6 +7,7 @@
 - Продолжить тему: «Продолжи тему <slug>».
 - Проверки: `node scripts/audit.mjs --topic <slug> --quick` после правки, `node scripts/pregate.mjs <slug>` на СТОПе.
 
-- Проверка точных кадров и выпуск: [порядок работы](docs/anatomy-release-reliability.md).
+- Выпуск: смотри `candidate.mp4`, проверяй его в размере телефона и запускай `npm run release:anatomy -- --topic <slug>`. Только прошедший проверку файл становится `final.mp4`. [Порядок работы](docs/anatomy-release-reliability.md).
+- Постановка SVG: [рабочие сцены, перенос объекта между планами и диагностика 360×640](docs/anatomy-explanation-production.md).
 
 - Ориентиры движения актёра с локальной записи: [необязательный MediaPipe-инструмент](docs/anatomy-mediapipe-reference.md). Он не импортирует картинки в видео и не заменяет проверки хвата.

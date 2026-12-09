@@ -1,0 +1,75 @@
+{
+  "schema": "wasat.anatomy-preproduction.v1",
+  "composition": "AnatomyPickCarryPlaceDetail",
+  "title": "Взять, перенести, поставить: хват крупно",
+  "scenes": [
+    {
+      "id": "pick-carry-place-detail",
+      "from": 0,
+      "durationInFrames": 420,
+      "actors": [],
+      "subjects": [
+        {
+          "id": "case",
+          "details": [
+            {
+              "id": "handles",
+              "feature": "Две ручки закреплены отдельными скобами в корпусе."
+            },
+            {
+              "id": "bottom",
+              "feature": "Дно имеет собственную кромку и плоскую посадочную поверхность."
+            }
+          ]
+        }
+      ],
+      "zooms": [],
+      "frames": [
+        {
+          "frame": 105,
+          "checks": [
+            {
+              "kind": "key",
+              "inspect": "Раскрыть крупно форму ладони, основание большого пальца и положение кисти при настоящем хвате."
+            },
+            {
+              "kind": "detail",
+              "inspect": "Обхватить ручки без лишней щели или пересечения пальцев.",
+              "target": "case",
+              "detail": "handles"
+            }
+          ]
+        },
+        {
+          "frame": 238,
+          "checks": [
+            {
+              "kind": "key",
+              "inspect": "Проверить тот же кадр с нагрузкой и сохранением положения кистей."
+            }
+          ]
+        },
+        {
+          "frame": 321,
+          "checks": [
+            {
+              "kind": "detail",
+              "inspect": "Дно кейса лежит на столе, а обе руки ещё соединены с ручками.",
+              "target": "case",
+              "detail": "bottom"
+            }
+          ]
+        },
+        {
+          "frame": 417,
+          "checks": [
+            {
+              "kind": "key",
+              "inspect": "Кисти разошлись с ручками, кейс не поднялся и не сдвинулся."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

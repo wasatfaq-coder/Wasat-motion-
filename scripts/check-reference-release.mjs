@@ -17,6 +17,10 @@ import {checkDirectorCardPlan,checkDirectorCardReview} from './lib/anatomy-direc
 import {checkFacelessPlan,checkFacelessReview} from './lib/anatomy-faceless-qa.mjs';
 import {checkPoseContactPlan,checkPoseContactReview} from './lib/anatomy-pose-contact-qa.mjs';
 import {checkAnatomyAnimatic} from './lib/anatomy-animatic.mjs';
+import {anatomyReleaseProofProblems} from './lib/anatomy-release-proof.mjs';
+import {checkNaturalMotion} from './lib/anatomy-natural-motion.mjs';
+import {checkPhysicalMotion} from './lib/anatomy-physical-motion.mjs';
+import {checkMetaphorMotion} from './lib/anatomy-metaphor-motion.mjs';
 
 export function renderHash(file) {
   return new Promise((resolve,reject) => {
@@ -41,10 +45,12 @@ if (process.argv[1] && resolve(process.argv[1])===import.meta.filename) {
     Array.isArray(register.referenceFidelity.objects)&&register.referenceFidelity.objects.length>0;
   const anatomyStyleRequired=register.anatomyStyle?.required===true;
   let tl;
-  if (exactReferences||anatomyStyleRequired) {
+  const strict = !process.argv.includes('--diagnostic') || process.argv.includes('--require-anatomy');
+  if (strict||exactReferences||anatomyStyleRequired) {
     try { tl=JSON.parse(readFileSync(timeline,'utf8')); }
     catch (error) { add('error',`visual release: cannot read timed scene timeline: ${error.message}`); }
   }
+  if (strict) for (const problem of anatomyReleaseProofProblems(register,tl)) add('error',problem);
   checkReferenceFidelity(register,add);
   checkReferenceFidelityReview(register,review,sha,add,tl);
   if (anatomyStyleRequired&&!Array.isArray(tl?.scenes)) add('error','anatomy style: requires a timed scene timeline');
@@ -66,11 +72,16 @@ if (process.argv[1] && resolve(process.argv[1])===import.meta.filename) {
     checkCausalPayoffReview(register,tl,styleReview,add);
     checkDemonstrationReview(register,tl,styleReview,add);
     checkAnatomyTrackSyncReview(register,tl,styleReview,add);
-    checkAnatomyReferenceReview(register,tl,styleReview,add);
+    checkAnatomyReferenceReview(register,tl,styleReview,add,{strict});
     checkStorySeriesReview(register,tl,styleReview,add);
     checkDirectorCardReview(register,tl,styleReview,add);
     checkFacelessReview(register,tl,styleReview,add);
     checkPoseContactReview(register,tl,styleReview,add);
+    if(strict){
+      checkNaturalMotion(register,tl,styleReview,add);
+      checkPhysicalMotion(register,tl,styleReview,add);
+      checkMetaphorMotion(register,tl,styleReview,add);
+    }
     if(register.eventDirection?.animatic?.required===true){
       const draft=argOf(process.argv,'animatic',`out/${slug}/animatic.mp4`);
       const draftReportName=`${content}/reviews/anatomy-animatic.json`;
@@ -80,5 +91,5 @@ if (process.argv[1] && resolve(process.argv[1])===import.meta.filename) {
     }
   }
   if(errors.length){errors.forEach((s)=>console.error(s));process.exitCode=1;}
-  else console.log(`visual release passed for SHA-256 ${sha}`);
+  else console.log(`${strict?'mandatory Anatomy visual checks passed':'selected visual checks passed (diagnostic only)'} for SHA-256 ${sha}`);
 }

@@ -453,7 +453,21 @@ export const stairs =
     return d < 0 ? 0 : Math.min(steps, Math.floor(d / run) + 1) * rise;
   };
 
-export type GaitOpts = {path?: Path; stride?: number; lift?: number; ground?: Ground};
+export type GaitOpts = {path?: Path; stride?: number; lift?: number; ground?: Ground; smoothMotion?:boolean};
+const quintic=(t:number)=>{const u=clamp01(t);return u*u*u*(10+u*(-15+6*u));};
+
+/** Keep relaxed wrists outside the solver's collision boundary before solving.
+ * The arm still swings and uses its articulated bones; there is no filtering
+ * or sliding of the planted feet after IK. */
+export function walkingArmClearance(pose:Pose):Pose{
+  const {f,l}=bodyFrame(pose.yaw);
+  const hand=(source:V3,side:number):V3=>{
+    const d=sub(source,pose.root);
+    const forward=6.5*Math.tanh(dot(d,f)/6.5);
+    return add(add(add(pose.root,mul(f,forward)),mul(l,(DIM.shoulder+5.5)*side)),[0,0,d[2]]);
+  };
+  return {...pose,handL:hand(pose.handL,1),handR:hand(pose.handR,-1)};
+}
 
 /** The body at walked distance D along the path, at speed share v (0..1) and acceleration share a (−1..1).
  *  Feet are functions of D alone: the stance foot's ground contact (heel, flat sole, then ball) never moves,
@@ -462,6 +476,7 @@ export const gaitAt = (D: number, v = 1, a = 0, o: GaitOpts = {}): Pose => {
   const S = o.stride ?? 9;
   const path = o.path ?? linePath();
   const ground = o.ground ?? flatGround;
+  const eStep=o.smoothMotion?quintic:smooth;
   const k = 0.4 + 0.6 * clamp01(v); // heel strike and toe-off get softer when slow
   const gp = (d: number, lat: number) => {
     const {p, yaw} = path(d);
@@ -480,22 +495,23 @@ export const gaitAt = (D: number, v = 1, a = 0, o: GaitOpts = {}): Pose => {
     const plant = (m: number) => (2 * m + off) * S + 0.6 * S;
     const now = gp(plant(n), lat);
     if (u < 0.6) {
-      const pitch = u < 0.12 ? 0.3 * k * (1 - smooth(u / 0.12)) : u < 0.45 ? 0 : -0.45 * k * smooth((u - 0.45) / 0.15);
+      const pitch = u < 0.12 ? 0.3 * k * (1 - eStep(u / 0.12)) : u < 0.45 ? 0 : -0.45 * k * eStep((u - 0.45) / 0.15);
       return {ankle: ankleFor(now.g, now.yaw, pitch), pitch, toe: pitch < 0 ? -pitch : 0, yaw: now.yaw, gz: now.g[2], d: plant(n), swing: 0};
     }
     const w = (u - 0.6) / 0.4;
     const next = gp(plant(n + 1), lat);
-    const e = smooth(w);
+    const e = eStep(w);
     const from = ankleFor(now.g, now.yaw, -0.45 * k);
     const to = ankleFor(next.g, next.yaw, 0.3 * k);
     // the foot first rises above both treads, travels, then comes down: it clears a step up or down
     const top = Math.max(now.g[2], next.g[2]) + DIM.ankle + (o.lift ?? 3.4) * (0.5 + 0.5 * clamp01(v));
-    const eh = smooth(clamp01((w - 0.08) / 0.8));
-    const z = w < 0.5 ? lerp(from[2], top, smooth(w / 0.5)) : lerp(top, to[2], smooth((w - 0.5) / 0.5));
+    const eh = o.smoothMotion ? e : smooth(clamp01((w - 0.08) / 0.8));
+    const z = w < 0.5 ? lerp(from[2], top, eStep(w / 0.5)) : lerp(top, to[2], eStep((w - 0.5) / 0.5));
     const xy = lerp3(from, to, eh);
     const ankle: V3 = [xy[0], xy[1], z];
-    const pitch = lerp(-0.45 * k, 0.3 * k, e) + 0.15 * Math.sin(Math.PI * w);
-    return {ankle, pitch, toe: 0.45 * k * (1 - smooth(Math.min(1, w / 0.3))), yaw: lerpAngle(now.yaw, next.yaw, e), gz: lerp(now.g[2], next.g[2], e), d: lerp(plant(n), plant(n + 1), e), swing: w};
+    const liftPitch=Math.sin(Math.PI*w);
+    const pitch = lerp(-0.45 * k, 0.3 * k, e) + 0.15 * (o.smoothMotion?liftPitch*liftPitch:liftPitch);
+    return {ankle, pitch, toe: 0.45 * k * (1 - eStep(Math.min(1, w / 0.3))), yaw: lerpAngle(now.yaw, next.yaw, e), gz: lerp(now.g[2], next.g[2], e), d: lerp(plant(n), plant(n + 1), e), swing: w};
   };
   const fl = foot('L');
   const fr = foot('R');
@@ -508,7 +524,7 @@ export const gaitAt = (D: number, v = 1, a = 0, o: GaitOpts = {}): Pose => {
   const sway = 0.9 * Math.min(1, vv * 3) * Math.cos(Math.PI * (D / S - 0.6)); // over the stance foot
   const gz = Math.min(fl.gz, fr.gz); // on stairs the pelvis follows the lower foot, so both legs reach
   const root = add(add(here.p, mul(l, sway)), [0, 0, gz + DIM.rootZ - 0.9 - 0.6 * vv + bob]);
-  const lean = 0.04 + 0.05 * vv + 0.12 * a;
+  const lean = 0.04 + 0.05 * vv + (o.smoothMotion ? .065 : .12) * a;
   const axisUp = unit(add(mul(f, Math.sin(lean)), mul(Z, Math.cos(lean))));
   const sh = (side: Side) => add(add(root, mul(axisUp, DIM.torso)), mul(l, DIM.shoulder * (side === 'L' ? 1 : -1)));
   const hand = (side: Side, rel: number) => add(add(add(sh(side), [0, 0, -ARM * 0.9]), mul(f, -rel * 6.5 * vv + 0.8)), mul(l, (side === 'L' ? 1 : -1) * 2.6));
@@ -536,11 +552,13 @@ export const gaitAt = (D: number, v = 1, a = 0, o: GaitOpts = {}): Pose => {
   };
 };
 
-export type WalkOpts = {start?: V3; yaw?: number; speed?: number; stride?: number; lift?: number; path?: Path; ground?: Ground};
+export type WalkOpts = {start?: V3; yaw?: number; speed?: number; stride?: number; lift?: number; path?: Path; ground?: Ground; smoothMotion?:boolean};
 
 /** Steady walking at `speed` (units/s) from t = 0. */
-export const walk = (t: number, o: WalkOpts = {}): Pose =>
-  gaitAt(Math.max(0, t) * (o.speed ?? 40), 1, 0, {path: o.path ?? linePath(o.start ?? [0, 0, 0], o.yaw ?? 0), stride: o.stride, lift: o.lift, ground: o.ground});
+export const walk = (t: number, o: WalkOpts = {}): Pose => {
+  const g=gaitAt(Math.max(0,t)*(o.speed??40),1,0,{...o,path:o.path??linePath(o.start??[0,0,0],o.yaw??0)});
+  return o.smoothMotion?walkingArmClearance(g):g;
+};
 
 /** Damped oscillation starting at 0 (follow-through after a stop): exp(−decay·t)·sin(2π·freq·t). */
 export const wobble = (t: number, freq = 1.6, decay = 4) => (t <= 0 ? 0 : Math.exp(-decay * t) * Math.sin(2 * Math.PI * freq * t));
@@ -582,8 +600,8 @@ export const walkTo = (t: number, o: WalkToOpts): Pose => {
   const {end, arrive, settle} = walkPlan(o);
   const {D, v, a} = walkProfile(t, o);
   const g = gaitAt(D, v, a, o);
-  if (t <= arrive) return g;
-  const e = smooth(clamp01((t - arrive) / settle));
+  if (t <= arrive) return o.smoothMotion?walkingArmClearance(g):g;
+  const e = (o.smoothMotion?quintic:smooth)(clamp01((t - arrive) / settle));
   const last = gaitAt(end, 0, 0, o);
   const S = o.stride ?? 9;
   const path = o.path ?? linePath();
@@ -609,7 +627,7 @@ export const walkTo = (t: number, o: WalkToOpts): Pose => {
   const nod = wobble(t - arrive, 1.4, 4.5);
   const sh = (side: Side) => add(add(root, mul(Z, DIM.torso)), mul(l, DIM.shoulder * (side === 'L' ? 1 : -1)));
   const hang = (side: Side) => add(add(add(sh(side), [0, 0, -ARM * 0.96]), mul(l, (side === 'L' ? 1 : -1) * 3)), mul(f, 2.2 * nod));
-  return {
+  const settled={
     ...last,
     root,
     lean: lerp(last.lean, 0.03, e) + 0.05 * nod,
@@ -627,6 +645,7 @@ export const walkTo = (t: number, o: WalkToOpts): Pose => {
     handR: lerp3(last.handR, hang('R'), e),
     headPitch: lerp(last.headPitch, 0.02, e) + 0.08 * nod,
   };
+  return o.smoothMotion?walkingArmClearance(settled):settled;
 };
 
 // ───────────────────────────── poses ─────────────────────────────

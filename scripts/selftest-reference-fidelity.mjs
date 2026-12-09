@@ -67,7 +67,7 @@ try {
  writeFileSync(timelineFile,JSON.stringify(timeline));
  const renderSha=createHash('sha256').update(fixture).digest('hex');
  const reportPath=join(reviewDir,'reference-fidelity.json');
- const cli=()=>spawnSync(process.execPath,['scripts/check-reference-release.mjs','--topic','test-reference-frames',
+ const cli=()=>spawnSync(process.execPath,['scripts/check-reference-release.mjs','--diagnostic','--topic','test-reference-frames',
    '--content',tmp,'--timeline',timelineFile,'--file',mediaFile],{encoding:'utf8'});
  writeFileSync(reportPath,JSON.stringify({...checksAt(35),sha256:renderSha}));
  assert.equal(cli().status,0);

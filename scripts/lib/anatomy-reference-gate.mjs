@@ -119,24 +119,25 @@ function contiguous(ranges,end){
   }
   return end>0&&next===end;
 }
-function assertIssues(g,fail){
+function assertIssues(g,fail,strict){
   if(!Array.isArray(g?.unmappedClauses)||g.unmappedClauses.length)
     fail('independent full listening must identify every clause; unresolved unmapped clauses block release');
   if(!Array.isArray(g?.findings)){fail('an explicit findings list is required');return;}
   for(const f of g.findings){
     if(!['blocker','major','minor'].includes(f?.severity)||!['open','resolved'].includes(f?.status)||!observation(f?.finding))
       fail('each finding needs a severity, status and concrete description');
-    else if(f.status==='open'&&f.severity!=='minor')fail('open '+f.severity+': '+f.finding);
+    else if(f.status==='open'&&(strict||f.severity!=='minor'))fail('open '+f.severity+': '+f.finding);
   }
 }
 
 /** Structural proof only: the existing export gate separately compares report.sha256 to the exact MP4 bytes. */
-export function checkAnatomyReferenceReview(reg,tl,report,add){
+export function checkAnatomyReferenceReview(reg,tl,report,add,{strict=false}={}){
   if(!active(reg))return;
   const fail=m=>add('error','anatomy reference review: '+m);
   const t=timeline(tl,fail);
   if(!t||!t.shots.length){fail('no complete timed export was available');return;}
   const p=reg.eventDirection.referenceGate,g=report?.referenceGate,voiced=p.mode==='voiced';
+  const sounded=voiced||tl.hasAudio===true;
   if(!modes.has(p.mode)){fail('a reviewed export needs an explicit voiced or silent mode');return;}
   const reviewer=report?.reviewer;
   if(!sha.test(report?.sha256??'')||!text(reviewer?.name)||!text(p.maker)||canon(reviewer.name)===canon(p.maker)||
@@ -145,12 +146,12 @@ export function checkAnatomyReferenceReview(reg,tl,report,add){
   if(g?.coldMuteFirst!==true||g.fullPlayback!==true||g.width!==360||g.height!==640||
      g.decodedFrames!==t.end||!contiguous(g.playback,t.end)||!observation(g.retelling))
     fail('watch the entire exact export uninterrupted at 360×640, muted before reading the script; no stills-only review');
-  if(g?.soundReviewed!==voiced||g?.voicePresent!==voiced||
-     (voiced?!contiguous(g?.soundPlayback,t.end):list(g?.soundPlayback).length>0))
-    fail('confirm whether narration exists and cover the entire sounded playback when voiced');
+  if(g?.soundReviewed!==sounded||g?.voicePresent!==voiced||
+     (sounded?!contiguous(g?.soundPlayback,t.end):list(g?.soundPlayback).length>0))
+    fail('confirm whether narration exists and cover the entire sounded playback whenever the export has audio');
   if(g?.original?.palette!==true||g.original.assets!==true||!observation(g.original.evidence))
     fail('preserve the user palette and original assets; comparable staging is not copying');
-  assertIssues(g,fail);
+  assertIssues(g,fail,strict);
   const targets=new Map(list(p.targets).map(x=>[x?.axis,x]));
   const compared=new Set();
   for(const a of list(g?.axes)){

@@ -1,0 +1,119 @@
+{
+  "schema": "wasat.anatomy-preproduction.v1",
+  "composition": "AnatomyPickCarryPlace",
+  "title": "Взять, перенести, поставить: общий план",
+  "scenes": [
+    {
+      "id": "pick-carry-place",
+      "from": 0,
+      "durationInFrames": 420,
+      "actors": [
+        {
+          "id": "carrier",
+          "silhouette": "Безликий манекен в каске, с нейтральной рубашкой и обозначенной обувью.",
+          "contact": true,
+          "contactWith": "Обе закреплённые ручки корпуса."
+        }
+      ],
+      "subjects": [
+        {
+          "id": "case",
+          "details": [
+            {
+              "id": "handles",
+              "feature": "Две ручки закреплены отдельными скобами в корпусе."
+            },
+            {
+              "id": "bottom",
+              "feature": "Дно имеет собственную кромку и плоскую посадочную поверхность."
+            }
+          ]
+        },
+        {
+          "id": "shoes",
+          "details": [
+            {
+              "id": "heel",
+              "feature": "Пятка и голеностоп образуют разные объёмы."
+            },
+            {
+              "id": "toe",
+              "feature": "Подошва и носок читаются отдельно при переносе стопы."
+            }
+          ]
+        }
+      ],
+      "zooms": [],
+      "frames": [
+        {
+          "frame": 18,
+          "checks": [
+            {
+              "kind": "key",
+              "inspect": "Сравнить общий силуэт и исходное положение рук относительно предмета."
+            },
+            {
+              "kind": "full-actor",
+              "inspect": "Одновременно видны плечи, обе стопы и пол.",
+              "target": "carrier"
+            },
+            {
+              "kind": "contact-before",
+              "inspect": "Запястья ещё отделены от ручек.",
+              "target": "carrier"
+            }
+          ]
+        },
+        {
+          "frame": 238,
+          "checks": [
+            {
+              "kind": "contact-loaded",
+              "inspect": "На шаге обе руки несут предмет, его дальняя сторона не отрывается от хвата.",
+              "target": "carrier"
+            },
+            {
+              "kind": "detail",
+              "inspect": "Носок и подошва движущейся стопы остаются раздельными.",
+              "target": "shoes",
+              "detail": "toe"
+            }
+          ]
+        },
+        {
+          "frame": 321,
+          "checks": [
+            {
+              "kind": "detail",
+              "inspect": "Проверить положение кромки корпуса относительно стола.",
+              "target": "case",
+              "detail": "bottom"
+            },
+            {
+              "kind": "detail",
+              "inspect": "Проверить опору по пятке и контакт обуви с площадкой.",
+              "target": "shoes",
+              "detail": "heel"
+            }
+          ]
+        },
+        {
+          "frame": 417,
+          "checks": [
+            {
+              "kind": "contact-result",
+              "inspect": "Предмет остаётся на столе после раскрытия пальцев.",
+              "target": "carrier"
+            },
+            {
+              "kind": "detail",
+              "inspect": "После отпускания читаются обе ручки и места крепления.",
+              "target": "case",
+              "detail": "handles"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

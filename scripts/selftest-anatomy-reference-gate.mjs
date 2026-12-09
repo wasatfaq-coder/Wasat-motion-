@@ -71,6 +71,13 @@ assert.match(plan(()=>{},'voiced',{...tl,totalFrames:421}),/totalFrames/);
 
 assert.equal(review(),'');
 assert.equal(review(()=>{},'silent'),'');
+const effects=make('silent'), effectsReview=fixtureReview(effects), withEffects={...tl,hasAudio:true};
+assert.match(collect(add=>checkAnatomyReferenceReview(effects,withEffects,effectsReview,add)),/entire sounded playback/);
+effectsReview.referenceGate.soundReviewed=true;
+effectsReview.referenceGate.soundPlayback=[{from:0,through:419}];
+assert.equal(collect(add=>checkAnatomyReferenceReview(effects,withEffects,effectsReview,add,{strict:true})), '');
+effectsReview.referenceGate.findings.push({severity:'minor',status:'open',finding:'Контур закрывает шарнир в момент захвата'});
+assert.match(collect(add=>checkAnatomyReferenceReview(effects,withEffects,effectsReview,add,{strict:true})),/open minor/);
 assert.match(review(r=>{r.referenceGate.fullPlayback=false;}),/entire exact export/);
 assert.match(review(r=>{r.referenceGate.playback=[{from:0,through:221},{from:223,through:419}];}),/entire exact export/);
 assert.match(review(r=>{r.referenceGate.decodedFrames=421;}),/entire exact export/);

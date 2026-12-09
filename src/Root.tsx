@@ -20,7 +20,9 @@ import {GpuRebuilt, REBUILT_SECONDS} from './samples/gpu-event/GpuRebuilt';
 import {GpuLighthouse, LIGHTHOUSE_SECONDS} from './samples/gpu-lighthouse/GpuLighthouse';
 import {AnatomyStorySeriesSample, ANATOMY_STORY_SERIES_SECONDS} from './samples/AnatomyStorySeriesSample';
 import {AnatomyFacelessGripSample} from './samples/AnatomyFacelessGripSample';
+import {AnatomyPickCarryPlaceSample, AnatomyPickCarryPlaceDetailSample, ANATOMY_PICK_CARRY_SECONDS} from './samples/AnatomyPickCarryPlaceSample';
 import {AnatomySemanticTransitionSample, ANATOMY_SEMANTIC_SECONDS} from './samples/AnatomySemanticTransitionSample';
+import {AnatomyExplanationProductionSample,ANATOMY_EXPLANATION_FRAMES,AnatomyMemoryStreetSample,routeScore} from './samples/AnatomyExplanationProductionSample';
 
 export const RemotionRoot: React.FC = () => (
   <>
@@ -45,7 +47,11 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="AnatomyGpuLighthouse" component={GpuLighthouse} {...FORMAT} durationInFrames={LIGHTHOUSE_SECONDS * FORMAT.fps} />
   <Composition id="AnatomyStorySeries" component={AnatomyStorySeriesSample} {...FORMAT} durationInFrames={ANATOMY_STORY_SERIES_SECONDS * FORMAT.fps} />
   <Composition id="AnatomyFacelessGrip" component={AnatomyFacelessGripSample} {...FORMAT} durationInFrames={2} />
+  <Composition id="AnatomyPickCarryPlace" component={AnatomyPickCarryPlaceSample} {...FORMAT} durationInFrames={ANATOMY_PICK_CARRY_SECONDS * FORMAT.fps} />
+  <Composition id="AnatomyPickCarryPlaceDetail" component={AnatomyPickCarryPlaceDetailSample} {...FORMAT} durationInFrames={ANATOMY_PICK_CARRY_SECONDS * FORMAT.fps} />
   <Composition id="AnatomySemanticTransition" component={AnatomySemanticTransitionSample} {...FORMAT} durationInFrames={Math.round(ANATOMY_SEMANTIC_SECONDS * FORMAT.fps)} />
+  <Composition id="AnatomyExplanationProduction" component={AnatomyExplanationProductionSample} {...FORMAT} durationInFrames={ANATOMY_EXPLANATION_FRAMES} />
+  <Composition id="AnatomyMemoryStreet" component={AnatomyMemoryStreetSample} {...FORMAT} durationInFrames={routeScore.totalFrames} />
   {/* topic compositions: scripts/new-topic.mjs inserts new topics above this line */}
   </>
 );

@@ -10,9 +10,10 @@ const has=k=>args.includes(k);
 const ff=(file)=>JSON.parse(execFileSync('ffprobe',
   ['-v','error','-show_entries','stream=codec_type,codec_name,width,height,r_frame_rate,avg_frame_rate,duration','-of','json',file],
   {encoding:'utf8'})).streams;
-if(!has('--video')||!has('--out')||has('--audio')===has('--silent'))
- throw new Error('usage: node scripts/export-anatomy-short.mjs --video render.mp4 (--audio narration.wav | --silent) --out final.mp4');
+if(!has('--candidate')||!has('--video')||!has('--out')||has('--audio')===has('--silent'))
+ throw new Error('draft packaging only: npm run export:preview -- --candidate --video render.mp4 (--audio narration.wav | --silent) --out name.preview.mp4; use npm run release:anatomy to approve a final export');
 const input=resolve(arg('--video')),out=resolve(arg('--out')),audio=has('--audio')?resolve(arg('--audio')):null;
+if(!out.endsWith('.preview.mp4'))throw new Error('draft output must end with .preview.mp4');
 if(input===out||audio===out||existsSync(out))throw new Error('choose a new output file, not a source or existing export');
 const v=ff(input).find(v=>v.codec_type==='video');
 if(v?.codec_name!=='h264'||v.width!==1080||v.height!==1920||v.r_frame_rate!=='60/1'||v.avg_frame_rate!=='60/1')
@@ -31,5 +32,5 @@ try{
  const motion=await inspectExportMotion(tmp);
  if(motion.problem)throw new Error('export motion: '+motion.problem);
  renameSync(tmp,out);
- console.log(JSON.stringify({output:out,duration:Number(v.duration),format:'1080×1920 · 60 fps',voice:!!audio,subtitles:0,visualReview:'not reviewed',motion}));
+ console.log(JSON.stringify({output:out,disposition:'candidate-not-approved',duration:Number(v.duration),format:'1080×1920 · 60 fps',voice:!!audio,subtitles:0,visualReview:'not reviewed',motion}));
 }finally{rmSync(tmp,{force:true});}

@@ -4,6 +4,7 @@ import {FrontalChart, FrontalLayer} from '../components/Frontal';
 import {AnatomyStage} from '../lib/anatomy';
 import {progress} from '../lib/anim';
 import {COLORS} from '../theme/tokens';
+import {fontFamily} from '../theme/font';
 
 export const comparisonSchema = z.object({
   question: z.string().trim().min(1).max(28),
@@ -30,7 +31,7 @@ export function AnatomyDataComparison(props: z.infer<typeof comparisonSchema>) {
     <AnatomyStage>
       <FrontalLayer>
         <rect width={1080} height={1920} fill={COLORS.bg} />
-        <text x={540} y={600} fill={COLORS.ink} fontSize={48} fontWeight={700} textAnchor="middle">{question}</text>
+        <text x={540} y={600} fontFamily={fontFamily} fill={COLORS.ink} fontSize={48} fontWeight={700} textAnchor="middle">{question}</text>
         <FrontalChart x={120} y={750} w={840} h={560} kind="bar" data={data} unit={unit}
           source={source} progress={progress(frame, fps, 0.3, 2.4)} highlight={data.length - 1} />
       </FrontalLayer>

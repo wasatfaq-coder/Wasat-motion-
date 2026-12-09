@@ -1,0 +1,20 @@
+# MASTER_PROMPT_FINAL v3.0, «Бриф». Defaults are named, not assumed.
+topic: "Эффект Манделы: почему мы помним то, чего не было?"
+format: why                # how | why | history | numbers | faith (Почему мы…)
+sensitive: none               # none | religion | politics | health
+source: null                # file, text or URL
+research_mode: web          # supplied | web
+audience: "Русскоязычный зритель без подготовки"
+duration_sec: 169 # approved estimate, not a rigid filler target
+series: null
+language: ru
+voice_provider: elevenlabs
+voice_id: 3EuKHIEZbSzrHGNmdYsx   # the narrator: «спокойный инженер»
+voice_model: eleven_v4
+arabic_voice_id: null       # the second voice for ayat and Arabic phrases (the user names it, decision 42)
+voice_budget: null
+music: forbidden
+cta: null
+platform_target: youtube-shorts
+approved_max_sec: 175
+scope_receipt: scope-approval.json

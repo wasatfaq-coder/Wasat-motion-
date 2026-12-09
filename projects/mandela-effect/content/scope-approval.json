@@ -1,0 +1,256 @@
+{
+  "version": 1,
+  "status": "approved",
+  "baseSlug": "mandela-effect",
+  "episodeIndex": 1,
+  "slug": "mandela-effect",
+  "decision": {
+    "version": 1,
+    "status": "approved",
+    "proposal": {
+      "version": 1,
+      "topic": "Эффект Манделы: почему мы помним то, чего не было?",
+      "target": "youtube-shorts",
+      "platform": {
+        "target": "youtube-shorts",
+        "label": "YouTube Shorts",
+        "maxDurationSeconds": 180,
+        "checkedOn": "2026-12-09",
+        "freshness": {
+          "status": "fresh",
+          "ageDays": 0,
+          "maxAgeDays": 30,
+          "recheckOn": "2027-01-08",
+          "liveCheck": false
+        },
+        "output": {
+          "width": 1080,
+          "height": 1920,
+          "aspectRatio": "9:16",
+          "fps": 60,
+          "nativeFps": true,
+          "playerSubtitles": false,
+          "container": "mp4",
+          "videoCodec": "h264",
+          "audioCodec": "aac"
+        },
+        "platforms": [
+          {
+            "id": "youtube-shorts",
+            "label": "YouTube Shorts",
+            "upload": {
+              "scope": "shorts-classification-and-upload",
+              "maxDurationSeconds": 180,
+              "aspects": [
+                "square",
+                "vertical"
+              ],
+              "note": "Справка YouTube описывает ролики Shorts до 3 минут в квадратном или вертикальном формате; это не лимит обычных видео YouTube."
+            },
+            "discovery": null,
+            "inAppCreation": null,
+            "publishingApi": null,
+            "sources": [
+              {
+                "id": "youtube-three-minute-shorts",
+                "scope": "classification-and-upload",
+                "title": "Справка YouTube: трёхминутные Shorts",
+                "url": "https://support.google.com/youtube/answer/15424877?hl=en",
+                "verification": "direct-primary"
+              },
+              {
+                "id": "youtube-upload-encoding",
+                "scope": "upload-encoding-recommendations",
+                "title": "Справка YouTube: рекомендуемые настройки кодирования",
+                "url": "https://support.google.com/youtube/answer/1722171",
+                "verification": "direct-primary"
+              }
+            ],
+            "notes": [
+              "Если Short длиннее 60 секунд и на нём есть активная претензия об авторских правах, YouTube блокирует его. Перед выпуском проверьте права на звук и картинку.",
+              "Проверьте читаемость в интерфейсе Shorts: правый ряд кнопок и нижние подписи не должны закрывать действие."
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "id": "youtube-three-minute-shorts",
+            "scope": "classification-and-upload",
+            "title": "Справка YouTube: трёхминутные Shorts",
+            "url": "https://support.google.com/youtube/answer/15424877?hl=en",
+            "verification": "direct-primary"
+          },
+          {
+            "id": "youtube-upload-encoding",
+            "scope": "upload-encoding-recommendations",
+            "title": "Справка YouTube: рекомендуемые настройки кодирования",
+            "url": "https://support.google.com/youtube/answer/1722171",
+            "verification": "direct-primary"
+          }
+        ],
+        "notes": [
+          "YouTube Shorts: Если Short длиннее 60 секунд и на нём есть активная претензия об авторских правах, YouTube блокирует его. Перед выпуском проверьте права на звук и картинку.",
+          "YouTube Shorts: Проверьте читаемость в интерфейсе Shorts: правый ряд кнопок и нижние подписи не должны закрывать действие."
+        ]
+      },
+      "maxSeconds": 175,
+      "audience": "Русскоязычный зритель без подготовки",
+      "analysis": {
+        "audience": "Русскоязычный зритель без подготовки",
+        "topicCategory": "general",
+        "question": "Почему разные люди уверенно помнят одну и ту же деталь, которой не было?",
+        "answer": "Эффект Манделы — одинаковая ошибка памяти у разных людей. Память может достраивать детали; уверенность и согласие группы не заменяют сверку с первоисточником.",
+        "units": [
+          {
+            "id": "monocle",
+            "question": "Есть ли у персонажа Monopoly монокль?",
+            "outcome": "Зритель выбирает ответ до того, как откроется оригинал.",
+            "narratedSeconds": 9,
+            "visualSeconds": 9,
+            "readHoldSeconds": 2,
+            "sourceRefs": [
+              "S1"
+            ],
+            "dependsOn": []
+          },
+          {
+            "id": "shared-error",
+            "question": "Как ошибка становится общей?",
+            "outcome": "У оригинала нет монокля, а у разных людей повторяется именно эта ошибочная деталь.",
+            "narratedSeconds": 18,
+            "visualSeconds": 18,
+            "readHoldSeconds": 3,
+            "sourceRefs": [
+              "S1"
+            ],
+            "dependsOn": [
+              "monocle"
+            ]
+          },
+          {
+            "id": "name",
+            "question": "Почему эффект назван в честь Манделы?",
+            "outcome": "Слух о смерти в тюрьме разошёлся с датами: освобождение в 1990 году, смерть в 2013 году.",
+            "narratedSeconds": 17,
+            "visualSeconds": 17,
+            "readHoldSeconds": 2,
+            "sourceRefs": [
+              "S2",
+              "S4"
+            ],
+            "dependsOn": [
+              "shared-error"
+            ]
+          },
+          {
+            "id": "word-demo",
+            "question": "Откуда берётся не предъявленная деталь?",
+            "outcome": "Слово «сон» подходит к трём показанным словам, хотя в исходном списке его нет.",
+            "narratedSeconds": 24,
+            "visualSeconds": 26,
+            "readHoldSeconds": 4,
+            "sourceRefs": [
+              "S3"
+            ],
+            "dependsOn": [
+              "shared-error"
+            ]
+          },
+          {
+            "id": "reconstruction",
+            "question": "Как отличить увиденную деталь от додуманной?",
+            "outcome": "На схеме отделяются исходные фрагменты и добавленная ассоциация; оригинал остаётся неизменным.",
+            "narratedSeconds": 23,
+            "visualSeconds": 24,
+            "readHoldSeconds": 3,
+            "sourceRefs": [
+              "S1",
+              "S3"
+            ],
+            "dependsOn": [
+              "word-demo"
+            ]
+          },
+          {
+            "id": "limits",
+            "question": "Что показали исследователи, а чего пока не объяснили?",
+            "outcome": "Участники иногда выбирали один и тот же неверный вариант; это не устанавливает единственную причину ошибки.",
+            "narratedSeconds": 22,
+            "visualSeconds": 23,
+            "readHoldSeconds": 2,
+            "sourceRefs": [
+              "S1"
+            ],
+            "dependsOn": [
+              "reconstruction"
+            ]
+          },
+          {
+            "id": "check",
+            "question": "Что делать с уверенным воспоминанием?",
+            "outcome": "Зритель возвращается к оригиналу: уверенность и совпадение с другими людьми не заменяют проверку источника.",
+            "narratedSeconds": 14,
+            "visualSeconds": 15,
+            "readHoldSeconds": 2,
+            "sourceRefs": [
+              "S1",
+              "S2"
+            ],
+            "dependsOn": [
+              "limits",
+              "name"
+            ]
+          }
+        ]
+      },
+      "preferredShortRange": {
+        "minSeconds": 165,
+        "maxSeconds": 175,
+        "allowsShorter": true
+      },
+      "longerFormat": null,
+      "estimateNotViewerProof": true,
+      "status": "ready",
+      "recommendation": "single",
+      "options": [
+        {
+          "id": "single",
+          "kind": "single",
+          "seconds": 169,
+          "episodes": [
+            {
+              "id": "episode-full",
+              "seconds": 169,
+              "question": "Почему разные люди уверенно помнят одну и ту же деталь, которой не было?",
+              "answer": "Эффект Манделы — одинаковая ошибка памяти у разных людей. Память может достраивать детали; уверенность и согласие группы не заменяют сверку с первоисточником.",
+              "unitIds": [
+                "monocle",
+                "shared-error",
+                "name",
+                "word-demo",
+                "reconstruction",
+                "limits",
+                "check"
+              ],
+              "sourceRefs": [
+                "S1",
+                "S2",
+                "S4",
+                "S3"
+              ],
+              "entryBridge": null,
+              "approvedLimitSeconds": 175
+            }
+          ]
+        }
+      ],
+      "issues": [],
+      "fingerprint": "8655eb806a0c1e4913eb43dbf8ed40108b4fcbc2bd17a235129c22046c401409"
+    },
+    "option": "single",
+    "approvedBy": "Wasat",
+    "approvedAt": "2026-12-09T22:16:20.441Z",
+    "fingerprint": "f26411cc6caa804a72700ee0719cbdf3766d40380cae7c8d7fb171d42306e243"
+  },
+  "fingerprint": "229427b09d914feb893b749e736863fc056e668a1990effff0a63fa4141cbbfe"
+}

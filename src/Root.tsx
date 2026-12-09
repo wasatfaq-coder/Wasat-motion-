@@ -1,6 +1,10 @@
 import React from 'react';
 import {Composition} from 'remotion';
 import {FORMAT} from './theme/format';
+import {MandelaEffectMain, MandelaEffectSelected} from './projects/mandela-effect/Main';
+import {MandelaEffectCover} from './projects/mandela-effect/Cover';
+import {MandelaEffectAnimatic, MANDELA_DRAFT_FRAMES} from './projects/mandela-effect/Animatic';
+import {episodeSchema} from './components/Episode';
 import {AnatomyStyleSample} from './samples/AnatomyStyleSample';
 import {AnatomyKitSample} from './samples/AnatomyKitSample';
 import {KIT_PAGES, UniversalKitSample} from './samples/UniversalKitSample';
@@ -58,6 +62,19 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="AnatomyMemoryStreet" component={AnatomyMemoryStreetSample} {...FORMAT} durationInFrames={routeScore.totalFrames} />
   <Composition id="AnatomyAutoDraft" component={AnatomyAutoDraft} {...FORMAT} durationInFrames={456}
     defaultProps={{draft:autoDraftExample}} calculateMetadata={({props})=>({durationInFrames:compileAnatomyAutoDraft(props.draft).score.totalFrames})}/>
+  <Composition
+    id="MandelaEffectMain"
+    component={MandelaEffectMain}
+    schema={episodeSchema}
+    width={FORMAT.width}
+    height={FORMAT.height}
+    fps={FORMAT.fps}
+    durationInFrames={1}
+    defaultProps={{muteVoice: false, hideCaptions: false, onlyScenes: []}}
+    calculateMetadata={({props}) => ({durationInFrames: Math.max(1, MandelaEffectSelected(props.onlyScenes).reduce((a, s) => a + s.durationInFrames, 0))})}
+  />
+  <Composition id="MandelaEffectCover" component={MandelaEffectCover} schema={anatomyCoverSchema} width={FORMAT.width} height={FORMAT.height} fps={FORMAT.fps} durationInFrames={1} defaultProps={{variant: 'a' as const}} />
+  <Composition id="MandelaEffectAnimatic" component={MandelaEffectAnimatic} {...FORMAT} durationInFrames={MANDELA_DRAFT_FRAMES}/>
   {/* topic compositions: scripts/new-topic.mjs inserts new topics above this line */}
   </>
 );

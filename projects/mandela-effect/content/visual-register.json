@@ -1,0 +1,111 @@
+{
+  "_choose": "Per scene, the first mode that carries the idea: literal (real objects, places, interfaces, data; the cut for real devices) → schematic (structure, steps, scale, frontal plates) → mechanism (an invented mechanism for what has no visible form: feelings, decisions, society, concepts) → symbol (a person's state, src/lib/symbols/catalog.json). Interfaces and data are never mechanism or symbol.",
+  "_doc": "MASTER_PROMPT_FINAL v3.0. chapters: [{n, title, field: light | dark}] («Табл. NN / NN»; chapter 0 = hook or finale; the field changes only between chapters, dark for action and the main answer, light for data and maps). scenes: {id: {chapter, mode, location, transition?: zoom-into-detail | through-the-cut | shape-match | bridge-object | morph-to-scheme | pull-out | hard-cut (how the picture arrives from the previous scene), mechanism?, symbols?, data?: {plane: frontal, source}, interface?, coral?: true, dark?: true (the scene is in a dark chapter)}}. One leading image per scene; when changing the mechanism, record the causal bridge and transition; one field (light or dark) per chapter; coral means coralMeaning only. mechanisms: {id: {name, idea, parts: [{part, claim, source}], laws, verb, simplifies, misread, truth, status: proposed|approved|rejected}}. heroes: names of hero objects (for the image journal). series: a series name lets a mechanism repeat inside it.",
+  "releasePolicyVersion": 1,
+  "scopePolicyVersion": 1,
+  "codeOnlyVisuals": {
+    "required": true,
+    "characters": []
+  },
+  "screenCopy": {
+    "noMetaLabels": true
+  },
+  "referenceFidelity": {
+    "required": true,
+    "objects": []
+  },
+  "mechanismCraft": {
+    "required": true
+  },
+  "objectBuild": {
+    "required": true
+  },
+  "anatomyStyle": {
+    "required": true
+  },
+  "facelessQA": {
+    "required": true
+  },
+  "poseContactQA": {
+    "required": true
+  },
+  "eventDirection": {
+    "required": true,
+    "verticalStaging": true,
+    "directorCard": {
+      "required": true,
+      "finishRequired": true
+    },
+    "demonstrations": {
+      "enabled": true,
+      "noteIfUnused": null
+    },
+    "trackSync": {
+      "enabled": true,
+      "mode": null
+    },
+    "presentation": {
+      "enabled": true,
+      "mainQuestion": null,
+      "visualAnswer": null,
+      "openingProof": null
+    },
+    "referenceGate": {
+      "enabled": true,
+      "mode": null,
+      "maker": null,
+      "references": [],
+      "targets": []
+    },
+    "storySeries": {
+      "enabled": true,
+      "opening": null,
+      "handoffs": [],
+      "noCarryReason": null
+    },
+    "animatic": {
+      "required": true
+    },
+    "questionChain": {
+      "required": true,
+      "hook": null,
+      "close": null
+    },
+    "scenes": {}
+  },
+  "_eventDirection": "Track a visual event and its visible consequence; carry a result or visual cue into the next scene. See docs/anatomy-event-direction.md.",
+  "_anatomyStyle": "Every scene lists visualLayers: {id,kind,flatReason?}. Objects, mechanisms and characters use their registered ids; only intrinsic 2D layers or a clearly separate diagram may use a flat kind. See docs/anatomy-style-gate.md.",
+  "_craft": "New mechanisms: declare craft.model (topic-relative *.parts.ts) and supply content/mechanisms/<id>.craft.json. Record original SVG characters in codeOnlyVisuals and link scene.characters. Register tangible scene.objects (id, role, model, export, reality). Add every real object to scene.realObjects and realObjectViews; see docs/real-object-review.md. See docs/anatomy-original-craft.md and docs/code-only-visuals.md.",
+  "_atlas": "Optional per-scene atlas: {why, source, event, views: [primary, detail|plot|secondary]}; one frame-derived event, keep the primary view largest.",
+  "progression": {
+    "required": true,
+    "scenes": {}
+  },
+  "coralMeaning": "",
+  "chapters": [
+    {
+      "n": 1,
+      "title": "Знакомая ситуация",
+      "field": "light"
+    },
+    {
+      "n": 2,
+      "title": "Механизм причины",
+      "field": "light"
+    },
+    {
+      "n": 3,
+      "title": "Что его запускает",
+      "field": "light"
+    },
+    {
+      "n": 4,
+      "title": "Что с этим делать",
+      "field": "light"
+    }
+  ],
+  "scenes": {},
+  "mechanisms": {},
+  "heroes": [],
+  "locationReuse": []
+}

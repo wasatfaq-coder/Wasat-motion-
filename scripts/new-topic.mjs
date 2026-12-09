@@ -104,6 +104,7 @@ write(path.join(content, 'visual-register.json'), json({
   mechanismCraft: {required: true},
   objectBuild: {required: true},
   anatomyStyle: {required: true},
+  constructionDetail: {required: true, guide: 'docs/anatomy-construction-detail.md'},
   facelessQA: {required: true},
   poseContactQA: {required: true},
   eventDirection: {required: true, verticalStaging: true, directorCard: {required: true, finishRequired: true}, demonstrations: {enabled: true, noteIfUnused: null}, trackSync: {enabled: true, mode: null}, presentation: {enabled: true, mainQuestion: null, visualAnswer: null, openingProof: null}, referenceGate: {enabled: true, mode: null, maker: null, references: [], targets: []}, storySeries: {enabled: true, opening: null, handoffs: [], noCarryReason: null}, animatic: {required: true}, questionChain: {required: true, hook: null, close: null}, scenes: {}},

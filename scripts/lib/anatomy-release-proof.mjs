@@ -9,6 +9,7 @@ const policies=[
   ['codeOnlyVisuals.required',true],['screenCopy.noMetaLabels',true],
   ['referenceFidelity.required',true],['mechanismCraft.required',true],
   ['objectBuild.required',true],['anatomyStyle.required',true],
+  ['constructionDetail.required',true],
   ['facelessQA.required',true],['poseContactQA.required',true],['progression.required',true],
   ['eventDirection.required',true],['eventDirection.verticalStaging',true],
   ['eventDirection.directorCard.required',true],['eventDirection.directorCard.finishRequired',true],

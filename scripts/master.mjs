@@ -21,6 +21,7 @@ import {runMotionAutoReview} from './lib/anatomy-motion-auto-review.mjs';
 import {hashDecodedAudioSha256} from './lib/audio-provenance.mjs';
 import {releaseScope,scopeCoverageProblems} from './lib/topic-intake.mjs';
 import {productionStagingProblems} from './lib/production-staging.mjs';
+import {checkConstructionDetailPlan} from './lib/anatomy-construction-detail.mjs';
 import {anatomyReleaseProofProblems,anatomyReleaseSpeechProblems,promoteReviewedExport} from './lib/anatomy-release-proof.mjs';
 
 const arg = (name, def) => {
@@ -95,6 +96,10 @@ const inputProblems = releaseInputProblems(referenceRegister, tl, script, readOp
 check('release inputs',inputProblems.length === 0,inputProblems.join('; ') || 'topic inputs present');
 const proofProblems = anatomyReleaseProofProblems(referenceRegister,tl);
 check('required editorial checks',proofProblems.length === 0,proofProblems.join('; ') || 'all editorial checks enabled');
+const detailProblems=[];
+checkConstructionDetailPlan(referenceRegister,tl,(_,message)=>detailProblems.push(message));
+check('scene construction detail',tl.scenes?.length>0&&detailProblems.length===0,
+ detailProblems.join('; ')|| (tl.scenes?.length?'all scenes declare support, motion and meaning':'the production timeline is empty'));
 const speechProblems = anatomyReleaseSpeechProblems(referenceRegister,tl,script,readOptional(path.join(TOPIC.content,'timing.json'))?.spokenNumbers);
 check('whole script mapped to visual beats',speechProblems.length === 0,speechProblems.join('; ') || 'every spoken word belongs to a planned visual beat');
 if (scope) {
@@ -114,7 +119,7 @@ function writeReport() {
   fs.renameSync(temp,dest);
   log('report: '+dest);
 }
-runGate('topic audit',['scripts/audit.mjs','--quick','--topic',TOPIC.slug,'--content',TOPIC.content,'--scenes',TOPIC.scenes,'--timeline',TIMELINE]);
+runGate('topic audit',['scripts/audit.mjs',...(scoped?[]:['--quick']),'--topic',TOPIC.slug,'--content',TOPIC.content,'--scenes',TOPIC.scenes,'--timeline',TIMELINE]);
 if (voiced) runGate('voice coverage',['scripts/vo-check.mjs','--topic',TOPIC.slug,'--content',TOPIC.content,'--timeline',TIMELINE]);
 {
   const issues=[];

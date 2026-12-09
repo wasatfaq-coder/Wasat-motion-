@@ -40,6 +40,8 @@ import {checkDirectorCardPlan} from './lib/anatomy-director-card.mjs';
 import {checkFacelessPlan} from './lib/anatomy-faceless-qa.mjs';
 import {checkPoseContactPlan} from './lib/anatomy-pose-contact-qa.mjs';
 import {topicFrom} from './lib/topic.mjs';
+import {sceneSourceId} from './lib/scene-source.mjs';
+import {checkConstructionDetailPlan} from './lib/anatomy-construction-detail.mjs';
 
 const arg = (name, def) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -355,17 +357,24 @@ if (reg?.codeOnlyVisuals?.required) {
 }
 
 checkScreenCopy(reg, ownFiles.filter((f) => /\.(?:[cm]?[jt]sx?|json)$/.test(f) && !/\.parts\.keys\.json$/.test(f)), add);
-const sceneFiles = fs.existsSync(scenesDir) ? fs.readdirSync(scenesDir).filter((f) => /^Scene\d+.*\.tsx$/.test(f)).sort() : [];
-const numberOf = (f) => f.match(/^Scene(\d+)/)?.[1];
-const sceneFileOf = (id) => sceneFiles.find((f) => numberOf(f) === id.replace(/^scene-/, ''));
+const sceneFiles = fs.existsSync(scenesDir) ? fs.readdirSync(scenesDir).filter((f) => sceneSourceId(f)).sort() : [];
+const sceneSources=new Map();
+for (const file of sceneFiles) {
+  const id=sceneSourceId(file);
+  if (sceneSources.has(id)) add('error',`timeline: two source files for ${id}: ${sceneSources.get(id)}, ${file}`);
+  else sceneSources.set(id,file);
+}
+const sceneFileOf = (id) => sceneSources.get(id);
 for (const f of sceneFiles) {
-  const id = `scene-${numberOf(f)}`;
+  const id = sceneSourceId(f);
   const src = fs.readFileSync(path.join(scenesDir, f), 'utf8');
   for (const issue of atlasProblems(reg?.scenes?.[id], /<(?:FrontalSvg|Cam2D|AnatomyAtlas)\b/.test(src))) add('error', `projection: ${f}: ${issue}`);
 }
 
 // 5) timeline continuity and beats
 const tl = fs.existsSync(timelineFile) ? readJson(timelineFile) : {scenes: []};
+if (reg?.scopePolicyVersion === 1 && !quick && !tl.scenes.length)
+  add('error', 'timeline: scoped topic has no authored timed scenes; motion, captions and release are not verified');
 let cursor = 0;
 for (const s of tl.scenes) {
   if (s.from !== cursor) add('error', `timeline: ${s.id} starts at ${s.from}, expected ${cursor}`);
@@ -443,7 +452,7 @@ else {
   checkDirectorCardPlan(reg, tl, add);
   checkFacelessPlan(reg, tl, add);
   checkPoseContactPlan(reg, tl, add);
-  checkAnatomyStyle(reg, [...sceneFiles.map(f=>`scene-${numberOf(f)}`), ...tl.scenes.map(s=>s.id)], add);
+  checkAnatomyStyle(reg, [...sceneSources.keys(), ...tl.scenes.map(s=>s.id)], add);
   const scenes = reg.scenes ?? {};
   const mechs = reg.mechanisms ?? {};
   const CARD = ['idea', 'parts', 'laws', 'verb', 'simplifies', 'misread', 'truth', 'status'];
@@ -456,6 +465,12 @@ else {
     else if (!['approved', 'rejected'].includes(m.status)) add('warn', `mechanism «${id}»: status «${m.status}», needs the user's approval at STOP 1`);
   }
   const moduleCache = new Map();
+  const detailInventory=new Map();
+  const recordDetail=(scene,layer,assembly)=>{
+    const prefix=assembly.name+'.';
+    const items=[...assembly.R.solids,...(assembly.R.routes??[])];
+    detailInventory.set(scene+'/'+layer,new Set(items.map(x=>x.name.startsWith(prefix)?x.name.slice(prefix.length):x.name)));
+  };
   const modelPath = (model) => {
     if (typeof model !== 'string' || path.isAbsolute(model) || !model.endsWith('.parts.ts')) return null;
     const localized = path.join(topicDir, model);
@@ -496,9 +511,12 @@ else {
           const shapes = (await loadModel(file))[it.export ?? 'OBJECT'];
           if (shapes?.role !== it.role || !shapes?.R?.items?.length || !shapes?.parts || !shapes?.keysApplied || shapes.unsettled?.length) {
             add('error', `${label}: expected a nonempty role=${it.role} Assembly with settled paint keys`);
-          } else if (reg.anatomyStyle?.required && it.reality==='real') {
-            const ref = reg.referenceFidelity?.objects?.find(o=>o?.id===it.id);
-            for (const brand of physicalBrandText(shapes.svg(),ref)) add('error', `${label}: remove product branding «${brand}» from the SVG surface`);
+          } else {
+            recordDetail(id,it.id,shapes);
+            if (reg.anatomyStyle?.required && it.reality==='real') {
+              const ref = reg.referenceFidelity?.objects?.find(o=>o?.id===it.id);
+              for (const brand of physicalBrandText(shapes.svg(),ref)) add('error', `${label}: remove product branding «${brand}» from the SVG surface`);
+            }
           }
         } catch (e) { add('error', `${label}: cannot load model: ${e.message}`); }
       }
@@ -519,10 +537,16 @@ else {
       failures.forEach(error);
       if (modelFile && !failures.length) {
         const mod = await loadModel(modelFile);
-        craftGeometryProblems(plan, mod[m.craft.export ?? 'MECHANISM'], mod.stateSweep).forEach(error);
+        const model=mod[m.craft.export ?? 'MECHANISM'];
+        const failures=craftGeometryProblems(plan,model,mod.stateSweep);
+        failures.forEach(error);
+        if(!failures.length)for(const [scene,s] of Object.entries(scenes))
+          if(s.mode==='mechanism'&&s.mechanism===id)recordDetail(scene,id,model);
       }
     } catch (e) { error(`cannot load craft plan/model: ${e.message}`); }
   }
+  if(tl.scenes.length&&(reg.scopePolicyVersion===1||reg.constructionDetail?.required===true))
+    checkConstructionDetailPlan(reg,tl,add,{lookup:(scene,layer)=>detailInventory.get(scene+'/'+layer)});
   if (Object.keys(reg.metaphors ?? {}).length) add('error', 'register: `metaphors` is the old registry; describe each invented image as a mechanism card in `mechanisms` (decision 40)');
   const chapters = new Map((reg.chapters ?? []).map((c) => [c.n, c]));
   const darks = [];

@@ -5,8 +5,13 @@ import path from 'node:path';
 import {releaseScope} from './lib/topic-intake.mjs';
 import {requireTopic} from './lib/topic.mjs';
 import {productionStagingProblems} from './lib/production-staging.mjs';
+import {sceneSourceId} from './lib/scene-source.mjs';
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
 if(process.argv.includes('--selftest')){
+ assert.equal(sceneSourceId('Scene01Face.tsx'),'scene-01');
+ assert.equal(sceneSourceId('Scene-shared-error.tsx'),'shared-error');
+ assert.equal(sceneSourceId('Scene-shared-error.bak.tsx'),null);
+ assert.equal(sceneSourceId('../Scene-monocle.tsx'),null);
  const a={id:'open',unit:'first',hero:'shutter',heroDescription:'Заслонка закрывает рабочее окно',before:'Глаз скрыт за створкой',action:{kind:'reveal',what:'Заслонка сдвигается вниз'},result:'Глаз становится виден',witness:'Кромка створки и открытый глаз'};
  const b={id:'test',unit:'second',hero:'press',heroDescription:'Рычажный печатный пресс выдаёт жетоны',before:'Выходная направляющая пуста',action:{kind:'transfer',what:'Пресс выталкивает три жетона'},result:'Три слова стоят вместе вне пресса',witness:'Три жетона на направляющей',handoff:{from:'open',connects:'Проверяем похожую ошибку на словах'}};
  const trial={version:1,scenes:[a,b]};

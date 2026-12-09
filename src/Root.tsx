@@ -24,7 +24,6 @@ import {AnatomyPickCarryPlaceSample, AnatomyPickCarryPlaceDetailSample, ANATOMY_
 import {AnatomySemanticTransitionSample, ANATOMY_SEMANTIC_SECONDS} from './samples/AnatomySemanticTransitionSample';
 import {AnatomyExplanationProductionSample,ANATOMY_EXPLANATION_FRAMES,AnatomyMemoryStreetSample,routeScore} from './samples/AnatomyExplanationProductionSample';
 
-
 export const RemotionRoot: React.FC = () => (
   <>
   {/* the kit showcase and samples (MASTER_PROMPT_FINAL v3.0, «Набор и витрина») */}

@@ -374,10 +374,15 @@ export const checkFrames = (frames, {loop = false, cuts = [], captions = false} 
     let top = -1;
     let bottom = -1;
     const width = new Array(H).fill(0);
+    const longestRun = new Array(H).fill(0);
     for (let y = 0; y < H; y++) {
-      let c = 0;
-      for (let x = 0; x < W; x++) if (ink(fr[y * W + x])) c++;
+      let c = 0, run = 0, longest = 0;
+      for (let x = 0; x < W; x++) {
+        if (ink(fr[y * W + x])) {c++; run++; longest=Math.max(longest,run);}
+        else run=0;
+      }
       width[y] = c;
+      longestRun[y] = longest;
       if (c >= 3) {
         if (top < 0) top = y;
         bottom = y;
@@ -405,7 +410,20 @@ export const checkFrames = (frames, {loop = false, cuts = [], captions = false} 
       const near = Math.max(...Array.from({length: 3}, (_, k) => peak(Math.min(H - 1, Math.max(0, edge + dir * (1 + k))))));
       return near > 0.6 * full;
     };
-    if ((flat(width[bottom - 1] ?? 0, width[bottom - 3] ?? 0) && hard(bottom, -1)) || (flat(width[top + 1] ?? 0, width[top + 3] ?? 0) && hard(top, 1))) hcutFrames.push(i);
+    const hasCutEdge=(edge,dir)=>{
+      const a=edge+dir,b=edge+dir*3;
+      if(!flat(width[a]??0,width[b]??0)||!hard(edge,dir))return false;
+      // Disjoint glyphs can exceed the summed ink threshold without forming a
+      // flat edge. Retain the prior sensitivity at real frame/band boundaries.
+      return [0,y0,y1-1,y1,H-1].some(y=>Math.abs(y-edge)<=1)
+        || flat(longestRun[a]??0,longestRun[b]??0);
+    };
+    const edges=[[bottom,-1],[top,1],[y1-1,-1],[y0,1]];
+    if (edges.some(([edge,dir])=>
+      // The explicit band edge may be inside a larger composition. Only
+      // count it if ink actually ends there, even when a separate label exists.
+      ((edge===bottom||edge===top)||width[edge+dir]>3*(width[edge-dir]??0))
+      &&hasCutEdge(edge,dir))) hcutFrames.push(i);
     const span = (bottom - top) / (y1 - y0);
     const off = ((top + bottom) / 2 - (y0 + y1) / 2) / (y1 - y0);
     if (span < 0.45) layoutBad.push([i, `the picture spans ${(span * 100).toFixed(0)} % of the band height`]);
@@ -500,6 +518,13 @@ const selftest = async () => {
   // the band is 550–1430 of 1920 since regulation v3.0 (rows 137–357 here): a short picture high in the band leaves the bottom empty
   expect('pixels empty bottom', checkFrames(Array.from({length: N}, (_, i) => frame(smooth(i), 140, 150, 80)), {}), ['layout']);
   expect('pixels cut by the band', checkFrames(Array.from({length: N}, (_, i) => frame(smooth(i), 200, 150, 400)), {}), ['crop']);
+  const glyphs=Array.from({length:12},(_,i)=>[40+i*15,390,5,9,40]);
+  expect('pixels intact footer glyphs are not a flat cropped edge',
+    checkFrames(Array.from({length:N},(_,i)=>frame(smooth(i),130,150,200,glyphs))),[]);
+  const bandBottom=Math.round(BAND.full*H);
+  const clippedStruts=[[62,bandBottom-32,24,32,90],[162,bandBottom-32,23,32,90]];
+  expect('pixels separate structures clipped by band, even with intact footer',
+    checkFrames(Array.from({length:N},(_,i)=>frame(smooth(i),130,150,185,[...glyphs,...clippedStruts]))),['crop']);
   // the same block, but the band FADES it out over 30 rows (≈ 120 px): environment running past the band is allowed
   const faded = (f) => {
     const yb = Math.round(BAND.full * H);

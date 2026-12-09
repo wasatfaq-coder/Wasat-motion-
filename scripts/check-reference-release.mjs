@@ -21,6 +21,7 @@ import {anatomyReleaseProofProblems} from './lib/anatomy-release-proof.mjs';
 import {checkNaturalMotion} from './lib/anatomy-natural-motion.mjs';
 import {checkPhysicalMotion} from './lib/anatomy-physical-motion.mjs';
 import {checkMetaphorMotion} from './lib/anatomy-metaphor-motion.mjs';
+import {checkConstructionDetailReview} from './lib/anatomy-construction-detail.mjs';
 
 export function renderHash(file) {
   return new Promise((resolve,reject) => {
@@ -51,6 +52,11 @@ if (process.argv[1] && resolve(process.argv[1])===import.meta.filename) {
     catch (error) { add('error',`visual release: cannot read timed scene timeline: ${error.message}`); }
   }
   if (strict) for (const problem of anatomyReleaseProofProblems(register,tl)) add('error',problem);
+  if (strict&&Array.isArray(tl?.scenes)&&tl.scenes.length) {
+    const detailName=`${content}/reviews/construction-detail.json`;
+    const detail=existsSync(detailName)?JSON.parse(readFileSync(detailName,'utf8')):null;
+    checkConstructionDetailReview(register,tl,detail,sha,add);
+  }
   checkReferenceFidelity(register,add);
   checkReferenceFidelityReview(register,review,sha,add,tl);
   if (anatomyStyleRequired&&!Array.isArray(tl?.scenes)) add('error','anatomy style: requires a timed scene timeline');

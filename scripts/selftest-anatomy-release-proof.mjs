@@ -11,7 +11,7 @@ const required={required:true}, enabled={enabled:true}, record={one:{authored:tr
 const register={
   releasePolicyVersion:1,scopePolicyVersion:1,
   codeOnlyVisuals:required,screenCopy:{noMetaLabels:true},referenceFidelity:required,
-  mechanismCraft:required,objectBuild:required,anatomyStyle:required,facelessQA:required,
+  mechanismCraft:required,objectBuild:required,anatomyStyle:required,constructionDetail:required,facelessQA:required,
   poseContactQA:required,progression:required,scenes:record,
   eventDirection:{required:true,verticalStaging:true,directorCard:{required:true,finishRequired:true},
     demonstrations:enabled,trackSync:{enabled:true,mode:'voiced'},presentation:enabled,
@@ -22,6 +22,7 @@ const timeline={fps:60,totalFrames:60,scenes:[{id:'one',from:0,durationInFrames:
 assert.deepEqual(problems(register,timeline),[],'a voiced plan with mandatory gates passes preflight only');
 const disabled=(patch)=>({...register,eventDirection:{...register.eventDirection,...patch}});
 assert.match(problems({...register,anatomyStyle:{required:false}},timeline).join(),/anatomyStyle.required/);
+assert.match(problems({...register,constructionDetail:{required:false}},timeline).join(),/constructionDetail.required/);
 assert.match(problems(disabled({referenceGate:{enabled:false,mode:'voiced'}}),timeline).join(),/referenceGate.enabled/);
 assert.match(problems(disabled({directorCard:{required:true,finishRequired:false}}),timeline).join(),/directorCard.finishRequired/);
 assert.match(problems(disabled({scenes:{}}),timeline).join(),/one: fill the scene/);
@@ -101,12 +102,14 @@ try {
   const visual=spawnSync(process.execPath,[checker,...args],{encoding:'utf8'});
   assert.notEqual(visual.status,0);
   assert.match(visual.stderr,/publication requires anatomyStyle.required/);
+  assert.match(visual.stderr,/construction detail: export/);
   const diagnostic=spawnSync(process.execPath,[checker,'--diagnostic',...args],{encoding:'utf8'});
   assert.equal(diagnostic.status,0,diagnostic.stderr);
   assert.match(diagnostic.stdout,/diagnostic only/);
   const final=spawnSync(process.execPath,[resolve('scripts/master.mjs'),'--verify-existing',...args,'--out',out],{encoding:'utf8'});
   assert.notEqual(final.status,0);
   assert.match(final.stdout,/FAIL required editorial checks/);
+  assert.match(final.stdout,/FAIL scene construction detail/);
   const finalFile=join(out,'final.mp4');
   assert.ok(!existsSync(finalFile));
   const receipt=join(out,'master-report.json');

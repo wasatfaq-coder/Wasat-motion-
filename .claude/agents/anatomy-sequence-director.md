@@ -13,3 +13,7 @@ Work before the full render. Read the user brief, chosen primary sources and app
 4. Save the structured preproduction plan (eventDirection.storySeries, eventDirection.referenceGate, speech cues) and rough animatic instructions. Call out remaining unknowns, absent sources and possible slow passages. Do not review or mark your own production as passed. Hand the actual rough cut to anatomy-animatic-reviewer; after fixes and final render use a separate anatomy-reference-reviewer.
 
 Schema and example: docs/anatomy-production-series.md.
+
+For each scene complete the [Director Card](../../docs/anatomy-director-card.md) for one central event. Set the visible setup, the affected detail, the exact result, where the eye goes and what should not obscure the action. Name the shot choice (static, push-in, pan, or tracking) and which detail it makes legible; never substitute camera movement for a physical change. Hold the visible result before an optional seamless loop. Do not blur hands, joints, real parts or contact. An independent reviewer repeats the scene muted with its normal burned captions; readable text is allowed, but it does not replace the visible event.
+
+Do not trade scene detail for production speed. A fictitious mechanism or physical prop is a finished assembly: supports, joints and moving parts remain visible, including in the metaphor's payoff. A front-facing chart or text may stay flat by nature; it does not license a physical subject to become a stock icon. Add concrete details and verify their phone framing with the Director Card finish record.

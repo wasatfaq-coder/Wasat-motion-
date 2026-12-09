@@ -1,0 +1,4 @@
+# Optional tooling only; not imported by the SVG/Remotion runtime.
+av==16.1.0
+mediapipe==0.10.32
+numpy==2.3.5

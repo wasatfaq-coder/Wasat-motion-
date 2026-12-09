@@ -8,3 +8,5 @@
 - Проверки: `node scripts/audit.mjs --topic <slug> --quick` после правки, `node scripts/pregate.mjs <slug>` на СТОПе.
 
 - Проверка точных кадров и выпуск: [порядок работы](docs/anatomy-release-reliability.md).
+
+- Ориентиры движения актёра с локальной записи: [необязательный MediaPipe-инструмент](docs/anatomy-mediapipe-reference.md). Он не импортирует картинки в видео и не заменяет проверки хвата.

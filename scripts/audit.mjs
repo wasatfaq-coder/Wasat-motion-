@@ -36,6 +36,7 @@ import {checkAnatomyTrackSync} from './lib/anatomy-track-sync.mjs';
 import {checkPresentation} from './lib/anatomy-presentation.mjs';
 import {checkAnatomyReferencePlan} from './lib/anatomy-reference-gate.mjs';
 import {checkStorySeriesPlan} from './lib/anatomy-story-series.mjs';
+import {checkDirectorCardPlan} from './lib/anatomy-director-card.mjs';
 import {checkFacelessPlan} from './lib/anatomy-faceless-qa.mjs';
 import {checkPoseContactPlan} from './lib/anatomy-pose-contact-qa.mjs';
 import {topicFrom} from './lib/topic.mjs';
@@ -439,6 +440,7 @@ else {
   checkPresentation(reg, tl, add);
   checkAnatomyReferencePlan(reg, tl, add);
   checkStorySeriesPlan(reg, tl, add);
+  checkDirectorCardPlan(reg, tl, add);
   checkFacelessPlan(reg, tl, add);
   checkPoseContactPlan(reg, tl, add);
   checkAnatomyStyle(reg, [...sceneFiles.map(f=>`scene-${numberOf(f)}`), ...tl.scenes.map(s=>s.id)], add);

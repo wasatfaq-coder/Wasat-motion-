@@ -13,6 +13,7 @@ import {checkAnatomyTrackSync,checkAnatomyTrackSyncReview} from './lib/anatomy-t
 import {checkPresentation} from './lib/anatomy-presentation.mjs';
 import {checkAnatomyReferencePlan,checkAnatomyReferenceReview} from './lib/anatomy-reference-gate.mjs';
 import {checkStorySeriesPlan,checkStorySeriesReview} from './lib/anatomy-story-series.mjs';
+import {checkDirectorCardPlan,checkDirectorCardReview} from './lib/anatomy-director-card.mjs';
 import {checkFacelessPlan,checkFacelessReview} from './lib/anatomy-faceless-qa.mjs';
 import {checkPoseContactPlan,checkPoseContactReview} from './lib/anatomy-pose-contact-qa.mjs';
 import {checkAnatomyAnimatic} from './lib/anatomy-animatic.mjs';
@@ -58,6 +59,7 @@ if (process.argv[1] && resolve(process.argv[1])===import.meta.filename) {
     checkPresentation(register,tl,add);
     checkAnatomyReferencePlan(register,tl,add);
     checkStorySeriesPlan(register,tl,add);
+    checkDirectorCardPlan(register,tl,add);
     checkFacelessPlan(register,tl,add);
     checkPoseContactPlan(register,tl,add);
     checkAnatomyStyleReview(register,tl,styleReview,sha,add);
@@ -66,6 +68,7 @@ if (process.argv[1] && resolve(process.argv[1])===import.meta.filename) {
     checkAnatomyTrackSyncReview(register,tl,styleReview,add);
     checkAnatomyReferenceReview(register,tl,styleReview,add);
     checkStorySeriesReview(register,tl,styleReview,add);
+    checkDirectorCardReview(register,tl,styleReview,add);
     checkFacelessReview(register,tl,styleReview,add);
     checkPoseContactReview(register,tl,styleReview,add);
     if(register.eventDirection?.animatic?.required===true){

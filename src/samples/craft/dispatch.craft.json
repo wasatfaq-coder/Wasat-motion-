@@ -1,0 +1,194 @@
+{
+  "limit": "Вымышленный станок. Коралловые жетоны — условные порции одинаковой работы, а не физические детали GPU. Две дорожки не означают, что в GPU ровно два блока или что одна дорожка на всю задачу.",
+  "parts": [
+    {
+      "ids": [
+        "base"
+      ],
+      "purpose": "Несёт две дорожки и принимает нагрузку от стоек",
+      "mount": "ground"
+    },
+    {
+      "ids": [
+        "bed-a",
+        "bed-b",
+        "nameplate"
+      ],
+      "purpose": "Посадочные места дорожек, крепёж и табличка на станине",
+      "mount": "base"
+    },
+    {
+      "ids": [
+        "pin-i-a",
+        "pin-j-a"
+      ],
+      "purpose": "Крепёж посадочной плиты",
+      "mount": "bed-a"
+    },
+    {
+      "ids": [
+        "pin-i-b",
+        "pin-j-b"
+      ],
+      "purpose": "Крепёж посадочной плиты",
+      "mount": "bed-b"
+    },
+    {
+      "ids": [
+        "rail-a",
+        "guide-a",
+        "home-a",
+        "dock-a"
+      ],
+      "purpose": "Направляющая и упоры первой дорожки",
+      "mount": "bed-a",
+      "claim": "rail"
+    },
+    {
+      "ids": [
+        "rail-b",
+        "guide-b",
+        "home-b",
+        "dock-b"
+      ],
+      "purpose": "Направляющая и упоры второй дорожки",
+      "mount": "bed-b",
+      "claim": "rail"
+    },
+    {
+      "ids": [
+        "home-pin-a"
+      ],
+      "purpose": "Крепёж входного упора",
+      "mount": "home-a"
+    },
+    {
+      "ids": [
+        "home-pin-b"
+      ],
+      "purpose": "Крепёж входного упора",
+      "mount": "home-b"
+    },
+    {
+      "ids": [
+        "dock-pin-a",
+        "socket-a"
+      ],
+      "purpose": "Крепёж и корпус индикатора выходного упора",
+      "mount": "dock-a"
+    },
+    {
+      "ids": [
+        "dock-pin-b",
+        "socket-b"
+      ],
+      "purpose": "Крепёж и корпус индикатора выходного упора",
+      "mount": "dock-b"
+    },
+    {
+      "ids": [
+        "lens-a"
+      ],
+      "purpose": "Выпуклая крышка индикатора",
+      "mount": "socket-a",
+      "claim": "output"
+    },
+    {
+      "ids": [
+        "lens-b"
+      ],
+      "purpose": "Выпуклая крышка индикатора",
+      "mount": "socket-b",
+      "claim": "output"
+    },
+    {
+      "ids": [
+        "shoe-a"
+      ],
+      "purpose": "Каретка скользит по дорожке",
+      "mount": "rail-a"
+    },
+    {
+      "ids": [
+        "shoe-b"
+      ],
+      "purpose": "Каретка скользит по дорожке",
+      "mount": "rail-b"
+    },
+    {
+      "ids": [
+        "tile-a",
+        "clamp-a",
+        "shoe-pin-a"
+      ],
+      "purpose": "Жетон и его крепление на каретке",
+      "mount": "shoe-a",
+      "claim": "tile"
+    },
+    {
+      "ids": [
+        "tile-b",
+        "clamp-b",
+        "shoe-pin-b"
+      ],
+      "purpose": "Жетон и его крепление на каретке",
+      "mount": "shoe-b",
+      "claim": "tile"
+    }
+  ],
+  "motion": [
+    {
+      "id": "lane-a",
+      "kind": "translate",
+      "guide": "rail-a",
+      "vector": [
+        75,
+        0,
+        0
+      ],
+      "members": [
+        "shoe-a",
+        "tile-a",
+        "clamp-a",
+        "shoe-pin-a"
+      ],
+      "action": "Каретка A движется по своей направляющей",
+      "result": "Жетон A доходит до выходного упора"
+    },
+    {
+      "id": "lane-b",
+      "kind": "translate",
+      "guide": "rail-b",
+      "vector": [
+        75,
+        0,
+        0
+      ],
+      "members": [
+        "shoe-b",
+        "tile-b",
+        "clamp-b",
+        "shoe-pin-b"
+      ],
+      "action": "Каретка B едет одновременно с A",
+      "result": "Вторая порция работы доходит до своего выходного упора"
+    }
+  ],
+  "claims": [
+    {
+      "part": "tile",
+      "claim": "Параллельная работа показана независимыми порциями; жетон не равен аппаратному объекту.",
+      "source": "https://developer.nvidia.com/gpugems/gpugems2/part-iv-general-purpose-computation-gpus-primer/chapter-29-streaming-architectures"
+    },
+    {
+      "part": "rail",
+      "claim": "Работа над несколькими порциями может перекрываться во времени; число дорожек условно.",
+      "source": "https://developer.nvidia.com/gpugems/gpugems2/part-iv-general-purpose-computation-gpus-primer/chapter-29-streaming-architectures"
+    },
+    {
+      "part": "output",
+      "claim": "У каждой порции есть результат; лампа только сигнал в метафоре, не схема GPU.",
+      "source": "https://developer.nvidia.com/gpugems/gpugems2/part-iv-general-purpose-computation-gpus-primer/chapter-29-streaming-architectures"
+    }
+  ]
+}

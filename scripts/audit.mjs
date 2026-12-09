@@ -17,7 +17,25 @@ import {execFileSync, execSync} from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {tsImport} from 'tsx/esm/api';
 import {markPassed, passedBefore} from './lib-cache.mjs';
+import {checkProgression} from './lib/scene-progression.mjs';
+import {atlasProblems} from './lib/atlas-layout.mjs';
+import {retentionProblems} from './lib/retention-plan.mjs';
+import {craftGeometryProblems, craftProblems} from './lib/mechanism-craft.mjs';
+import {checkCodeOnlyVisuals} from './lib/code-only-visuals.mjs';
+import {checkReferenceFidelity} from './lib/reference-fidelity.mjs';
+import {checkScreenCopy} from './lib/screen-copy.mjs';
+import {checkAnatomyStyle,physicalBrandText} from './lib/anatomy-style.mjs';
+import {checkEventDirection} from './lib/event-direction.mjs';
+import {checkCausalPayoff} from './lib/causal-payoff.mjs';
+import {checkDemonstrations} from './lib/anatomy-demonstrations.mjs';
+import {checkAnatomyTrackSync} from './lib/anatomy-track-sync.mjs';
+import {checkPresentation} from './lib/anatomy-presentation.mjs';
+import {checkAnatomyReferencePlan} from './lib/anatomy-reference-gate.mjs';
+import {checkStorySeriesPlan} from './lib/anatomy-story-series.mjs';
+import {checkFacelessPlan} from './lib/anatomy-faceless-qa.mjs';
 import {topicFrom} from './lib/topic.mjs';
 
 const arg = (name, def) => {
@@ -153,6 +171,8 @@ for (const f of srcFiles.filter((f) => f.endsWith('.tsx') && !TEXT_OK.test(f))) 
 if (!quick) {
   const parts = srcFiles.filter((f) => f.endsWith('.parts.ts') && (topicDir ? under(f, topicDir) : !f.includes(`${path.sep}projects${path.sep}`)));
   if (parts.length) runCached(`object-audit (${parts.length} file${parts.length === 1 ? '' : 's'})`, `node scripts/object-audit.mjs --quiet ${parts.map((f) => JSON.stringify(f)).join(' ')}`, [...parts, ...parts.map((f) => f.replace(/\.ts$/, '.keys.json')), 'src/lib/assembly.ts', 'src/lib/anatomy.tsx', 'src/vendor/anatomy', 'scripts/object-audit.mjs']);
+  // A layered sample uses the same normal geometry checks on the two actual paint passes.
+  if (!TOPIC) runCached('founders pilot geometry', 'node scripts/check-gpu-founders-pilot.mjs', ['src/samples/gpu-fe', 'src/lib/assembly.ts', 'src/lib/anatomy.tsx', 'src/vendor/anatomy', 'scripts/check-gpu-founders-pilot.mjs']);
   // §22.2 line ends. Warnings only: existing scenes must not fail CI. --strict on the script itself fails.
   if (parts.length) {
     let buf = '';
@@ -317,11 +337,28 @@ else {
   if (!['none', 'religion', 'politics', 'health'].includes(briefField('sensitive'))) add('error', `brief: sensitive must be none | religion | politics | health (decision 16)`);
 }
 
-// 4) projection per scene: no flat frontal scene
+// 4) Default to isometry. A front atlas view requires a stated purpose, source and shared event.
+const regFile = path.join(contentDir, 'visual-register.json');
+const reg = fs.existsSync(regFile) ? readJson(regFile) : null;
+const ownFiles = [...new Set(walkRoots([topicDir, scenesDir]))];
+if (reg?.codeOnlyVisuals?.required) {
+  checkCodeOnlyVisuals(reg, ownFiles.filter((f) => /\.(?:[cm]?[jt]sx?|css)$/.test(f)), add);
+  const assetRoots = [...ownFiles, ...walkRoots([path.join('public', TOPIC.prefix)])];
+  for (const f of new Set(assetRoots)) {
+    if (/\.(?:svgz?|png|jpe?g|gif|webp|avif|bmp|tiff?|ico|apng|heic|heif|jxl|pdf|mp4|webm|mov|m4v|avi|mkv|lottie)$/i.test(f)) {
+      add('error', `code-only visuals: remove production visual asset ${f}; draw it in source`);
+    }
+  }
+}
+
+checkScreenCopy(reg, ownFiles.filter((f) => /\.(?:[cm]?[jt]sx?|json)$/.test(f) && !/\.parts\.keys\.json$/.test(f)), add);
 const sceneFiles = fs.existsSync(scenesDir) ? fs.readdirSync(scenesDir).filter((f) => /^Scene\d+.*\.tsx$/.test(f)).sort() : [];
-const sceneFileOf = (id) => sceneFiles.find((f) => f.startsWith(`Scene${id.replace('scene-', '')}`));
+const numberOf = (f) => f.match(/^Scene(\d+)/)?.[1];
+const sceneFileOf = (id) => sceneFiles.find((f) => numberOf(f) === id.replace(/^scene-/, ''));
 for (const f of sceneFiles) {
-  if (/<FrontalSvg\b|<Cam2D\b/.test(fs.readFileSync(path.join(scenesDir, f), 'utf8'))) add('error', `projection: ${f} is a flat frontal scene; keep the isometric world, data on frontal plates`);
+  const id = `scene-${numberOf(f)}`;
+  const src = fs.readFileSync(path.join(scenesDir, f), 'utf8');
+  for (const issue of atlasProblems(reg?.scenes?.[id], /<(?:FrontalSvg|Cam2D|AnatomyAtlas)\b/.test(src))) add('error', `projection: ${f}: ${issue}`);
 }
 
 // 5) timeline continuity and beats
@@ -334,6 +371,19 @@ for (const s of tl.scenes) {
   if (!sceneFileOf(s.id)) add('error', `timeline: no scene file for ${s.id} in ${scenesDir}`);
 }
 if (tl.totalFrames !== undefined && tl.totalFrames !== cursor) add('error', `timeline: totalFrames ${tl.totalFrames} ≠ sum ${cursor}`);
+
+// A fresh scaffold may be empty; once there are timed scenes, its retention plan must cover the video.
+const retentionFile = path.join(contentDir, 'retention.json');
+if (fs.existsSync(retentionFile)) {
+  const retention = readJson(retentionFile);
+  if (retention.duration !== null || tl.scenes.length) {
+    const {errors,warnings} = retentionProblems(retention);
+    errors.forEach((issue) => add('error', `retention: ${issue}`));
+    warnings.forEach((issue) => add('warn', `retention: ${issue}`));
+    if (tl.scenes.length && Number.isFinite(retention.duration) && Number.isFinite(tl.fps) && Math.abs(retention.duration * tl.fps - cursor) > 1) add('error', 'retention: plan duration differs from the timeline by more than one frame');
+  }
+}
+
 
 // 5c) claims: every script scene cites claims of the dossier; a claim's trust (review > replicated > single > opinion,
 // decision 43) is said in the voice: a single study or an opinion needs the scene's `hedge`; the main idea never rests on
@@ -364,10 +414,18 @@ if (tl.totalFrames !== undefined && tl.totalFrames !== cursor) add('error', `tim
 
 // 6) visual register: chapters, modes, mechanism cards, symbols, coral meaning, the dark scene, data plates, locations,
 // sensitive topics (decisions 10, 13, 16, 21, 34–40)
-const regFile = path.join(contentDir, 'visual-register.json');
-const reg = fs.existsSync(regFile) ? readJson(regFile) : null;
 if (!reg) add('error', `register: ${regFile} not found — every scene needs a chapter, a mode and a location`);
 else {
+  checkReferenceFidelity(reg, add);
+  checkEventDirection(reg, tl, add);
+  checkCausalPayoff(reg, tl, add);
+  checkDemonstrations(reg, tl, add);
+  checkAnatomyTrackSync(reg, tl, add);
+  checkPresentation(reg, tl, add);
+  checkAnatomyReferencePlan(reg, tl, add);
+  checkStorySeriesPlan(reg, tl, add);
+  checkFacelessPlan(reg, tl, add);
+  checkAnatomyStyle(reg, [...sceneFiles.map(f=>`scene-${numberOf(f)}`), ...tl.scenes.map(s=>s.id)], add);
   const scenes = reg.scenes ?? {};
   const mechs = reg.mechanisms ?? {};
   const CARD = ['idea', 'parts', 'laws', 'verb', 'simplifies', 'misread', 'truth', 'status'];
@@ -379,12 +437,80 @@ else {
     if (m.status === 'rejected' && Object.values(scenes).some((s) => s.mechanism === id)) add('error', `mechanism «${id}» was rejected but is still used`);
     else if (!['approved', 'rejected'].includes(m.status)) add('warn', `mechanism «${id}»: status «${m.status}», needs the user's approval at STOP 1`);
   }
+  const moduleCache = new Map();
+  const modelPath = (model) => {
+    if (typeof model !== 'string' || path.isAbsolute(model) || !model.endsWith('.parts.ts')) return null;
+    const localized = path.join(topicDir, model);
+    return under(localized, topicDir) && ownFiles.some((f) => path.normalize(f) === localized) ? localized : null;
+  };
+  const loadModel = (file) => {
+    if (!moduleCache.has(file)) moduleCache.set(file, tsImport(pathToFileURL(path.resolve(file)).href, import.meta.url));
+    return moduleCache.get(file);
+  };
+  if (reg.objectBuild?.required) {
+    for (const [id, sc] of Object.entries(scenes)) {
+      const inventory = sc.objects;
+      const isFlatLiteral = sc.interface === 'real' || sc.data;
+      if (!Array.isArray(inventory)) {
+        add('error', `object build: ${id} must list objects, or [] for flat graphics without tangible objects`);
+        continue;
+      }
+      if (sc.mode === 'literal' && !isFlatLiteral && !inventory.some((o) => o?.role === 'hero')) {
+        add('error', `object build: ${id} needs a built literal hero object`);
+      }
+      const ids = new Set();
+      for (const it of inventory) {
+        const label = `object build: ${id} / ${it?.id ?? '?'}`;
+        const roles = ['hero', 'secondary', 'prop', 'environment'];
+        const file = modelPath(it?.model);
+        if (!it || typeof it.id !== 'string' || !it.id.trim() || ids.has(it.id) || !roles.includes(it.role) || !file) {
+          add('error', `${label}: use a unique id, tangible-object role and topic-owned *.parts.ts`);
+          continue;
+        }
+        ids.add(it.id);
+        if (reg.referenceFidelity?.required && !['real','invented'].includes(it.reality)) {
+          add('error', `${label}: classify the object as real or invented`);
+        }
+        if (reg.referenceFidelity?.required && it.reality === 'real' && (!Array.isArray(sc.realObjects) || !sc.realObjects.includes(it.id))) {
+          add('error', `${label}: connect this real object to its reference card via scene.realObjects`);
+        }
+        try {
+          const shapes = (await loadModel(file))[it.export ?? 'OBJECT'];
+          if (shapes?.role !== it.role || !shapes?.R?.items?.length || !shapes?.parts || !shapes?.keysApplied || shapes.unsettled?.length) {
+            add('error', `${label}: expected a nonempty role=${it.role} Assembly with settled paint keys`);
+          } else if (reg.anatomyStyle?.required && it.reality==='real') {
+            const ref = reg.referenceFidelity?.objects?.find(o=>o?.id===it.id);
+            for (const brand of physicalBrandText(shapes.svg(),ref)) add('error', `${label}: remove product branding «${brand}» from the SVG surface`);
+          }
+        } catch (e) { add('error', `${label}: cannot load model: ${e.message}`); }
+      }
+    }
+  }
+  const usedCraft = new Set(Object.values(scenes).filter((sc) => sc.mode === 'mechanism').map((sc) => sc.mechanism));
+  for (const [id, m] of Object.entries(mechs)) {
+    if (!m.craft && !(reg.mechanismCraft?.required && usedCraft.has(id))) continue;
+    const validId = /^[a-z][a-z0-9-]*$/.test(id);
+    const planFile = validId ? path.join(contentDir, 'mechanisms', `${id}.craft.json`) : null;
+    const modelFile = modelPath(m.craft?.model);
+    const error = (text) => add('error', `craft «${id}»: ${text}`);
+    if (!modelFile) error('link a topic-owned *.parts.ts file in craft.model');
+    if (!planFile || !fs.existsSync(planFile)) { error(`missing content/mechanisms/${id}.craft.json`); continue; }
+    try {
+      const plan = readJson(planFile);
+      const failures = craftProblems(plan, m.parts);
+      failures.forEach(error);
+      if (modelFile && !failures.length) {
+        const mod = await loadModel(modelFile);
+        craftGeometryProblems(plan, mod[m.craft.export ?? 'MECHANISM'], mod.stateSweep).forEach(error);
+      }
+    } catch (e) { error(`cannot load craft plan/model: ${e.message}`); }
+  }
   if (Object.keys(reg.metaphors ?? {}).length) add('error', 'register: `metaphors` is the old registry; describe each invented image as a mechanism card in `mechanisms` (decision 40)');
   const chapters = new Map((reg.chapters ?? []).map((c) => [c.n, c]));
-  const mechOfChapter = new Map();
   const darks = [];
   const order = tl.scenes.length ? tl.scenes.map((s) => s.id) : Object.keys(scenes);
   const seen = new Map();
+  checkProgression(reg, order, add);
   const allow = reg.locationReuse ?? [];
   order.forEach((id, idx) => {
     const n = idx + 1;
@@ -395,9 +521,6 @@ else {
     if (sc.dark) darks.push(id);
     if (sc.mode === 'mechanism') {
       if (!mechs[sc.mechanism]) add('error', `register: ${id} is a mechanism scene without a registered mechanism card («${sc.mechanism ?? '?'}»)`);
-      const prev = mechOfChapter.get(sc.chapter);
-      if (prev && prev !== sc.mechanism) add('error', `register: chapter ${sc.chapter} shows two mechanisms («${prev}», «${sc.mechanism}»): one mechanism per chapter (decision 36)`);
-      mechOfChapter.set(sc.chapter, sc.mechanism);
       if (sc.interface === 'real' || sc.data) add('error', `register: ${id} shows an interface or data as a mechanism: visible things stay literal (decision 34)`);
     }
     if (sc.mode === 'symbol') {

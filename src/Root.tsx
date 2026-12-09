@@ -10,6 +10,16 @@ import {KETTLE_FRAMES, KettleSketch} from './samples/KettleSketch';
 import {anatomyCoverSchema} from './components/AnatomyCover';
 import {AnatomyCastSample, AnatomyCharacterSample, AnatomyGaitSample} from './samples/AnatomyCharacterSample';
 
+
+import {Dispatch, DISPATCH_SECONDS} from './samples/craft/Dispatch';
+import {FoundersPilot, PILOT_SECONDS} from './samples/gpu-fe/Founders';
+import {GpuFull, GPU_FEATURE_SECONDS} from './samples/gpu-feature/GpuFull';
+import {GpuMute, MUTE_SECONDS} from './samples/gpu-feature/GpuMute';
+import {GpuEvent, GpuVertical, GpuCausalHandoff, EVENT_SECONDS, CAUSAL_DEMO_SECONDS} from './samples/gpu-event/GpuEvent';
+import {GpuRebuilt, REBUILT_SECONDS} from './samples/gpu-event/GpuRebuilt';
+import {GpuLighthouse, LIGHTHOUSE_SECONDS} from './samples/gpu-lighthouse/GpuLighthouse';
+import {AnatomyStorySeriesSample, ANATOMY_STORY_SERIES_SECONDS} from './samples/AnatomyStorySeriesSample';
+
 export const RemotionRoot: React.FC = () => (
   <>
   {/* the kit showcase and samples (MASTER_PROMPT_FINAL v3.0, «Набор и витрина») */}
@@ -22,6 +32,16 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="AnatomyGait" component={AnatomyGaitSample} width={FORMAT.width} height={FORMAT.height} fps={FORMAT.fps} durationInFrames={300} />
   <Composition id="AnatomyCoverSample" component={AnatomyCoverSample} schema={anatomyCoverSchema} width={FORMAT.width} height={FORMAT.height} fps={FORMAT.fps} durationInFrames={1} defaultProps={{variant: 'a' as const}} />
   <Composition id="AnatomyCast" component={AnatomyCastSample} width={FORMAT.width} height={FORMAT.height} fps={FORMAT.fps} durationInFrames={1} />
+  <Composition id="AnatomyMechanismCraft" component={Dispatch} {...FORMAT} durationInFrames={DISPATCH_SECONDS * FORMAT.fps} />
+  <Composition id="AnatomyFoundersGpuPilot" component={FoundersPilot} {...FORMAT} durationInFrames={PILOT_SECONDS * FORMAT.fps} />
+  <Composition id="AnatomyGpuFull" component={GpuFull} {...FORMAT} durationInFrames={Math.round(GPU_FEATURE_SECONDS * FORMAT.fps)} />
+  <Composition id="AnatomyGpuMute" component={GpuMute} {...FORMAT} durationInFrames={MUTE_SECONDS * FORMAT.fps} />
+  <Composition id="AnatomyGpuEvent" component={GpuEvent} {...FORMAT} durationInFrames={EVENT_SECONDS * FORMAT.fps} />
+  <Composition id="AnatomyGpuVertical" component={GpuVertical} {...FORMAT} durationInFrames={EVENT_SECONDS * FORMAT.fps} />
+  <Composition id="AnatomyGpuCausalHandoff" component={GpuCausalHandoff} {...FORMAT} durationInFrames={Math.round(CAUSAL_DEMO_SECONDS * FORMAT.fps)} />
+  <Composition id="AnatomyGpuRebuilt" component={GpuRebuilt} {...FORMAT} durationInFrames={REBUILT_SECONDS * FORMAT.fps} />
+  <Composition id="AnatomyGpuLighthouse" component={GpuLighthouse} {...FORMAT} durationInFrames={LIGHTHOUSE_SECONDS * FORMAT.fps} />
+  <Composition id="AnatomyStorySeries" component={AnatomyStorySeriesSample} {...FORMAT} durationInFrames={ANATOMY_STORY_SERIES_SECONDS * FORMAT.fps} />
   {/* topic compositions: scripts/new-topic.mjs inserts new topics above this line */}
   </>
 );

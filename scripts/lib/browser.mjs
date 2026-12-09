@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const findBrowser = () => {
+const findPlaywrightBrowser = () => {
   const base = '/opt/pw-browsers';
   if (!fs.existsSync(base)) return null;
   const d = fs.readdirSync(base).find((n) => n.startsWith('chromium_headless_shell') && fs.statSync(path.join(base, n)).isDirectory());
@@ -14,3 +14,6 @@ export const findBrowser = () => {
   const exe = sub ? path.join(base, d, sub, 'chrome-headless-shell') : null;
   return exe && fs.existsSync(exe) ? exe : null;
 };
+
+export const findBrowser = () => findPlaywrightBrowser() ??
+  ['/usr/bin/chromium', '/usr/bin/google-chrome'].find((exe) => fs.existsSync(exe)) ?? null;

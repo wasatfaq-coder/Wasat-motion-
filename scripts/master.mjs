@@ -17,6 +17,7 @@ import {inspectExportMotion} from './lib/export-motion.mjs';
 import {releaseInputProblems} from './lib/release-inputs.mjs';
 import {renderHash} from './check-reference-release.mjs';
 import {checkAnatomyAnimatic} from './lib/anatomy-animatic.mjs';
+import {runMotionAutoReview} from './lib/anatomy-motion-auto-review.mjs';
 import {hashDecodedAudioSha256} from './lib/audio-provenance.mjs';
 import {releaseScope,scopeCoverageProblems} from './lib/topic-intake.mjs';
 import {anatomyReleaseProofProblems,anatomyReleaseSpeechProblems,promoteReviewedExport} from './lib/anatomy-release-proof.mjs';
@@ -200,6 +201,10 @@ const moov = head.indexOf('moov');
 const mdat = head.indexOf('mdat');
 check('faststart', moov >= 0 && (mdat < 0 || moov < mdat), 'moov before mdat');
 report.files.candidate = {path: subject, bytes: fs.statSync(subject).size, seconds: +probe.format.duration, sha256:checkedSha};
+if(!VERIFY){
+  try{report.motionExpert=runMotionAutoReview(subject);}
+  catch(error){report.motionExpert={status:'agent-pending',reason:error.message,releaseApproval:false};}
+}
 // motion (pixels of the delivered file): crop, an empty half, pops/jumps; scene starts of the timeline are cuts
 {
   const {decode, checkFrames} = await import('./motion-check.mjs');

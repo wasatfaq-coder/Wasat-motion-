@@ -24,6 +24,10 @@ import {AnatomyPickCarryPlaceSample, AnatomyPickCarryPlaceDetailSample, ANATOMY_
 import {AnatomySemanticTransitionSample, ANATOMY_SEMANTIC_SECONDS} from './samples/AnatomySemanticTransitionSample';
 import {AnatomyExplanationProductionSample,ANATOMY_EXPLANATION_FRAMES,AnatomyMemoryStreetSample,routeScore} from './samples/AnatomyExplanationProductionSample';
 
+import {AnatomyAutoDraft} from './components/AnatomyAutoDraft';
+import {autoDraftExample} from './samples/anatomyAutoDraftExample';
+import {compileAnatomyAutoDraft} from './lib/anatomy-auto-draft';
+
 export const RemotionRoot: React.FC = () => (
   <>
   {/* the kit showcase and samples (MASTER_PROMPT_FINAL v3.0, «Набор и витрина») */}
@@ -52,6 +56,8 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="AnatomySemanticTransition" component={AnatomySemanticTransitionSample} {...FORMAT} durationInFrames={Math.round(ANATOMY_SEMANTIC_SECONDS * FORMAT.fps)} />
   <Composition id="AnatomyExplanationProduction" component={AnatomyExplanationProductionSample} {...FORMAT} durationInFrames={ANATOMY_EXPLANATION_FRAMES} />
   <Composition id="AnatomyMemoryStreet" component={AnatomyMemoryStreetSample} {...FORMAT} durationInFrames={routeScore.totalFrames} />
+  <Composition id="AnatomyAutoDraft" component={AnatomyAutoDraft} {...FORMAT} durationInFrames={456}
+    defaultProps={{draft:autoDraftExample}} calculateMetadata={({props})=>({durationInFrames:compileAnatomyAutoDraft(props.draft).score.totalFrames})}/>
   {/* topic compositions: scripts/new-topic.mjs inserts new topics above this line */}
   </>
 );

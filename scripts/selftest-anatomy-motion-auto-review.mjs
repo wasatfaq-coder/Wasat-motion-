@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import {execFileSync,spawnSync} from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {runMotionAutoReview,validateMotionNotes} from './lib/anatomy-motion-auto-review.mjs';
+import {stagingFileSha} from './lib/anatomy-staging-plan.mjs';
+
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'wasat-motion-expert-'));
+try{
+ const video=path.join(dir,'motion.mp4');
+ execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','testsrc2=size=360x640:rate=60:duration=2.5','-c:v','libx264','-threads','1',video]);
+ const videoSha256=stagingFileSha(video),duration=2.5;
+ const good={videoSha256,evidence:'frame-sheets',summary:'Результат заметен, но локальная причина мала',strengths:['Движущаяся деталь заметна'],
+  findings:[{area:'focus',at:.8,priority:'major',problem:'Стык почти теряется возле границы кадра',change:'Увеличить именно зону контакта двух деталей',verify:'Проверить после сжатия шириной 360 пикселей'}]};
+ assert.equal(validateMotionNotes(good,{videoSha256,duration}),true);
+ assert.equal(validateMotionNotes({...good,videoSha256:'wrong'},{videoSha256,duration}),false);
+ let launches=0;
+ const auto=runMotionAutoReview(video,{runner(cmd,argv){
+  launches++;
+  assert.equal(cmd,'claude');
+  assert.ok(argv.includes('anatomy-motion-systems-expert')&&argv.includes('Read,Glob,Grep'));
+  assert.match(argv.at(-1),/Референс НЕ требуется/);
+  return {status:0,stdout:JSON.stringify({result:JSON.stringify(good)})};
+ }});
+ assert.equal(launches,1);
+ assert.equal(auto.status,'recommendations');
+ assert.equal(auto.releaseApproval,false);
+ const packet=JSON.parse(fs.readFileSync(auto.request,'utf8'));
+ assert.equal(packet.referenceRequired,false);
+ assert.ok(packet.sheets.length&&fs.existsSync(packet.sheets[0].file));
+ const event={hook_event_name:'PostToolUse',tool_name:'Bash',cwd:dir,tool_input:{command:'npm run author:anatomy -- --render'},
+  tool_response:{stderr:'WASAT_MOTION_EXPERT_REQUEST '+JSON.stringify({request:auto.request})}};
+ const hook=(e)=>spawnSync(process.execPath,['.claude/hooks/route-motion-expert.mjs'],
+  {env:{...process.env,CLAUDE_PROJECT_DIR:dir},input:JSON.stringify(e),encoding:'utf8'}).stdout;
+ assert.match(JSON.parse(hook(event)).hookSpecificOutput.additionalContext,/anatomy-motion-systems-expert.*Референс не нужен/);
+ assert.equal(hook({...event,tool_input:{command:'cat unrelated.log'}}),'');
+
+ assert.equal(runMotionAutoReview(video,{runner:()=>({status:null,error:{code:'ENOENT'}})}).status,'agent-not-available');
+ assert.equal(runMotionAutoReview(video,{runner:()=>({status:0,stdout:JSON.stringify({...good,videoSha256:'stale'})})}).status,'agent-pending');
+}finally{fs.rmSync(dir,{recursive:true,force:true});}
+console.log('Motion expert: launches without a reference, obtains timestamped evidence, checks hash, and leaves absent/unavailable reviews pending.');

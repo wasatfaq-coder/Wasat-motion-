@@ -2,6 +2,7 @@
 import {execFileSync} from 'node:child_process';
 import {existsSync,renameSync,rmSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
+import {runMotionAutoReview} from './lib/anatomy-motion-auto-review.mjs';
 import {inspectExportMotion} from './lib/export-motion.mjs';
 
 const args=process.argv.slice(2);
@@ -32,5 +33,7 @@ try{
  const motion=await inspectExportMotion(tmp);
  if(motion.problem)throw new Error('export motion: '+motion.problem);
  renameSync(tmp,out);
- console.log(JSON.stringify({output:out,disposition:'candidate-not-approved',duration:Number(v.duration),format:'1080×1920 · 60 fps',voice:!!audio,subtitles:0,visualReview:'not reviewed',motion}));
+ let motionExpert;
+ try{motionExpert=runMotionAutoReview(out).status;}catch{motionExpert='agent-pending';}
+ console.log(JSON.stringify({output:out,disposition:'candidate-not-approved',duration:Number(v.duration),format:'1080×1920 · 60 fps',voice:!!audio,subtitles:0,visualReview:'not reviewed',motion,motionExpert}));
 }finally{rmSync(tmp,{force:true});}

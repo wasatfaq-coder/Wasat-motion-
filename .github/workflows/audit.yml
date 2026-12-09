@@ -13,6 +13,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: provision FFmpeg for MP4 and audio regressions
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
       - name: shared Anatomy regressions (story, voice, contacts, exact release, MP4)
         run: npm run test:regressions
       - run: node scripts/audit.mjs

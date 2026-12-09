@@ -6,6 +6,7 @@
 // src/Root.tsx. Refuses to overwrite an existing topic.
 import fs from 'node:fs';
 import path from 'node:path';
+import {pascalOf} from './lib/topic.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => (argv.includes(`--${k}`) ? argv[argv.indexOf(`--${k}`) + 1] : d);
@@ -26,7 +27,7 @@ if (!FORMATS[format]) throw new Error(`new-topic: pass --format ${Object.keys(FO
 const F = FORMATS[format];
 const sensitive = opt('sensitive', format === 'faith' ? 'religion' : 'none');
 if (!['none', 'religion', 'politics', 'health'].includes(sensitive)) throw new Error('new-topic: --sensitive none|religion|politics|health');
-const pascal = slug.split('-').map((p) => p[0].toUpperCase() + p.slice(1)).join('');
+const pascal = pascalOf(slug);
 const content = path.join('projects', slug, 'content');
 const srcDir = path.join('src', 'projects', slug);
 if (fs.existsSync(path.join('projects', slug)) || fs.existsSync(srcDir)) throw new Error(`topic ${slug} already exists`);
@@ -38,13 +39,13 @@ const write = (file, text) => {
 const json = (o) => JSON.stringify(o, null, 2) + '\n';
 
 write(path.join(content, 'brief.yaml'), `# MASTER_PROMPT_FINAL v3.0, «Бриф». Defaults are named, not assumed.
-topic: "${title}"
+topic: ${JSON.stringify(title)}
 format: ${format}                # how | why | history | numbers | faith (${F.name})
 sensitive: ${sensitive}               # none | religion | politics | health
 source: null                # file, text or URL
 research_mode: web          # supplied | web
 audience: general_adults
-duration_sec: 60            # Shorts 9:16 only
+duration_sec: null          # choose after the story plan; do not pad or rush the answer
 series: null                # a series name lets a mechanism repeat inside it (decision 14)
 language: ru
 voice_provider: elevenlabs
@@ -88,12 +89,14 @@ write(path.join(content, 'decisions.md'), `# Решения: ${title}\n\n| Да�
 write(path.join(content, 'sources.md'), `# Источники\n\nКаждый факт: S<n>, ссылка, страница/раздел, границы применимости, уровень доверия (обзор/метаанализ > повторённое исследование > одно исследование > мнение).\n`);
 write(path.join(content, 'storyboard.md'), `# Раскадровка: ${title}\n\n| Сцена | Глава | Мысль | Вход → видимое действие → результат → связь дальше | Режим | Локация | Главный объект | Механизм | Якорное слово | Что говорит голос | Что показывает кадр | Три слоя движения (событие · отклик · жизнь) | Переход | Звук | Ожидаемый пересказ | Ошибочное прочтение |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n\nКадр не противоречит голосу; единица образа = единица утверждения; один образ — один смысл; гипотезы и уровень доверия сказаны в голосе. События по смыслу (1,5–3 с — ориентир), микроинтрига каждые 5–8 с, повторный хук на 40–50 %.\n`);
 write(path.join(content, 'script.json'), json({mainClaim: null, scenes: []}));
-write(path.join(content, 'retention.json'), json({duration: null, hook: null, payoff: null, events: [], holds: [], _guide: 'docs/anatomy-retention.md; prepare the hook, visible results and transitions before rendering'}));
+write(path.join(content, 'retention.json'), json({duration: null, hook: null, payoff: null, events: [], holds: [], _guide: 'docs/anatomy-retention.md; bind hook and payoff to named scene event frames before rendering'}));
 write(path.join(content, 'sound-map.json'), json({_doc: 'Per scene: [{beat, offset, file, volume, reason, layer: event | response | life}]. Review after every scene change, then node scripts/audit.mjs --topic <slug> --stamp-sfx.'}));
 write(path.join(content, 'timing.json'), json({firstVoiceStartFrames: 6, lastTailMs: 300, pauses: {}, extraTailFrames: {}, spokenNumbers: {}}));
 write(path.join(content, 'visual-register.json'), json({
   _choose: 'Per scene, the first mode that carries the idea: literal (real objects, places, interfaces, data; the cut for real devices) → schematic (structure, steps, scale, frontal plates) → mechanism (an invented mechanism for what has no visible form: feelings, decisions, society, concepts) → symbol (a person\'s state, src/lib/symbols/catalog.json). Interfaces and data are never mechanism or symbol.',
   _doc: 'MASTER_PROMPT_FINAL v3.0. chapters: [{n, title, field: light | dark}] («Табл. NN / NN»; chapter 0 = hook or finale; the field changes only between chapters, dark for action and the main answer, light for data and maps). scenes: {id: {chapter, mode, location, transition?: zoom-into-detail | through-the-cut | shape-match | bridge-object | morph-to-scheme | pull-out | hard-cut (how the picture arrives from the previous scene), mechanism?, symbols?, data?: {plane: frontal, source}, interface?, coral?: true, dark?: true (the scene is in a dark chapter)}}. One leading image per scene; when changing the mechanism, record the causal bridge and transition; one field (light or dark) per chapter; coral means coralMeaning only. mechanisms: {id: {name, idea, parts: [{part, claim, source}], laws, verb, simplifies, misread, truth, status: proposed|approved|rejected}}. heroes: names of hero objects (for the image journal). series: a series name lets a mechanism repeat inside it.',
+  releasePolicyVersion: 1,
+  scopePolicyVersion: 1,
   codeOnlyVisuals: {required: true, characters: []},
   screenCopy: {noMetaLabels: true},
   referenceFidelity: {required: true, objects: []},

@@ -8,7 +8,8 @@ import path from 'node:path';
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {bundle} from '@remotion/bundler';
-import {renderStill, selectComposition} from '@remotion/renderer';
+import {openBrowser, renderStill, selectComposition} from '@remotion/renderer';
+import {findBrowser} from './lib/browser.mjs';
 import {requireTopic} from './lib/topic.mjs';
 
 const arg = (name, def) => {
@@ -20,15 +21,18 @@ const TOPIC = requireTopic('contact-sheet');
 const compId = TOPIC.comp;
 const timelineFile = TOPIC.timeline;
 const perSec = Number(arg('fps', '2'));
+if (!Number.isFinite(perSec)||perSec<=0) throw new Error('contact sheet fps must be positive');
 const scale = Number(arg('scale', '0.25'));
 const keyScale = Number(arg('key-scale', '0.5'));
 fs.mkdirSync(path.join(outDir, 'key'), {recursive: true});
-const browserExecutable = findBrowser();
+const browserExecutable = process.env.REMOTION_BROWSER_EXECUTABLE || findBrowser();
 const serveUrl = await bundle({entryPoint: path.resolve('src/index.ts')});
-const comp = await selectComposition({serveUrl, id: compId, browserExecutable});
+const browser = await openBrowser('chrome', {browserExecutable});
+try {
+const comp = await selectComposition({serveUrl, id: compId, puppeteerInstance: browser});
 const timeline = JSON.parse(fs.readFileSync(timelineFile, 'utf8'));
-const step = Math.round(comp.fps / perSec);
-const still = (frame, file, s) => renderStill({composition: comp, serveUrl, output: file, frame, scale: s, browserExecutable});
+const step = Math.max(1,Math.round(comp.fps / perSec));
+const still = (frame, file, s) => renderStill({composition: comp, serveUrl, output: file, frame, scale: s, puppeteerInstance: browser});
 for (const sc of timeline.scenes) {
   const files = [];
   for (let f = sc.from; f < sc.from + sc.durationInFrames; f += step) {
@@ -37,10 +41,10 @@ for (const sc of timeline.scenes) {
     files.push(file);
   }
   for (const b of sc.beats ?? []) if (b.frame !== null) await still(sc.from + b.frame, path.join(outDir, 'key', `${sc.id}-${b.id}.png`), keyScale);
+  if (!files.length) continue;
   // tile with python/PIL (6 columns), label each tile with its global frame number
   execFileSync('python3', ['-I', '-c', `
 import sys
-import {findBrowser} from './lib/browser.mjs';
 from PIL import Image, ImageDraw
 fs=sys.argv[2:]; ims=[Image.open(f) for f in fs]; w,h=ims[0].size; c=6; r=(len(ims)+c-1)//c
 s=Image.new('RGB',(w*c,h*r),'white'); d=ImageDraw.Draw(s)
@@ -49,3 +53,4 @@ for i,(f,im) in enumerate(zip(fs,ims)):
 s.save(sys.argv[1])`, path.join(outDir, `${sc.id}.png`), ...files]);
   console.log(`${sc.id}: ${files.length} frames, ${(sc.beats ?? []).length} key frames`);
 }
+} finally { await browser.close({silent:true}); }

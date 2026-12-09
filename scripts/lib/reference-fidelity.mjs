@@ -94,9 +94,31 @@ export function checkReferenceFidelity(register,add) {
   for (const id of all.keys()) if (!used.has(id)) fail(`«${id}» is not assigned to a scene`);
 }
 
+// A global frame can only prove a view in one unambiguous timed scene.
+function reviewSceneRanges(timeline,fail) {
+  const ranges=new Map();
+  if (!Array.isArray(timeline?.scenes)||timeline.scenes.length===0) {
+    fail('requires a valid timed scene timeline for global frame evidence'); return null;
+  }
+  let end=0;
+  for (const scene of timeline.scenes) {
+    const {id,from,durationInFrames}=scene??{};
+    if (!text(id)||ranges.has(id)||!Number.isSafeInteger(from)||from!==end||
+        !Number.isSafeInteger(durationInFrames)||durationInFrames<=0||!Number.isSafeInteger(from+durationInFrames)) {
+      fail('timeline requires unique scene IDs and contiguous safe integer frame ranges'); return null;
+    }
+    end=from+durationInFrames;
+    ranges.set(id,{from,end});
+  }
+  if (timeline.totalFrames!==undefined&&timeline.totalFrames!==end) {
+    fail('timeline totalFrames disagrees with the timed scene ranges'); return null;
+  }
+  return ranges;
+}
+
 // Optional release integration. It requires independently attributable evidence for the
 // exact render, but does not itself inspect images or authenticate reviewer identity.
-export function checkReferenceFidelityReview(register,review,actualSha256,add) {
+export function checkReferenceFidelityReview(register,review,actualSha256,add,timeline) {
   if (register?.referenceFidelity?.required!==true||!A(register.referenceFidelity.objects).length) return;
   const fail=(msg)=>add('error',`reference fidelity review: ${msg}`);
   if (!hashPattern.test(actualSha256??'')||normalize(review?.sha256)!==normalize(actualSha256))
@@ -105,14 +127,23 @@ export function checkReferenceFidelityReview(register,review,actualSha256,add) {
     fail('requires a separate reviewer, reviewer kind and a passing review backed by evidence');
   const checks=A(review?.checks);
   const knownObjects=new Map(A(register.referenceFidelity.objects).filter(Boolean).map(o=>[o.id,o]));
-  const scenes=register.scenes??{};
+  const scenes=new Map(Object.entries(register.scenes??{}));
+  const timed=reviewSceneRanges(timeline,fail);
+  if (!timed) return;
+  for (const [id,scene] of scenes)
+    if (A(scene?.realObjects).length&&!timed.has(id)) fail(`scene «${id}» does not exist in the actual timed timeline`);
   const covered=new Set();
   const landmarkCovered=new Set();
   for (const check of checks) {
-    const o=knownObjects.get(check?.object), scene=scenes[check?.scene];
+    const o=knownObjects.get(check?.object), scene=scenes.get(check?.scene);
     if (!o||!A(scene?.realObjects).includes(o.id)||!A(scene?.realObjectViews?.[o.id]).includes(check?.view)||
         !Number.isSafeInteger(check?.frame)||check.frame<0||!text(check?.evidence)||!text(check?.observation)||check?.result!=='pass') {
       fail('each check needs known object, scene and view, frame, evidence, observation and passing result'); continue;
+    }
+    const range=timed.get(check.scene);
+    if (!range||check.frame<range.from||check.frame>=range.end) {
+      fail(`scene «${check.scene}» global frame ${check.frame} is outside its timed scene${range?` [${range.from}, ${range.end})`:''}`);
+      continue;
     }
     const landmark=A(o.landmarks).find(item=>item?.id===check.landmark);
     if (landmark && landmark.view===check.view && landmark.source===check.source) landmarkCovered.add(o.id+'\0'+landmark.id);
@@ -121,11 +152,11 @@ export function checkReferenceFidelityReview(register,review,actualSha256,add) {
     }
     covered.add(check.scene+'\0'+o.id+'\0'+check.view);
   }
-  for (const [id,scene] of Object.entries(scenes))
+  for (const [id,scene] of scenes)
     for (const o of A(scene?.realObjects))
       for (const view of A(scene?.realObjectViews?.[o]))
         if (!covered.has(id+'\0'+o+'\0'+view)) fail(`scene «${id}» object «${o}» needs frame evidence for view «${view}»`);
   for (const o of knownObjects.values())
     for (const l of A(o.landmarks))
-      if (l&&Object.values(scenes).some((sc)=>A(sc?.realObjectViews?.[o.id]).includes(l.view))&&!landmarkCovered.has(o.id+'\0'+l.id)) fail(`«${o.id}» landmark «${l.id}» has no visual comparison evidence`);
+      if (l&&[...scenes.values()].some((sc)=>A(sc?.realObjectViews?.[o.id]).includes(l.view))&&!landmarkCovered.has(o.id+'\0'+l.id)) fail(`«${o.id}» landmark «${l.id}» has no visual comparison evidence`);
 }

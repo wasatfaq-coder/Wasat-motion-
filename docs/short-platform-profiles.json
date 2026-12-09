@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "checkedOn": "2026-12-09",
+  "reverifyAfterDays": 30,
+  "wasat": {
+    "editorialMaxSeconds": 180,
+    "output": {
+      "width": 1080,
+      "height": 1920,
+      "aspectRatio": "9:16",
+      "fps": 60,
+      "nativeFps": true,
+      "playerSubtitles": false,
+      "container": "mp4",
+      "videoCodec": "h264",
+      "audioCodec": "aac"
+    }
+  },
+  "platforms": {
+    "youtube-shorts": {
+      "id": "youtube-shorts",
+      "label": "YouTube Shorts",
+      "upload": {
+        "scope": "shorts-classification-and-upload",
+        "maxDurationSeconds": 180,
+        "aspects": ["square", "vertical"],
+        "note": "Справка YouTube описывает ролики Shorts до 3 минут в квадратном или вертикальном формате; это не лимит обычных видео YouTube."
+      },
+      "discovery": null,
+      "inAppCreation": null,
+      "publishingApi": null,
+      "sources": [
+        {
+          "id": "youtube-three-minute-shorts",
+          "scope": "classification-and-upload",
+          "title": "Справка YouTube: трёхминутные Shorts",
+          "url": "https://support.google.com/youtube/answer/15424877?hl=en",
+          "verification": "direct-primary"
+        },
+        {
+          "id": "youtube-upload-encoding",
+          "scope": "upload-encoding-recommendations",
+          "title": "Справка YouTube: рекомендуемые настройки кодирования",
+          "url": "https://support.google.com/youtube/answer/1722171",
+          "verification": "direct-primary"
+        }
+      ],
+      "notes": [
+        "Если Short длиннее 60 секунд и на нём есть активная претензия об авторских правах, YouTube блокирует его. Перед выпуском проверьте права на звук и картинку.",
+        "Проверьте читаемость в интерфейсе Shorts: правый ряд кнопок и нижние подписи не должны закрывать действие."
+      ]
+    },
+    "instagram-reels": {
+      "id": "instagram-reels",
+      "label": "Instagram Reels",
+      "upload": {
+        "scope": "imported-file-in-app",
+        "maxDurationSeconds": null,
+        "note": "Универсальный предел загрузки готового файла в приложении в этом снимке не подтверждён; ни 180 секунд, ни ограничение Graph API не выдаются за него."
+      },
+      "discovery": {
+        "scope": "recommendations-to-new-audiences",
+        "maxDurationSeconds": 180,
+        "note": "В FAQ Instagram указано, что Reels длиннее 3 минут не рекомендуются новой аудитории. Меньшая длительность не гарантирует показ."
+      },
+      "inAppCreation": {
+        "scope": "in-app-recording-and-editing",
+        "maxDurationSeconds": 1200,
+        "note": "Обучение Meta описывает запись в приложении до 20 минут. Это не подтверждённый универсальный предел импорта файла."
+      },
+      "publishingApi": {
+        "scope": "instagram-graph-api-reels-only",
+        "minDurationSeconds": 3,
+        "maxDurationSeconds": 900,
+        "minFps": 23,
+        "maxFps": 60,
+        "maxFileSizeMB": 300,
+        "recommendedAspectRatio": "9:16",
+        "note": "Это спецификация загрузки через Meta Graph API, не правило органической рекомендации и не лимит приложения. Автопубликация не входит в профиль."
+      },
+      "sources": [
+        {
+          "id": "instagram-reels-faq",
+          "scope": "new-audience-discovery-and-in-app-creation",
+          "title": "Instagram: Reels, раздел Frequently asked questions",
+          "url": "https://about.instagram.com/features/reels",
+          "verification": "indexed-primary-copy",
+          "note": "Указание о рекомендациях прочитано в индексированной копии текста Instagram; прямой Help Center в проверке не открылся."
+        },
+        {
+          "id": "meta-blueprint-reels",
+          "scope": "in-app-recording",
+          "title": "Meta Blueprint: Create reels for your business",
+          "url": "https://eventsmanager.facebook.com/business/learn/lessons/what-are-fb-ig-reels",
+          "verification": "direct-primary"
+        },
+        {
+          "id": "instagram-reels-graph-api",
+          "scope": "publishing-api-only",
+          "title": "Meta for Developers: IG User Media, Reel Specifications",
+          "url": "https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media#reels-specs",
+          "verification": "direct-primary"
+        }
+      ],
+      "notes": [
+        "Проверьте Reel в полном вертикальном кадре, обложке и превью профиля/ленты. Кнопки и нижнее описание не должны закрывать причинно-следственную связь.",
+        "Перед загрузкой уточните ограничения конкретного способа публикации в приложении или API. Рекомендация новой аудитории и допуск файла к загрузке — разные вещи."
+      ]
+    }
+  }
+}

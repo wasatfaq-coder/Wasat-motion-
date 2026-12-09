@@ -4,12 +4,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const pascalOf = (slug) =>
-  slug
+export const pascalOf = (slug) => {
+  const name = slug
     .split(/[-_]/)
     .filter(Boolean)
     .map((w) => w[0].toUpperCase() + w.slice(1))
     .join('');
+  return /^\d/.test(name) ? 'Topic'+name : name;
+};
 
 export const argOf = (argv, name, def) => {
   const i = argv.indexOf(`--${name}`);

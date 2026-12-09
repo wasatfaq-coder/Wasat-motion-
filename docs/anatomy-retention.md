@@ -11,3 +11,7 @@
 В `projects/<slug>/content/retention.json` запиши длительность, `hook: {event,promise}`, `payoff: {event,answer}`, `events: [{id,at,kind,subject,action,result}]`, `holds: [{from,to,why}]`. Проверка плана ловит отсутствие ответа на хук, пустые действия и повторы; длинный необоснованный интервал выводит предупреждение. Поля `action` и `result` должны описывать видимое, без «камера красиво едет». Автоматика не измеряет интерес и не подтверждает, что описанное действительно видно на MP4.
 
 Источники: [разбор Shorts с YouTube Creator Insider](https://blog.youtube/creator-and-artist-stories/youtube-shorts-deep-dive/) (советы автора и примеры коротких событий, не требование платформы); [график удержания и его сигналы, YouTube Help](https://support.google.com/youtube/answer/9314415?hl=en).
+
+## Новые темы с проверкой выпуска
+
+После появления таймлайна каждая запись `events` дополнительно указывает `scene`, `event` из `visual-register.json` и `phase` (`action` либо `result`). Время `at` сверяется с фактическим кадром, а не с отдельным графиком «смен каждые N секунд». У хука укажи `technique`: `question`, `show-outcome`, `one-variable` или `unexpected-result`. В каждой сцене нужен видимый результат; финальный ответ привязан к результату последней сцены. Агент `anatomy-retention-editor` помогает проверить подачу, но не подписывает собственный ролик.

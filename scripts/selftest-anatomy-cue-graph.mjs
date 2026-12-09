@@ -12,3 +12,27 @@ assert.throws(()=>compileCueGraph([{id:'catch',seconds:1}],[{...c[0],position:{a
 assert.throws(()=>compileCueGraph([],[{...c[0],position:{after:'contact'}},{...c[1],position:{after:'move'}}],4),/cyclic/);
 assert.throws(()=>compileCueGraph([{id:'catch',seconds:3.9}],c,4),/overflows/);
 console.log('Cue graph: audio mark moves downstream actions, contacts lead reactions and invalid schedules fail');
+
+const {compileSceneActionCues}=await tsImport('../src/lib/anatomy-cue-graph.ts',import.meta.url);
+const voice={id:'shape',from:600,durationInFrames:240,audio:'audio/shape.mp3',
+ beats:[{id:'catch',word:'фиксатор',frame:60,status:'verified'}]};
+const plan={sceneId:'shape',anchors:[{id:'catch',kind:'spoken',word:'фиксатор'}],events:c};
+const run=(scene=voice,actionPlan=plan,fps=60)=>compileSceneActionCues({fps:60,scenes:[scene]},actionPlan,fps);
+const revised={...voice,beats:[{...voice.beats[0],frame:105}]};
+assert.deepEqual(run(),a);
+assert.deepEqual(run(revised),b);
+assert.throws(()=>run({...voice,beats:[{...voice.beats[0],status:'approximate'}]}),/unverified/);
+assert.throws(()=>run({...voice,beats:[]}),/missing compiled anchor/);
+assert.throws(()=>run({...voice,beats:[{...voice.beats[0],status:'missing',frame:null}]}),/missing compiled anchor/);
+assert.throws(()=>run({...voice,beats:[...voice.beats,...voice.beats]}),/duplicate compiled anchor/);
+assert.throws(()=>run({...voice,beats:[{...voice.beats[0],frame:240}]}),/stale or invalid local anchor frame/);
+assert.throws(()=>run({...voice,beats:[{...voice.beats[0],word:'пружина'}]}),/stale spoken anchor word/);
+assert.throws(()=>run(voice,{...plan,anchors:[]}),/undeclared/);
+assert.throws(()=>run(voice,plan,30),/fps/);
+assert.throws(()=>run({...voice,id:'other'}),/missing or duplicate compiled scene/);
+const quiet={...voice,audio:'',beats:[{id:'catch',word:'',frame:60,status:'visual'}]};
+const visualPlan={...plan,anchors:[{id:'catch',kind:'visual'}]};
+assert.deepEqual(run(quiet,visualPlan),a);
+assert.throws(()=>run(quiet),/unverified/);
+assert.throws(()=>run({...quiet,audio:'voice.mp3'},visualPlan),/explicit silent beat/);
+console.log('Compiled scene cues: verified local marks retime action and result, stale/draft marks fail, intentional silence works');

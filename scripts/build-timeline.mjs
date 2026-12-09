@@ -1,10 +1,13 @@
 // Builds the timeline JSON from <content>/script.json, public/<prefix>/audio/vo/*.mp3 and <content>/transcripts/*.json.
 // Alignment: dynamic programming over normalized words (tolerates insertions, deletions, substitutions).
-// Each word gets a status: verified (matched Whisper word), approximate (interpolated), missing.
+// Each voiced word gets verified (matched Whisper) or approximate (draft interpolation).
+// An explicit silent scene uses durationInFrames and beats [{id,frame}], no generated voice or fake ASR.
 import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {requireTopic} from './lib/topic.mjs';
+import {combineSpeechCaptions, inferredAudioMode, normalizeSpeechWord as norm, sceneAudioMode,
+  speechNumberMap, speechSimilarity, speechWords as wordsOf} from './lib/speech-tokens.mjs';
 
 // Topic-agnostic: paths come from flags, topic-specific timing from <content>/timing.json.
 //   node scripts/build-timeline.mjs --topic <slug>   (projects/<slug>/content, public/<slug>/audio/vo, src/projects/<slug>/data/timeline.json)
@@ -30,46 +33,27 @@ const PAUSES = timing.pauses ?? {};
 // Extra hold after the voice (frames), e.g. to let the main transformation settle.
 const EXTRA_TAIL = timing.extraTailFrames ?? {};
 // Spoken forms of digits used in the script, for alignment with the recognised speech.
-const NUM = timing.spokenNumbers ?? {};
+const NUM = speechNumberMap(timing.spokenNumbers);
 
 const script = JSON.parse(fs.readFileSync(path.join(CONTENT, 'script.json'), 'utf8'));
+const registerFile=path.join(CONTENT,'visual-register.json');
+const register=fs.existsSync(registerFile)?JSON.parse(fs.readFileSync(registerFile,'utf8')):undefined;
+const audioMode=inferredAudioMode(script,register);
+if(!Array.isArray(script.scenes))throw new Error('script must declare scenes');
 const smFile = path.join(CONTENT, 'sound-map.json');
 const soundMap = fs.existsSync(smFile) ? JSON.parse(fs.readFileSync(smFile, 'utf8')) : {};
 // Leading silence of each shared sfx file in frames (a property of the file, shared by all topics).
 const LEAD = JSON.parse(fs.readFileSync('scripts/sfx-lead.json', 'utf8'));
 
-const norm = (w) => w.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/g, '');
-const stripTags = (t) => t.replace(/\[[^\]]+\]/g, ' ');
-const wordsOf = (t) => stripTags(t).split(/\s+/).filter((w) => norm(w).length > 0);
-
-
-const durationMs = (file) =>
-  Math.round(parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', file]).toString()) * 1000);
-
-const mergeTokens = (captions) => {
-  const words = [];
-  for (const c of captions) {
-    const t = c.text;
-    if (/^\s/.test(t) || words.length === 0) {
-      words.push({text: t.trim(), startMs: c.startMs, endMs: c.endMs});
-    } else {
-      const last = words[words.length - 1];
-      last.text += t;
-      last.endMs = c.endMs;
-    }
-  }
-  return words.filter((w) => norm(w.text).length > 0);
+const durationMs = (file) => {
+  const data = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0',
+    '-show_entries', 'stream=codec_type:format=duration', '-of', 'json', '-i', file], {encoding:'utf8'}));
+  const seconds = Number(data.format?.duration);
+  if(!data.streams?.some(stream=>stream.codec_type==='audio')||!Number.isFinite(seconds)||seconds<=0)
+    throw new Error(`voice file has no playable audio duration: ${file}`);
+  return Math.round(seconds*1000);
 };
-
-const sim = (a, b) => {
-  a = NUM[a] ?? a;
-  b = NUM[b] ?? b;
-  if (a === b) return 1;
-  // prefix similarity tolerates endings ("всё/все", case endings)
-  let k = 0;
-  while (k < Math.min(a.length, b.length) && a[k] === b[k]) k++;
-  return k / Math.max(a.length, b.length);
-};
+const sim = (a,b) => speechSimilarity(a,b,NUM);
 
 const align = (scriptWords, asrWords) => {
   const n = scriptWords.length;
@@ -119,20 +103,67 @@ const align = (scriptWords, asrWords) => {
   return out;
 };
 
-const timeline = {fps: FPS, scenes: [], totalFrames: 0};
-let cursor = 0;
+const timeline = {fps: FPS, audioMode, hasAudio: false, scenes: [], totalFrames: 0};
+let cursor = 0, voicedScenes = 0;
 const report = [];
+const localFrame=(f,dur)=>Number.isSafeInteger(f)&&f>=0&&f<dur;
+const sfxFor=(scene,beats)=>(soundMap[scene.id]??[]).map(e=>{
+  const b=beats.find(x=>x.id===e.beat);
+  if(!b||b.frame===null)throw new Error(`sound-map: ${scene.id} refers to an unknown or untimed beat «${e.beat}»`);
+  return {file:e.file,frame:Math.max(0,b.frame+e.offset-(LEAD[e.file]??0)),volume:e.volume,reason:e.reason};
+});
+
+function silentScene(scene){
+  const dur=scene.durationInFrames;
+  if(!Number.isSafeInteger(dur)||dur<=0)throw new Error(`${scene.id}: explicitly silent scene needs a positive durationInFrames`);
+  const used=new Set();
+  const beats=(scene.beats??[]).map(b=>{
+    if(typeof b?.id!=='string'||!b.id.trim()||used.has(b.id)||!localFrame(b.frame,dur)||b.word!=null)
+      throw new Error(`${scene.id}: silent beats need a unique id and local frame, not a narrated word`);
+    used.add(b.id);
+    return {id:b.id,word:'',frame:b.frame,status:'visual'};
+  });
+  const displays=(scene.fragments??[]).flatMap(f=>{
+    const words=wordsOf(f?.display);
+    return words.length?[{display:f.display,words,startFrame:f.startFrame}]:[];
+  });
+  const pages=displays.map((display,i)=>{
+    const startFrame=display.startFrame??(i===0?0:null),next=displays[i+1]?.startFrame??dur;
+    if(!localFrame(startFrame,dur)||!Number.isSafeInteger(next)||next<=startFrame||next>dur)
+      throw new Error(`${scene.id}: silent caption pages need ordered local startFrame values`);
+    return {text:display.display,startFrame,endFrame:next,words:display.words.map(text=>({text,startFrame,endFrame:next,status:'visual'}))};
+  });
+  const sfx=sfxFor(scene,beats);
+  timeline.hasAudio ||= sfx.length>0;
+  timeline.scenes.push({
+    id:scene.id,from:cursor,durationInFrames:dur,audio:'',audioDurationInFrames:0,voiceStartFrame:0,
+    audioSegments:[],beats,pages,sfx,
+  });
+  cursor+=dur;
+  report.push(`${scene.id}: intentionally no narration, ${dur} frames${sfx.length?' with sound effects':''}`);
+}
+
 script.scenes.forEach((scene, si) => {
+  if(sceneAudioMode(scene,audioMode)==='silent'){silentScene(scene);return;}
+  voicedScenes++;
+  timeline.hasAudio=true;
   const audio = path.join('public', pub(`audio/vo/${scene.id}.mp3`));
   const audioMs = durationMs(audio);
   const trPath = path.join(CONTENT, 'transcripts', `${scene.id}.json`);
-  const asr = fs.existsSync(trPath) ? mergeTokens(JSON.parse(fs.readFileSync(trPath, 'utf8')).captions) : [];
+  const captions=fs.existsSync(trPath)?JSON.parse(fs.readFileSync(trPath,'utf8')).captions:[];
+  const asr=combineSpeechCaptions(captions).filter(w=>Number.isFinite(w.startMs)&&Number.isFinite(w.endMs)&&
+    w.startMs>=0&&w.endMs>=w.startMs&&w.startMs<=audioMs).map(w=>({...w,endMs:Math.min(audioMs,w.endMs)}));
   // flatten script words with fragment index
   const words = [];
-  scene.fragments.forEach((f, fi) => wordsOf(f.display).forEach((w) => words.push({text: w, fragment: fi})));
+  const fragments=scene.fragments??[];
+  fragments.forEach((f,fi)=>{
+    const visible=wordsOf(f?.display);
+    (visible.length?visible:wordsOf(f?.tts)).forEach(w=>words.push({text:w,fragment:fi}));
+  });
+  if(!words.length)throw new Error(`${scene.id}: voiced scene needs lexical words; use an explicitly silent scene instead`);
   const al = align(words.map((w) => w.text), asr);
   // interpolate unmatched words between matched neighbours; tail words after the last match are spread to audio end
-  const lastSpeechMs = audioMs - 150;
+  const lastSpeechMs = Math.max(0,audioMs-150);
   for (let k = 0; k < words.length; k++) {
     if (al[k]) {
       words[k] = {...words[k], startMs: al[k].startMs, endMs: al[k].endMs, status: al[k].status};
@@ -168,23 +199,23 @@ script.scenes.forEach((scene, si) => {
         {trimBefore: 0, trimAfter: Math.round((cutMs / 1000) * FPS), startFrame: voiceStart},
         {trimBefore: Math.round((cutMs / 1000) * FPS), trimAfter: null, startFrame: voiceStart + Math.round((cutMs / 1000) * FPS) + pauseFrames},
       ];
-  const used = {};
-  const beats = scene.beats.map((b) => {
-    const target = norm(b.word);
-    used[target] = used[target] ?? 0;
-    const idx = words.findIndex((w, k) => norm(w.text) === target && k >= (used[target] || 0));
+  const used = new Map();
+  const beats = (scene.beats??[]).map((b) => {
+    const target = norm(b.word),from=used.get(target)??0;
+    const idx = target?words.findIndex((w,k)=>k>=from&&norm(w.text)===target):-1;
     const w = words[idx];
-    used[target] = idx + 1;
+    if(idx>=0)used.set(target,idx+1);
     return {id: b.id, word: b.word, wordIndex: idx, frame: w ? wf(w.startMs) : null, status: w ? w.status : 'missing'};
   });
-  const pages = scene.fragments.map((f, fi) => {
+  const pages = fragments.flatMap((f, fi) => {
+    if(!wordsOf(f?.display).length)return [];
     const ws = words.filter((w) => w.fragment === fi);
-    return {
+    return [{
       text: f.display,
       startFrame: wf(ws[0].startMs),
       endFrame: wf(ws[ws.length - 1].endMs),
       words: ws.map((w) => ({text: w.text, startFrame: wf(w.startMs), endFrame: wf(w.endMs), status: w.status})),
-    };
+    }];
   });
   const verified = words.filter((w) => w.status === 'verified').length;
   report.push(`${scene.id}: ${verified}/${words.length} verified, beats ${beats.map((b) => `${b.id}:${b.status}`).join(' ')}`);
@@ -198,14 +229,12 @@ script.scenes.forEach((scene, si) => {
     audioSegments,
     beats,
     pages,
-    sfx: (soundMap[scene.id] ?? []).map((e) => {
-      const b = beats.find((x) => x.id === e.beat);
-      if (!b) throw new Error(`sound-map: ${scene.id} refers to unknown beat «${e.beat}»`);
-      return {file: e.file, frame: Math.max(0, b.frame + e.offset - (LEAD[e.file] ?? 0)), volume: e.volume, reason: e.reason};
-    }),
+    sfx: sfxFor(scene,beats),
   });
   cursor += dur;
 });
+if(audioMode==='voiced'&&script.scenes.length&&!voicedScenes)
+  throw new Error('no voiced scenes in voiced topic; declare audioMode silent explicitly');
 timeline.totalFrames = cursor;
 fs.mkdirSync(path.dirname(OUT), {recursive: true});
 fs.writeFileSync(OUT, JSON.stringify(timeline, null, 1) + '\n');

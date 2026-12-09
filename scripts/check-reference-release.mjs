@@ -36,13 +36,21 @@ if (process.argv[1] && resolve(process.argv[1])===import.meta.filename) {
   const sha=await renderHash(file);
   const errors=[];
   const add=(_,message)=>errors.push(message);
+  const exactReferences=register.referenceFidelity?.required===true&&
+    Array.isArray(register.referenceFidelity.objects)&&register.referenceFidelity.objects.length>0;
+  const anatomyStyleRequired=register.anatomyStyle?.required===true;
+  let tl;
+  if (exactReferences||anatomyStyleRequired) {
+    try { tl=JSON.parse(readFileSync(timeline,'utf8')); }
+    catch (error) { add('error',`visual release: cannot read timed scene timeline: ${error.message}`); }
+  }
   checkReferenceFidelity(register,add);
-  checkReferenceFidelityReview(register,review,sha,add);
-  if (register.anatomyStyle?.required===true) {
+  checkReferenceFidelityReview(register,review,sha,add,tl);
+  if (anatomyStyleRequired&&!Array.isArray(tl?.scenes)) add('error','anatomy style: requires a timed scene timeline');
+  if (anatomyStyleRequired&&Array.isArray(tl?.scenes)) {
     const styleReviewName=`${content}/reviews/anatomy-style.json`;
     const styleReview=existsSync(styleReviewName)?JSON.parse(readFileSync(styleReviewName,'utf8')):null;
-    const tl=JSON.parse(readFileSync(timeline,'utf8'));
-    checkAnatomyStyle(register,(tl.scenes??[]).map(s=>s.id),add);
+    checkAnatomyStyle(register,tl.scenes.map(s=>s?.id),add);
     checkEventDirection(register,tl,add);
     checkCausalPayoff(register,tl,add);
     checkDemonstrations(register,tl,add);

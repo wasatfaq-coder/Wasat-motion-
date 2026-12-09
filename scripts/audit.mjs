@@ -23,6 +23,7 @@ import {markPassed, passedBefore} from './lib-cache.mjs';
 import {checkProgression} from './lib/scene-progression.mjs';
 import {atlasProblems} from './lib/atlas-layout.mjs';
 import {retentionProblems} from './lib/retention-plan.mjs';
+import {retentionBindingProblems} from './lib/retention-binding.mjs';
 import {craftGeometryProblems, craftProblems} from './lib/mechanism-craft.mjs';
 import {checkCodeOnlyVisuals} from './lib/code-only-visuals.mjs';
 import {checkReferenceFidelity} from './lib/reference-fidelity.mjs';
@@ -372,6 +373,16 @@ for (const s of tl.scenes) {
   if (!sceneFileOf(s.id)) add('error', `timeline: no scene file for ${s.id} in ${scenesDir}`);
 }
 if (tl.totalFrames !== undefined && tl.totalFrames !== cursor) add('error', `timeline: totalFrames ${tl.totalFrames} ≠ sum ${cursor}`);
+if (TOPIC && tl.scenes.length && reg?.scopePolicyVersion === 1 && !quick) {
+  const receiptPath = path.join(contentDir,'scope-approval.json');
+  try {
+    const {releaseScope,scopeCoverageProblems} = await import('./lib/topic-intake.mjs');
+    const scope = releaseScope(fs.existsSync(receiptPath)?readJson(receiptPath):null,{slug:TOPIC.slug,timeline:tl});
+    for (const issue of scopeCoverageProblems(scope,reg,tl)) add('error','production scope: '+issue);
+  } catch (e) {
+    add('error','production scope: '+e.message);
+  }
+}
 
 // A fresh scaffold may be empty; once there are timed scenes, its retention plan must cover the video.
 const retentionFile = path.join(contentDir, 'retention.json');
@@ -379,10 +390,13 @@ if (fs.existsSync(retentionFile)) {
   const retention = readJson(retentionFile);
   if (retention.duration !== null || tl.scenes.length) {
     const {errors,warnings} = retentionProblems(retention);
+    errors.push(...retentionBindingProblems(retention, reg, tl));
     errors.forEach((issue) => add('error', `retention: ${issue}`));
     warnings.forEach((issue) => add('warn', `retention: ${issue}`));
     if (tl.scenes.length && Number.isFinite(retention.duration) && Number.isFinite(tl.fps) && Math.abs(retention.duration * tl.fps - cursor) > 1) add('error', 'retention: plan duration differs from the timeline by more than one frame');
   }
+} else if (reg?.releasePolicyVersion === 1 && tl.scenes.length) {
+  add('error', 'retention: retention.json is required for new timed topics');
 }
 
 

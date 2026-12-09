@@ -1,6 +1,7 @@
 import {useCurrentFrame,useVideoConfig} from 'remotion';
 import {AnatomyStage} from '../lib/anatomy';
-import {compileCueGraph} from '../lib/anatomy-cue-graph';
+import {compileSceneActionCues} from '../lib/anatomy-cue-graph';
+import {FORMAT} from '../theme/format';
 import {COLORS as C} from '../theme/tokens';
 import {compilePrediction,compileTransfers} from '../lib/anatomy-story-series';
 import {PredictionOpening,TrackedHandoffs} from '../components/AnatomyStorySeries';
@@ -11,19 +12,48 @@ const opening=compilePrediction({
  before:{value:-70,outcome:'слева'},after:{value:70,outcome:'справа'},
  visibleAt:0,askAt:.3,revealAt:1.35,holdUntil:2.55,
 });
-const timeline=compileCueGraph([{id:'combine',seconds:2.6}], [
- {id:'water',position:{at:'combine',offset:.70},duration:1.70},
- {id:'land',position:{at:'combine',offset:1.05},duration:1.90},
- {id:'roof',position:{at:'combine',offset:1.44},duration:2.01},
-],7);
+const combineFrame=156, combineSeconds=combineFrame/FORMAT.fps;
+const timeline=compileSceneActionCues({fps:FORMAT.fps,scenes:[{
+ id:'scene-demo',durationInFrames:7*FORMAT.fps,audio:'',
+ beats:[{id:'combine',frame:combineFrame,status:'visual',word:''}],
+}]},{
+ sceneId:'scene-demo',anchors:[{id:'combine',kind:'visual'}],events:[
+  {id:'water',position:{at:'combine',offset:.70},duration:1.70},
+  {id:'land',position:{at:'combine',offset:1.05},duration:1.90},
+  {id:'roof',position:{at:'combine',offset:1.44},duration:2.01},
+ ],
+},FORMAT.fps);
+const tileWidth=316,tileHeight=146;
+const centerY={roof:1166,land:1312,water:1458};
 const strips=compileTransfers([
- {id:'water',receiver:'image-lower',payload:{color:C.wallLeft,roads:'M0 65Q53 36 134 75T260 48'},visibleFrom:2.6,depart:timeline.water.start,arrive:timeline.water.end,holdUntil:7,
-  source:{x:167,y:820,scale:.82,angle:0},via:[[327,930]],destination:{x:540,y:1484,scale:1,angle:0}},
- {id:'land',receiver:'image-middle',payload:{color:C.floor,roads:'M0 102L48 60 101 81 158 24 208 75 260 30'},visibleFrom:2.6,depart:timeline.land.start,arrive:timeline.land.end,holdUntil:7,
-  source:{x:540,y:820,scale:.82,angle:0},destination:{x:540,y:1343,scale:1,angle:0}},
- {id:'roof',receiver:'image-upper',payload:{color:C.fillDark,roads:'M0 124L87 41 181 121H260'},visibleFrom:2.6,depart:timeline.roof.start,arrive:timeline.roof.end,holdUntil:7,
-  source:{x:911,y:820,scale:.82,angle:0},via:[[751,1008]],destination:{x:540,y:1202,scale:1,angle:0}},
+ {id:'water',receiver:'image-lower',payload:{id:'water',color:C.wallLeft},visibleFrom:combineSeconds,depart:timeline.water.start,arrive:timeline.water.end,holdUntil:7,
+  source:{x:167,y:820,scale:.82,angle:0},via:[[327,930]],destination:{x:540,y:centerY.water,scale:1,angle:0}},
+ {id:'land',receiver:'image-middle',payload:{id:'land',color:C.floor},visibleFrom:combineSeconds,depart:timeline.land.start,arrive:timeline.land.end,holdUntil:7,
+  source:{x:540,y:820,scale:.82,angle:0},destination:{x:540,y:centerY.land,scale:1,angle:0}},
+ {id:'roof',receiver:'image-upper',payload:{id:'roof',color:C.fillDark},visibleFrom:combineSeconds,depart:timeline.roof.start,arrive:timeline.roof.end,holdUntil:7,
+  source:{x:911,y:820,scale:.82,angle:0},via:[[751,1008]],destination:{x:540,y:centerY.roof,scale:1,angle:0}},
 ]);
+const lastArrival=Math.max(...strips.map(piece=>piece.arrive));
+
+const TilePicture=({id}:{id:string})=>{
+ if(id==='roof')return <>
+  <circle cx="257" cy="48" r="26" fill={C.fillLight} stroke={C.inkSoft} strokeWidth="3"/>
+  <path d="M75 124L158 58l83 66v22H75z" fill={C.inkSoft} stroke={C.ink} strokeWidth="4" strokeLinejoin="round"/>
+  <path d="M109 121l49-43 50 43M158 58V38" fill="none" stroke={C.fillLight} strokeWidth="3"/>
+  <path d="M158 39h35l-13 9h-22" fill={C.accent} stroke={C.ink} strokeWidth="2"/>
+ </>;
+ if(id==='land')return <>
+  <path d="M0 114c51-26 77-13 110 0s73 20 111-5 72-23 95-9V146H0z" fill={C.fillDark}/>
+  <path d="M75 0h166v19H75z" fill={C.inkSoft} stroke={C.ink} strokeWidth="4"/>
+  <path d="M108 19h100v127H108z" fill={C.fillLight} stroke={C.ink} strokeWidth="4"/>
+  <path d="M144 63h29v47h-29z" fill={C.inkSoft} stroke={C.ink} strokeWidth="3"/>
+ </>;
+ return <>
+  <path d="M108 0h100v32H108z" fill={C.fillLight} stroke={C.ink} strokeWidth="4"/>
+  <path d="M37 33h242l-30 30H66z" fill={C.inkSoft} stroke={C.ink} strokeWidth="4" strokeLinejoin="round"/>
+  <path d="M71 83q20-9 40 0t40 0m18 23q20-9 40 0t40 0m-131 19q13-8 26-2t26-2" fill="none" stroke={C.inkSoft} strokeWidth="4" strokeLinecap="round"/>
+ </>;
+};
 const tag=(x:number,y:number,words:string)=><text x={x} y={y} textAnchor="middle" fill={C.ink} fontSize="52" fontWeight="750">{words}</text>;
 
 export const AnatomyStorySeriesSample=()=>{
@@ -34,9 +64,13 @@ export const AnatomyStorySeriesSample=()=>{
    <PredictionOpening plan={opening} seconds={t} drawQuestion={q=>tag(540,350,q)}
     drawCase={(value,_,label,outcome)=>{
      const x=label==='before'?279:802;
+     const spot=x+value;
      return <g>
       <rect x={x-186} y="544" width="372" height="633" rx="18" fill={C.fillLight} stroke={C.inkSoft} strokeWidth="4"/>
-      <path d={`M${x+value} 629l-93 344h186z`} fill={C.wallLeft} opacity=".42"/>
+      <path d={`M${spot-11} 685l-49 290h120L${spot+11} 685z`} fill={C.fillDark} fillOpacity=".70"
+        stroke={C.inkSoft} strokeWidth="3"/>
+      <path d={`M${spot-30} 676l14-26h32l14 26z`} fill={C.inkSoft} stroke={C.ink} strokeWidth="3" strokeLinejoin="round"/>
+      <path d={`M${spot-28} 676h56`} fill="none" stroke={C.fillLight} strokeWidth="4"/>
       {[-1,1].map((k)=><g key={k}>
         <rect x={x+k*68-63} y="975" width="126" height="103" rx="7" stroke={C.inkSoft} strokeWidth="3"
           fill={outcome&&Math.sign(value)===k?C.accent:C.fillMid}/>
@@ -45,14 +79,14 @@ export const AnatomyStorySeriesSample=()=>{
       {!!outcome&&tag(x,1280,outcome)}
      </g>;
     }}/>
-   {t>=2.6&&<>
-    {tag(540,355,t<5.55?'У каждого фрагмента своё место':'Из частей получилась картинка')}
-    {[1202,1343,1484].map(y=><rect key={y} x="410" y={y-65} width="260" height="135" rx="8"
-       fill={C.fillLight} stroke={C.inkSoft} strokeWidth="2" strokeDasharray="9 10"/>)}
-    <TrackedHandoffs pieces={strips} seconds={t} draw={payload=><g transform="translate(-130 -65)">
-      <path d="M0 130h260v14H0zM260 0l17-12v142l-17 14z" fill={C.inkSoft} stroke={C.ink} strokeWidth="2"/>
-      <rect width="260" height="130" rx="9" fill={payload.color} stroke={C.inkSoft} strokeWidth="3"/>
-      <path d={payload.roads} fill="none" stroke={C.fillLight} strokeWidth="9" strokeLinejoin="round"/>
+   {t>=combineSeconds&&<>
+    {tag(540,355,t<lastArrival?'У каждого фрагмента своё место':'Из частей получилась картинка')}
+    {Object.values(centerY).map(y=><rect key={y} x={540-tileWidth/2} y={y-tileHeight/2}
+       width={tileWidth} height={tileHeight} rx="6" fill={C.fillLight} stroke={C.inkSoft} strokeWidth="3" strokeDasharray="9 10"/>)}
+    <TrackedHandoffs pieces={strips} seconds={t} draw={payload=><g transform={`translate(${-tileWidth/2} ${-tileHeight/2})`}>
+      <path d={`M${tileWidth} 0l17-12v${tileHeight}l-17 12z`} fill={C.inkSoft} stroke={C.ink} strokeWidth="2"/>
+      <rect width={tileWidth} height={tileHeight} fill={payload.color} stroke={C.inkSoft} strokeWidth="3"/>
+      <TilePicture id={payload.id}/>
     </g>}/>
    </>}
   </svg>

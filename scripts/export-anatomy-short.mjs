@@ -2,6 +2,7 @@
 import {execFileSync} from 'node:child_process';
 import {existsSync,renameSync,rmSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
+import {inspectExportMotion} from './lib/export-motion.mjs';
 
 const args=process.argv.slice(2);
 const arg=k=>args[args.indexOf(k)+1];
@@ -15,7 +16,7 @@ const input=resolve(arg('--video')),out=resolve(arg('--out')),audio=has('--audio
 if(input===out||audio===out||existsSync(out))throw new Error('choose a new output file, not a source or existing export');
 const v=ff(input).find(v=>v.codec_type==='video');
 if(v?.codec_name!=='h264'||v.width!==1080||v.height!==1920||v.r_frame_rate!=='60/1'||v.avg_frame_rate!=='60/1')
- throw new Error('master must be H.264, 1080×1920, native 60 fps');
+ throw new Error('master must be H.264, 1080×1920, 60 fps');
 const tmp=join(dirname(out),'.anatomy-export-'+process.pid+'.mp4');
 try{
  const track=audio?ff(audio).find(s=>s.codec_type==='audio'):null;
@@ -27,6 +28,8 @@ try{
  const streams=ff(tmp), want=audio?['audio','video']:['video'];
  if(streams.map(s=>s.codec_type).sort().join()!==want.join()||audio&&streams.find(s=>s.codec_type==='audio')?.codec_name!=='aac')
    throw new Error('unexpected stream; mobile players must not get an automatically enabled subtitle track');
+ const motion=await inspectExportMotion(tmp);
+ if(motion.problem)throw new Error('export motion: '+motion.problem);
  renameSync(tmp,out);
- console.log(JSON.stringify({output:out,duration:Number(v.duration),format:'1080×1920 · 60 fps',voice:!!audio,subtitles:0}));
+ console.log(JSON.stringify({output:out,duration:Number(v.duration),format:'1080×1920 · 60 fps',voice:!!audio,subtitles:0,visualReview:'not reviewed',motion}));
 }finally{rmSync(tmp,{force:true});}

@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {tsImport} from 'tsx/esm/api';
+const {compileSemanticTransition, semanticTransitionAt} = await tsImport('../src/lib/anatomy-semantic-transition.ts', import.meta.url);
+const {AnatomySemanticTransition} = await tsImport('../src/components/AnatomySemanticTransition.tsx', import.meta.url);
+const term = (id, value, x = 0, y = 0) => ({id, value, x, y});
+const before = [term('retained', '8'), term('value', '24'), term('old-id', 'same')];
+const plan = compileSemanticTransition({start: 1, end: 2, before,
+  after: [term('new-id', 'same'), term('value', '32', 44), term('retained', '8', 120, 80)]});
+const at = (t, id) => semanticTransitionAt(plan, t).find((s) => s.id === id);
+before[0].value = 'changed-after-compile';
+for (const t of [0, 1, 1.5, 2, 9]) {
+  const retained = at(t, 'retained');
+  assert.equal(retained.kind, 'retained');
+  assert.deepEqual(retained.layers, [{key: 'stable', value: '8', opacity: 1, lift: 0}]);
+  assert.equal(retained.emphasis, 0);
+}
+assert.deepEqual([at(1, 'retained').x, at(1.5, 'retained').x, at(2, 'retained').x], [0, 60, 120]);
+assert.equal(at(1.5, 'retained').y, 40);
+const changing = at(1.5, 'value');
+assert.deepEqual(changing.layers.map((l) => l.value), ['24','32']);
+assert(changing.layers[0].lift < 0 && changing.layers[1].lift > 0);
+assert.deepEqual(at(0, 'value').layers.map((l) => l.value), ['24']);
+assert.deepEqual(at(9, 'value').layers, [{key: 'new', value: '32', opacity: 1, lift: 0}]);
+assert.equal(at(9, 'value').emphasis, 1);
+assert.equal(at(1.5, 'old-id').kind, 'leaving');
+assert.equal(at(1.5, 'new-id').kind, 'entering');
+assert.equal(at(0, 'new-id').layers.length, 0);
+assert.equal(at(9, 'old-id').layers.length, 0);
+assert.deepEqual(at(1.5, 'value'), changing);
+assert.throws(() => compileSemanticTransition({before: [term('a', '1'), term('a', '1')], after: [], start: 0, end: 1}), /unique/);
+assert.throws(() => compileSemanticTransition({before: [term('a', '1', Infinity)], after: [], start: 0, end: 1}), /finite/);
+assert.throws(() => semanticTransitionAt(plan, Infinity), /finite/);
+const markup = (time) => renderToStaticMarkup(createElement('svg', null, createElement(AnatomySemanticTransition, {plan, seconds: time})));
+assert.match(markup(0), />24</);
+assert.doesNotMatch(markup(0), />32</);
+assert.match(markup(1.5), /data-semantic-id="retained"/);
+assert.equal((markup(1.5).match(/>8</g) ?? []).length, 1);
+assert.match(markup(2), />32</);
+assert.doesNotMatch(markup(2), />24</);
+console.log('Anatomy semantic transition OK: stable SVG identity, explicit changed value, enter/exit, pure seek');

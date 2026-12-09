@@ -1,5 +1,7 @@
 # Project instructions
 
+**Новая тема:** выполняй `.claude/skills/wasat-video/SKILL.md` для любого запроса создать ролик на новую тему. Сначала уточни площадку, затем предложи оценку длительности или серию и дождись решения. Прямой `new-topic` создаёт только каркас. Не запускай производство и не оформляй подтверждение от имени владельца. Подробности и команды: `docs/topic-intake.md`.
+
 This repository produces vertical motion-explainer videos (YouTube Shorts) with Remotion in one house style, Anatomy. Rules: `MASTER_PROMPT_FINAL.md` (v3.0, the single source of rules; change it only when the user asks; changes go to `docs/CHANGELOG.md`, then `node scripts/rules-split.mjs`). Read rules by section: `docs/rules/INDEX.md` → `docs/rules/NN.md` (generated; CI checks sync; never edit by hand). Style cheat sheet: `styles/anatomy/STYLE.md`.
 
 ## Topics: one folder per topic
@@ -34,4 +36,4 @@ This repository produces vertical motion-explainer videos (YouTube Shorts) with 
 2. Проверь черновой MP4 отдельно через `anatomy-animatic-reviewer`; отчёт привязан к плану и SHA именно черновика. После смыслового изменения повтори прогон.
 3. Если есть люди, проверь силуэты и опоры. Для хвата предметов отдельно запусти `anatomy-pose-contact-reviewer`: не принимай совпадение IK-точек за видимую опору, проверь плечи, предплечья и обе кисти в готовом SVG-рендере. Готовый фильм проверяет отдельный `anatomy-reference-reviewer`. Профили не заменяют факт-проверку.
 
-См. `docs/anatomy-production-series.md`.
+См. `docs/anatomy-production-series.md`. До записи голоса задействуй `anatomy-retention-editor`: привяжи хук и финальный ответ к наблюдаемым событиям, затем испытай их на телефонном аниматике.

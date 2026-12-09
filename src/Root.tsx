@@ -20,6 +20,7 @@ import {GpuRebuilt, REBUILT_SECONDS} from './samples/gpu-event/GpuRebuilt';
 import {GpuLighthouse, LIGHTHOUSE_SECONDS} from './samples/gpu-lighthouse/GpuLighthouse';
 import {AnatomyStorySeriesSample, ANATOMY_STORY_SERIES_SECONDS} from './samples/AnatomyStorySeriesSample';
 import {AnatomyFacelessGripSample} from './samples/AnatomyFacelessGripSample';
+import {AnatomySemanticTransitionSample, ANATOMY_SEMANTIC_SECONDS} from './samples/AnatomySemanticTransitionSample';
 
 export const RemotionRoot: React.FC = () => (
   <>
@@ -44,6 +45,7 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="AnatomyGpuLighthouse" component={GpuLighthouse} {...FORMAT} durationInFrames={LIGHTHOUSE_SECONDS * FORMAT.fps} />
   <Composition id="AnatomyStorySeries" component={AnatomyStorySeriesSample} {...FORMAT} durationInFrames={ANATOMY_STORY_SERIES_SECONDS * FORMAT.fps} />
   <Composition id="AnatomyFacelessGrip" component={AnatomyFacelessGripSample} {...FORMAT} durationInFrames={2} />
+  <Composition id="AnatomySemanticTransition" component={AnatomySemanticTransitionSample} {...FORMAT} durationInFrames={Math.round(ANATOMY_SEMANTIC_SECONDS * FORMAT.fps)} />
   {/* topic compositions: scripts/new-topic.mjs inserts new topics above this line */}
   </>
 );

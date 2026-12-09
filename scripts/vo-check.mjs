@@ -6,48 +6,32 @@
 // compared with the text that was sent to the voice (script.json `tts`, tags removed) and a scene below the
 // threshold fails.
 //
-//   node scripts/vo-check.mjs [--content <dir>] [--threshold 0.9] [--quiet]
+//   node scripts/vo-check.mjs [--content <dir>] [--threshold 0.9] [--quiet] [--draft]
 //   node scripts/vo-check.mjs --selftest
 //
 // Input: <content>/script.json (scenes[].fragments[].tts), <content>/transcripts/<scene>.json (transcribe.mjs),
 // <content>/timing.json spokenNumbers (digits → spoken form, the same map build-timeline uses).
 // A scene may carry `asr: "text"` in script.json when the recogniser always hears a proper name differently; that text
 // is then compared instead of `tts`.
-// Exit code 0 all scenes pass; 1 a scene differs; 2 the check could not run (no transcripts): not a pass.
+// Exit 0 all expected voiced scenes pass (or an explicitly silent project has no voice to check);
+// 1 contradictions/partial release coverage, 2 insufficient draft evidence: not a pass.
 import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-const norm = (w) => w.toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]/g, '');
-const stripTags = (t) => t.replace(/\[[^\]]+\]/g, ' ');
-export const wordsOf = (t) => stripTags(t).split(/\s+/).filter((w) => norm(w).length > 0);
+import {
+  combineSpeechCaptions, hasSpeechNumber, inferredAudioMode, normalizeSpeechWord, sceneAudioMode,
+  sceneSpokenText, speechNumberMap, speechSimilarity, speechWords,
+} from './lib/speech-tokens.mjs';
 
-/** Recognised tokens (whisper.cpp captions: sub-word pieces, a leading space starts a word) → words. */
-export const mergeTokens = (captions) => {
-  const words = [];
-  for (const c of captions) {
-    if (/^\s/.test(c.text) || words.length === 0) words.push(c.text.trim());
-    else words[words.length - 1] += c.text;
-  }
-  return words.filter((w) => norm(w).length > 0);
-};
-
-/** Word similarity 0…1: equal after the spoken-number map, else the shared prefix (endings and cases differ). */
-const makeSim = (NUM) => (a, b) => {
-  a = norm(a);
-  b = norm(b);
-  a = NUM[a] ?? a;
-  b = NUM[b] ?? b;
-  if (a === b) return 1;
-  let k = 0;
-  while (k < Math.min(a.length, b.length) && a[k] === b[k]) k++;
-  return k / Math.max(a.length, b.length);
-};
+export const wordsOf = speechWords;
+export const mergeTokens = (captions) => combineSpeechCaptions(captions).map(w=>w.text);
 
 /** Compare the script words with the recognised words. Alignment by dynamic programming (insertions, deletions and
  *  substitutions). Returns the share of the longer side that matched, and the words that did not. */
 export const compare = (scriptWords, asrWords, NUM = {}, minSim = 0.6) => {
-  const sim = makeSim(NUM);
+  const numbers = speechNumberMap(NUM);
+  const sim = (a,b) => speechSimilarity(a,b,numbers);
   const n = scriptWords.length;
   const m = asrWords.length;
   const dp = Array.from({length: n + 1}, () => new Array(m + 1).fill(0));
@@ -81,24 +65,43 @@ export const compare = (scriptWords, asrWords, NUM = {}, minSim = 0.6) => {
 };
 
 /** Check all scenes. `script` and `transcripts` (scene id → captions) are plain data. Returns rows and problems. */
-export const checkVoice = (script, transcripts, NUM = {}, threshold = 0.9) => {
-  const rows = [];
-  const problems = [];
+export const checkVoice = (script, transcripts, NUM = {}, threshold = 0.9, {register} = {}) => {
+  const rows = [], differences = [], missingCoverage = [];
+  if(!Array.isArray(script?.scenes)||!Number.isFinite(threshold)||threshold<=0||threshold>1)
+    return {rows,problems:['invalid script scenes or voice coverage threshold'],differences:['invalid script scenes or voice coverage threshold'],missingCoverage};
+  const mode=inferredAudioMode(script,register);
+  const numberAliases=speechNumberMap(NUM);
+  let voicedScenes=0;
   for (const scene of script.scenes) {
-    const cap = transcripts[scene.id];
-    if (!cap) {
-      rows.push({id: scene.id, skipped: true});
+    const cap = Object.hasOwn(transcripts??{},scene.id)?transcripts[scene.id]:null;
+    const sceneMode = sceneAudioMode(scene,mode);
+    if(sceneMode==='silent'){
+      if(mergeTokens(cap).length)differences.push(`${scene.id}: unexpected transcript words in an explicitly silent scene`);
+      rows.push({id:scene.id,silent:true});
       continue;
     }
-    const spoken = scene.asr ?? scene.fragments.map((f) => f.tts ?? f.display).join(' ');
-    const digits = wordsOf(spoken).filter((w) => /\d/.test(w));
-    if (digits.length && !digits.every((d) => NUM[norm(d)]))
-      problems.push(`${scene.id}: digits in the voice text (${digits.join(', ')}): spell numbers out in tts, or give their spoken form in timing.json spokenNumbers`);
-    const r = compare(wordsOf(spoken), mergeTokens(cap), NUM);
+    voicedScenes++;
+    const heard = mergeTokens(cap);
+    if (!heard.length) {
+      rows.push({id: scene.id, skipped: true});
+      missingCoverage.push(`${scene.id}: missing or empty transcript for voiced scene`);
+      continue;
+    }
+    const spoken = sceneSpokenText(scene);
+    const expected=wordsOf(spoken);
+    if(!expected.length){
+      differences.push(`${scene.id}: voiced scene has no speakable words in script`);
+      continue;
+    }
+    const digits = expected.filter(hasSpeechNumber);
+    if (digits.length && !digits.every((d) => Object.hasOwn(numberAliases,normalizeSpeechWord(d))))
+      differences.push(`${scene.id}: digits in the voice text (${digits.join(', ')}): spell numbers out in tts, or give their spoken form in timing.json spokenNumbers`);
+    const r = compare(expected, heard, NUM);
     rows.push({id: scene.id, score: r.score, missing: r.missing, extra: r.extra});
-    if (r.score < threshold) problems.push(`${scene.id}: the voice matches ${(r.score * 100).toFixed(0)} % of the script (≥ ${threshold * 100} %); not heard: «${r.missing.join(' ')}»; heard instead: «${r.extra.join(' ')}»`);
+    if (r.score < threshold) differences.push(`${scene.id}: the voice matches ${(r.score * 100).toFixed(0)} % of the script (≥ ${threshold * 100} %); not heard: «${r.missing.join(' ')}»; heard instead: «${r.extra.join(' ')}»`);
   }
-  return {rows, problems};
+  if(mode==='voiced'&&voicedScenes===0)missingCoverage.push('no voiced scenes declared for a voiced project');
+  return {rows,problems:[...differences,...missingCoverage],differences,missingCoverage};
 };
 
 const selftest = () => {
@@ -148,22 +151,28 @@ const main = () => {
   const script = JSON.parse(fs.readFileSync(scriptFile, 'utf8'));
   const timingFile = path.join(content, 'timing.json');
   const NUM = fs.existsSync(timingFile) ? (JSON.parse(fs.readFileSync(timingFile, 'utf8')).spokenNumbers ?? {}) : {};
-  const transcripts = {};
+  const regFile=path.join(content,'visual-register.json');
+  const register=fs.existsSync(regFile)?JSON.parse(fs.readFileSync(regFile,'utf8')):undefined;
+  const transcripts = Object.create(null);
   for (const s of script.scenes) {
     const f = path.join(content, 'transcripts', `${s.id}.json`);
     if (fs.existsSync(f)) transcripts[s.id] = JSON.parse(fs.readFileSync(f, 'utf8')).captions;
   }
-  if (!Object.keys(transcripts).length) {
-    console.error(`vo-check: NOT CHECKED: no transcripts in ${path.join(content, 'transcripts')} (run scripts/transcribe.mjs after the voice). This is not a pass.`);
-    return 2;
-  }
-  const {rows, problems} = checkVoice(script, transcripts, NUM, threshold);
+  const {rows, differences, missingCoverage} = checkVoice(script, transcripts, NUM, threshold, {register});
+  const draft=argv.includes('--draft');
   if (!argv.includes('--quiet'))
-    for (const r of rows) console.log(r.skipped ? `--   ${r.id}: no transcript` : `${r.score >= threshold ? 'ok  ' : 'BAD '} ${r.id}: ${(r.score * 100).toFixed(0)} %${r.missing.length || r.extra.length ? `  not heard «${r.missing.join(' ')}»  extra «${r.extra.join(' ')}»` : ''}`);
-  for (const p of problems) console.log(`ERROR ${p}`);
-  const skipped = rows.filter((r) => r.skipped).length;
-  if (skipped) console.log(`vo-check: ${skipped} scene(s) without a transcript were not checked`);
-  return problems.length ? 1 : 0;
+    for (const r of rows) console.log(r.silent ? `--   ${r.id}: explicitly silent` : r.skipped ? `--   ${r.id}: no usable transcript` : `${r.score >= threshold ? 'ok  ' : 'BAD '} ${r.id}: ${(r.score * 100).toFixed(0)} %${r.missing.length || r.extra.length ? `  not heard «${r.missing.join(' ')}»  extra «${r.extra.join(' ')}»` : ''}`);
+  for (const p of differences) console.log(`ERROR ${p}`);
+  for (const p of missingCoverage) console.log(`${draft?'PENDING':'ERROR'} ${p}`);
+  if(differences.length)return 1;
+  if(missingCoverage.length){
+    console.log('vo-check: voice coverage incomplete; run scripts/transcribe.mjs for every expected voiced scene. This is not a pass.');
+    return draft||!rows.some(r=>Number.isFinite(r.score))?2:1;
+  }
+  return 0;
 };
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try { process.exitCode = main(); }
+  catch (e) { console.error('vo-check: '+e.message); process.exitCode = 1; }
+}

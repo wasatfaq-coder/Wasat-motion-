@@ -5,8 +5,10 @@ const canon=(x)=>String(x??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\
 const effects=new Set(['position','shape','assembly','connection','tone','count','screen-state','visibility']);
 const frame=(x,end)=>Number.isInteger(x)&&x>=0&&x<end;
 const get=(reg,id)=>reg?.eventDirection?.scenes?.[id];
+const focusKinds=new Set(['detail','whole','transfer']);
+const distinct=(a,b)=>canon(a)!==canon(b);
 
-export function checkCausalPayoff(reg,tl,add){
+export function checkCausalPayoff(reg,tl,add,{strict=false}={}){
   const chain=reg?.eventDirection?.questionChain;
   if(chain?.required!==true)return;
   const fail=(msg)=>add('error','causal payoff: '+msg);
@@ -36,6 +38,11 @@ export function checkCausalPayoff(reg,tl,add){
       validBeats.add(beat.id);
       if(!key(c?.anchor)||!effects.has(c?.property)||!text(c?.before?.state)||!text(c?.after?.state)||!text(c?.momentCue)){
         fail(label+' needs the subject, changed property, before/after states and the visible moment');continue;
+      }
+      if(strict){
+        const f=c.focus, anchors=new Set([c.anchor,...arr(beat.physicalMotion?.parts).map(p=>p?.part)]);
+        if(!focusKinds.has(f?.kind)||!anchors.has(f?.part)||!text(f?.because)||canon(f.because).split(' ').length<4)
+          fail(label+' needs a shot focus on the changing part or connected surface and why that view explains this result');
       }
       if(canon(c.before.state)===canon(c.after.state))fail(label+' repeats the same state instead of showing an effect');
       if(![c.before.frame,beat.frame,beat.resultFrame,c.after.frame,c.visibleThrough].every(f=>frame(f,end))||
@@ -75,7 +82,7 @@ export function checkCausalPayoff(reg,tl,add){
   }
 }
 
-export function checkCausalPayoffReview(reg,tl,report,add){
+export function checkCausalPayoffReview(reg,tl,report,add,{strict=false}={}){
   const chain=reg?.eventDirection?.questionChain;
   if(chain?.required!==true)return;
   const fail=(msg)=>add('error','causal payoff review: '+msg);
@@ -108,6 +115,13 @@ export function checkCausalPayoffReview(reg,tl,report,add){
          !sample(p.moment,sc.from+b.frame,sc.from+b.resultFrame)||
          !sample(p.after,sc.from+b.resultFrame,sc.from+c.visibleThrough)){
         fail(label+' needs before, moment and after frame evidence from the exact export');
+      }
+      if(strict){
+        const f=p?.focus;
+        if(!c?.focus||f?.part!==c.focus.part||f?.kind!==c.focus.kind||f?.atPhone!==true||
+           !sample(f,sc.from+(b.frame??0),sc.from+(c?.visibleThrough??-1))||
+           canon(f?.evidence).split(' ').length<4||!distinct(f.evidence,p?.after?.evidence))
+          fail(label+' needs a phone-size observation of why the named view reveals the causal part, not just the after-state caption');
       }
     }
   }

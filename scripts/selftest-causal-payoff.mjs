@@ -51,6 +51,22 @@ const reviewErrors=(change)=>{
   const copy=structuredClone(report),out=[];change(copy.scenes);checkCausalPayoffReview(reg,tl,copy,(_,m)=>out.push(m));return out.join('\n');
 };
 assert.equal(reviewErrors(()=>{}),'');
+const focusErrors=(modify=()=>{})=>{
+  const p=structuredClone(reg),r=structuredClone(report),out=[];
+  for(const shot of r.scenes){
+    const e=p.eventDirection.scenes[shot.id].events[0];
+    e.change.focus={kind:'detail',part:e.change.anchor,because:'Крупный план показывает, какая грань изменилась'};
+    const proof=shot.causalPayoff.events[0];
+    proof.focus={kind:'detail',part:e.change.anchor,frame:proof.moment.frame,atPhone:true,evidence:'Грань касается той же сетки'};
+  }
+  modify(p,r);
+  checkCausalPayoff(p,tl,(_,m)=>out.push(m),{strict:true});
+  checkCausalPayoffReview(p,tl,r,(_,m)=>out.push(m),{strict:true});
+  return out.join(' ');
+};
+assert.equal(focusErrors(),'');
+assert.match(focusErrors(p=>{p.eventDirection.scenes['scene-02'].events[0].change.focus.part='irrelevant';}),/shot focus/);
+assert.match(focusErrors((_,r)=>{r.scenes[1].causalPayoff.events[0].focus.atPhone=false;}),/phone-size observation/);
 assert.match(reviewErrors(s=>delete s[1].causalPayoff),/independently observed/);
 assert.match(reviewErrors(s=>s[1].causalPayoff.events[0].moment.frame=241),/before, moment and after/);
 assert.match(reviewErrors(s=>s[1].causalPayoff.nextCue.frame=25),/outgoing scene/);

@@ -1,12 +1,13 @@
 import {anatomyProjection} from './anatomy';
 import {compileExplanationScore,type Box,type View,type Witness} from './anatomy-explanation-score';
-import {DIM,linePath,solve,stand,walkPlan,walkTo,type V3} from './rig';
+import {linePath,solve,stand,walkPlan,walkTo,type V3} from './rig';
+import {pedestrianCrownHeight} from './character';
 import {iso,type Projection} from '../vendor/anatomy/iso-kit';
 
 export const STREET_PROJECTION:Projection={...anatomyProjection(54),origin:[283,467]};
 export const STREET_FIELD=[64,439,924,1448] as const;
 // Measure the actual standing rig before choosing environment dimensions.
-export const STREET_ADULT_HEIGHT=solve(stand([0,0,0])).head[2]+DIM.head;
+export const STREET_ADULT_HEIGHT=solve(stand([0,0,0])).head[2]+pedestrianCrownHeight;
 export const STREET_METER=STREET_ADULT_HEIGHT/1.75;
 const meters=(v:number)=>v*STREET_METER;
 export const STREET_DIMENSIONS={
@@ -21,7 +22,7 @@ export const WALK_DURATION=6;
 export const WALK_FIRST_START=.45;
 export const WALK_SECOND_START=7.04;
 const RECALL_FIRST=840, RECALL_LENGTH=92;
-const options={path:linePath([-16,27,0]),distance:166,accel:.44,stride:10,smoothMotion:true};
+const options={path:linePath([-16,27,0]),distance:166,accel:.44,stride:15,lift:3.35,smoothMotion:true};
 const plannedDistance=walkPlan(options).end;
 export const WALK_PLAN={...options,speed:plannedDistance/(WALK_DURATION-options.accel)};
 const cap=(v:number)=>Math.max(0,Math.min(1,v));
@@ -57,5 +58,6 @@ export function memoryWalkAt(frame:number){
  const glance=first?0:smooth((lived.state.tray-.11)/.35)*(1-smooth((lived.at-11.82)/.62));
  const g=walkTo(travel,WALK_PLAN);
  return {scored,livedFrame,first,hatch:lived.state.hatch,tray:lived.state.tray,look:glance,
-  walker:{...g,headYaw:g.headYaw-glance*.79,headPitch:g.headPitch+glance*.09},fini:travel>=WALK_DURATION};
+  walker:{...g,twist:g.twist-glance*.11,headYaw:g.headYaw-glance*.72,headPitch:g.headPitch+glance*.065,
+   pinnaFlex:glance*(1-glance)*.06},fini:travel>=WALK_DURATION};
 }

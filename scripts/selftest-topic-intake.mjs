@@ -22,6 +22,12 @@ try {
   const p=proposeTopicScope({topic,target:'both',analysis,now});
   assert.equal(p.recommendation,'series');
   assert.equal(p.maxSeconds,180);
+  assert.equal(p.longerFormat.requiresNewPlatformScope,true);
+  assert.ok(p.longerFormat.estimatedSeconds>180);
+  assert.throws(()=>approveTopicScope(p,{option:'separate-long-form',witness:p.fingerprint,approvedBy:'Owner',now}),/available option/);
+  const near=proposeTopicScope({topic,target:'both',analysis:{...analysis,units:[u('entire',{narratedSeconds:152})]},now});
+  assert.equal(near.options[0].episodes[0].approvedLimitSeconds,175);
+  assert.equal(near.longerFormat,null);
   assert.throws(()=>proposeTopicScope({topic,target:'both',analysis,maxSeconds:181,now}),/platform production cap/);
   assert.throws(()=>approveTopicScope({...p,audience:'changed'},{option:'series',witness:p.fingerprint,approvedBy:'Owner',now}),/has changed/);
   assert.throws(()=>approveTopicScope(p,{option:'single',witness:p.fingerprint,approvedBy:'Owner',now}),/available option/);
@@ -36,10 +42,25 @@ try {
   assert.throws(()=>releaseScope(receipt,{slug:'scales-part-01',timeline:timeline(max*60+1),now}),/exceeds/);
   assert.throws(()=>releaseScope(null,{slug:'before-approval',now}),/no confirmed/);
   assert.throws(()=>releaseScope(receipt,{slug:'scales-part-01',timeline:{...timeline(max*60+1),totalFrames:60},now}),/sum/);
-  const sceneMap={scenes:{'scene-01':{scopeResults:[{unit:'same-values',event:'demo'}]}},
-    eventDirection:{scenes:{'scene-01':{events:[{id:'demo',frame:4,resultFrame:36,result:'Шкала изменила впечатление'}]}}}};
+  const event=(id,frame=4,resultFrame=36)=>({id,kind:'change',frame,resultFrame,
+    input:'Шкалы начинаются на равной высоте',action:'Левую шкалу растягивают вверх',result:'Первый столбец теперь выглядит выше'});
+  const sceneMap={scenes:{'scene-01':{scopeResults:[{unit:'same-values',event:'demo',outcome:analysis.units[0].outcome}]}},
+    eventDirection:{scenes:{'scene-01':{events:[event('demo')],referenceBeats:[{kind:'change',event:'demo'}]}}}};
   assert.deepEqual(scopeCoverageProblems(short,sceneMap,timeline(60)),[]);
   assert.match(scopeCoverageProblems(short,{},timeline(60)).join(),/no timed visual result/);
+  const noChange=structuredClone(sceneMap);
+  noChange.eventDirection.scenes['scene-01'].events[0].resultFrame=4;
+  assert.match(scopeCoverageProblems(short,noChange,timeline(60)).join(),/needs its own timed/);
+  const part2=releaseScope(makeScopeReceipt(a,{slug:'scales',index:2,now}),{slug:'scales-part-02',timeline:timeline(60),now});
+  const standalone=structuredClone(sceneMap);
+  standalone.scenes['scene-01'].scopeResults=[{unit:'axis',event:'demo',outcome:analysis.units[1].outcome}];
+  assert.match(scopeCoverageProblems(part2,standalone,timeline(60)).join(),/no timely on-screen recap/);
+  standalone.scenes['scene-01'].scopeRecaps=[{covers:['same-values'],event:'recap',recap:analysis.units[1].entryBridge.recap}];
+  standalone.eventDirection.scenes['scene-01'].events.push(event('recap',1,3));
+  standalone.eventDirection.scenes['scene-01'].referenceBeats.push({kind:'change',event:'recap'});
+  assert.deepEqual(scopeCoverageProblems(part2,standalone,timeline(60)),[]);
+  standalone.scenes['scene-01'].scopeRecaps[0].event='demo';
+  assert.match(scopeCoverageProblems(part2,standalone,timeline(60)).join(),/no timely on-screen recap/);
 
   // Real CLI integrational fixture, with time fixed to the recorded snapshot only inside this test process.
   for(const file of ['scripts/topic-intake.mjs','scripts/new-topic.mjs','scripts/master.mjs','scripts/lib/topic.mjs','scripts/lib/topic-intake.mjs',

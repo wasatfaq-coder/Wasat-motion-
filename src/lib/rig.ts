@@ -81,6 +81,7 @@ export type Pose = {
   fingersR: FingerPose;
   headYaw: number; // relative to the body, rad
   headPitch: number;
+  pinnaFlex?: number; // subtle local elastic response, not a standalone flap
   squash: number; // 1 = none; < 1 squashes the spine a little on impact
   aimL?: Aim; // optional: point the hand along a direction (pressing, pointing)
   aimR?: Aim;
@@ -511,7 +512,15 @@ export const gaitAt = (D: number, v = 1, a = 0, o: GaitOpts = {}): Pose => {
     const ankle: V3 = [xy[0], xy[1], z];
     const liftPitch=Math.sin(Math.PI*w);
     const pitch = lerp(-0.45 * k, 0.3 * k, e) + 0.15 * (o.smoothMotion?liftPitch*liftPitch:liftPitch);
-    return {ankle, pitch, toe: 0.45 * k * (1 - eStep(Math.min(1, w / 0.3))), yaw: lerpAngle(now.yaw, next.yaw, e), gz: lerp(now.g[2], next.g[2], e), d: lerp(plant(n), plant(n + 1), e), swing: w};
+    const yaw=lerpAngle(now.yaw,next.yaw,e);
+    const toe=0.45*k*(1-eStep(Math.min(1,w/(o.smoothMotion ? .48 : .3))));
+    if(o.smoothMotion){
+      // The ankle can clear the floor while the front of a curled shoe still
+      // clips it. Correct the swing target before IK, never the planted foot.
+      const sole=solePoints(ankle,yaw,pitch,toe);
+      ankle[2]+=Math.max(0,...Object.values(sole).map(p=>ground(p[0],p[1])-p[2]));
+    }
+    return {ankle,pitch,toe,yaw,gz:lerp(now.g[2],next.g[2],e),d:lerp(plant(n),plant(n+1),e),swing:w};
   };
   const fl = foot('L');
   const fr = foot('R');

@@ -32,6 +32,38 @@ export function checkNaturalMotion(register,timeline,review,add){
         continue;
       }
       const start=shot.from;
+      const upper=p.framing==='waist-up';
+      if(!['walk','gesture','load'].includes(p.pattern)|| (p.framing!=null&&!['full','waist-up'].includes(p.framing))||
+         (upper&&(!note(p.framingReason)||p.pattern==='walk')))
+        fail(label,'declare walk, gesture or load and justify any waist-up framing without hiding required footwork');
+      const surface=r?.surfaceContinuity;
+      // A sound skeleton can still render a disconnected sleeve or a swapped
+      // foreground arm. Inspect the silhouette on the exact reviewed MP4.
+      if(surface?.phone?.width!==360||surface?.phone?.height!==640||
+        surface.shoulderSeparation!==false||surface.depthLayerPop!==false||
+        surface.brokenGarment!==false||surface.falseJointBend!==false||
+        !Array.isArray(surface.samples)||surface.samples.length!==phases.length||
+        phases.some((phase,i)=>{
+          const sample=surface?.samples?.[i];
+          return sample?.phase!==phase||sample.frame!==start+p[phase]||
+            !note(sample.shoulderSleeve)||!note(sample.elbowWrist)||!note(upper?sample.torsoSupport:sample.hipKneeFoot)||
+            new Set([sample.shoulderSleeve,sample.elbowWrist,upper?sample.torsoSupport:sample.hipKneeFoot].map(signature)).size!==3;
+        })|| (actor.mode==='contact'&&(!note(surface?.gripObserved)||surface.lostPropContact!==false)))
+        fail(label,'inspect shoulder-to-sleeve, forearm, hand and visible support silhouette at each pose on the 360×640 render; verify overlap/depth and any held prop instead of approving skeleton only');
+      if(upper&&(!note(surface?.offscreenSupport)||surface?.supportCheckedOnRig!==true||surface?.intentionalLowerCrop!==true))
+        fail(label,'waist-up view must preserve the full visible torso and grip; verify hidden support on the actual rig without asserting visible feet');
+      if(p.pattern==='walk'){
+        const gait=surface?.armSwing;
+        const proof=entry=>Array.isArray(entry?.frames)&&entry.frames.length>=3&&
+          entry.frames.every((f,i)=>frame(f,r?.from,r?.through)&&(i===0||f===entry.frames[i-1]+1))&&
+          ['visible','physically occluded'].includes(entry.visibility)&&note(entry.observed);
+        if(!['L','R'].every(side=>{
+          const forward=gait?.[side]?.forward,back=gait?.[side]?.back;
+          return proof(forward)&&proof(back)&&forward.frames.at(-1)!==back.frames.at(-1)&&
+            signature(forward.observed)!==signature(back.observed)&&(forward.visibility==='visible'||back.visibility==='visible');
+        }))
+          fail(label,'inspect both shoulders on adjacent exact frames during forward and backward arm swing; distinguish ordinary depth occlusion from jacket/arm popping');
+      }
       if(matches.length!==1||r?.realTime!==true||
         !frame(r?.from,start,start+p.prepare)||!frame(r?.through,start+p.settle,start+end)||
         !note(r?.supportObserved)||!note(r?.followObserved)||signature(r.supportObserved)===signature(r.followObserved)||

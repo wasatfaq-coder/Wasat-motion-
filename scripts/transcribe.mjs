@@ -10,6 +10,7 @@ import {execFileSync} from 'node:child_process';
 import {transcribe, toCaptions} from '@remotion/install-whisper-cpp';
 import {requireTopic} from './lib/topic.mjs';
 import {inferredAudioMode,sceneAudioMode} from './lib/speech-tokens.mjs';
+import {hashFileSha256} from './lib/audio-provenance.mjs';
 
 const PAD_MS = 600;
 const argv = process.argv.slice(2);
@@ -43,14 +44,17 @@ for (const id of ids) {
   if (sceneAudioMode(scene,audioMode)==='silent') throw new Error('no narrator in silent scene '+id);
   const language = opt('language', null) ?? scene?.asrLanguage ?? script.language ?? 'ru';
   if (!/^[a-z]{2,3}$/.test(language) && language !== 'auto') throw new Error('invalid Whisper language: '+language);
-  const wav = path.resolve(waveDir,`${id}.wav`);
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(voDir, `${id}.mp3`), '-af', `apad=pad_dur=${PAD_MS / 1000}`, '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', wav]);
+  const wav = path.resolve(waveDir,`${id}.wav`), input=path.join(voDir,`${id}.mp3`);
+  const inputAudioSha256=hashFileSha256(input);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', input, '-af', `apad=pad_dur=${PAD_MS / 1000}`, '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', wav]);
+  if(hashFileSha256(input)!==inputAudioSha256)throw new Error(`${id}: voice file changed during conversion; rerun transcribe`);
   const res = await transcribe({
     inputPath: wav, whisperPath, whisperCppVersion: '1.5.5', model: 'large-v3',
     tokenLevelTimestamps: true, language, printOutput: false,
     // whisper.cpp 1.5.5 does not accept a value after --split-on-word, so it is not passed.
   });
   const {captions} = toCaptions({whisperCppOutput: res});
-  fs.writeFileSync(path.join(outDir, `${id}.json`), JSON.stringify({id, captions}, null, 2) + '\n');
+  if(hashFileSha256(input)!==inputAudioSha256)throw new Error(`${id}: voice file changed during transcription; rerun transcribe`);
+  fs.writeFileSync(path.join(outDir, `${id}.json`), JSON.stringify({id, inputAudioSha256, captions}, null, 2) + '\n');
   console.log(id, captions.map((c) => c.text).join('').trim());
 }

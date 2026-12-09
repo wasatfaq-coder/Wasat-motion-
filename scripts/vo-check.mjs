@@ -18,6 +18,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {hashFileSha256,isSha256,voiceDurationMs} from './lib/audio-provenance.mjs';
+import {topicFrom} from './lib/topic.mjs';
 
 import {
   combineSpeechCaptions, hasSpeechNumber, inferredAudioMode, normalizeSpeechWord, sceneAudioMode,
@@ -136,12 +138,12 @@ const main = () => {
     return i >= 0 ? argv[i + 1] : def;
   };
   if (argv.includes('--selftest')) return selftest() ? 1 : 0;
-  const topic = opt('topic', null);
-  const content = opt('content', topic ? path.join('projects', topic, 'content') : null);
-  if (!content) {
+  const location=topicFrom();
+  if (!location) {
     console.error('vo-check: pass --topic <slug> (there is no root topic since regulation v3.0)');
     return 2;
   }
+  const {content,prefix}=location;
   const threshold = Number(opt('threshold', '0.9'));
   const scriptFile = path.join(content, 'script.json');
   if (!fs.existsSync(scriptFile)) {
@@ -153,10 +155,46 @@ const main = () => {
   const NUM = fs.existsSync(timingFile) ? (JSON.parse(fs.readFileSync(timingFile, 'utf8')).spokenNumbers ?? {}) : {};
   const regFile=path.join(content,'visual-register.json');
   const register=fs.existsSync(regFile)?JSON.parse(fs.readFileSync(regFile,'utf8')):undefined;
+  const mode=inferredAudioMode(script,register);
+  const timelineFile=opt('timeline',null);
+  if(argv.includes('--timeline')&&(!timelineFile||timelineFile.startsWith('--')))throw new Error('--timeline requires the JSON file of the rendered timeline');
+  const timeline=timelineFile?JSON.parse(fs.readFileSync(timelineFile,'utf8')):null;
+  if(timeline&&(!Array.isArray(timeline.scenes)||timeline.audioMode!==mode))throw new Error('rendered timeline and script narration modes disagree');
   const transcripts = Object.create(null);
+  const provenanceProblems=[];
   for (const s of script.scenes) {
+    if(!/^[a-z0-9][a-z0-9_-]*$/i.test(s?.id??''))throw new Error('invalid scene id: '+s?.id);
     const f = path.join(content, 'transcripts', `${s.id}.json`);
-    if (fs.existsSync(f)) transcripts[s.id] = JSON.parse(fs.readFileSync(f, 'utf8')).captions;
+    const record=fs.existsSync(f)?JSON.parse(fs.readFileSync(f,'utf8')):null;
+    if(sceneAudioMode(s,mode)==='silent'){
+      if(record)transcripts[s.id]=record.captions;
+      continue;
+    }
+    if(!record)continue; // let lexical check report missing transcript coverage.
+    const asset=prefix?`${prefix}/audio/vo/${s.id}.mp3`:`audio/vo/${s.id}.mp3`;
+    const source=path.join('public',asset);
+    if(!fs.existsSync(source)){
+      provenanceProblems.push(`${s.id}: missing narration audio ${source}; a transcript alone cannot pass`);continue;
+    }
+    if(record.id!==s.id||!isSha256(record.inputAudioSha256)){
+      provenanceProblems.push(`${s.id}: transcript is not bound to narration bytes; run transcribe again`);continue;
+    }
+    const sha=hashFileSha256(source);
+    if(sha!==record.inputAudioSha256){
+      provenanceProblems.push(`${s.id}: narration audio changed since transcription; run transcribe again`);continue;
+    }
+    try { voiceDurationMs(source); }
+    catch { provenanceProblems.push(`${s.id}: narration file has no playable audio ${source}`);continue; }
+    if(sha!==hashFileSha256(source)){
+      provenanceProblems.push(`${s.id}: narration file changed during voice verification`);continue;
+    }
+    if(timeline){
+      const shot=timeline.scenes.filter(shot=>shot?.id===s.id);
+      if(shot.length!==1||shot[0].audio!==asset||shot[0].inputAudioSha256!==sha){
+        provenanceProblems.push(`${s.id}: timeline is not bound to this narration; rebuild it from current audio`);continue;
+      }
+    }
+    transcripts[s.id]=record.captions;
   }
   const {rows, differences, missingCoverage} = checkVoice(script, transcripts, NUM, threshold, {register});
   const draft=argv.includes('--draft');
@@ -164,7 +202,9 @@ const main = () => {
     for (const r of rows) console.log(r.silent ? `--   ${r.id}: explicitly silent` : r.skipped ? `--   ${r.id}: no usable transcript` : `${r.score >= threshold ? 'ok  ' : 'BAD '} ${r.id}: ${(r.score * 100).toFixed(0)} %${r.missing.length || r.extra.length ? `  not heard «${r.missing.join(' ')}»  extra «${r.extra.join(' ')}»` : ''}`);
   for (const p of differences) console.log(`ERROR ${p}`);
   for (const p of missingCoverage) console.log(`${draft?'PENDING':'ERROR'} ${p}`);
+  for (const p of provenanceProblems) console.log(`${draft?'PENDING':'ERROR'} ${p}`);
   if(differences.length)return 1;
+  if(provenanceProblems.length)return draft?2:1;
   if(missingCoverage.length){
     console.log('vo-check: voice coverage incomplete; run scripts/transcribe.mjs for every expected voiced scene. This is not a pass.');
     return draft||!rows.some(r=>Number.isFinite(r.score))?2:1;

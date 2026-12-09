@@ -1,32 +1,61 @@
-const words = s => typeof s === 'string' && s.trim().length > 0;
-const list = x => Array.isArray(x) ? x : [];
+import {narrationHonorificProblems} from './narration-honorifics.mjs';
 
-export function releaseInputProblems(register, timeline, script, dossier) {
-  if (!register) return ['visual register is missing'];
-  const scenes = list(timeline?.scenes);
-  if (timeline?.fps !== 60 || !Number.isSafeInteger(timeline?.totalFrames) || timeline.totalFrames < 2 || !scenes.length)
+const words=s=>typeof s==='string'&&s.trim().length>0;
+const list=x=>Array.isArray(x)?x:[];
+const verified=new Set(['подтверждено','verified','confirmed']);
+const trust=new Set(['review','replicated','single','opinion']);
+function validUrl(s){
+  try{const u=new URL(s);return u.protocol==='https:'&&u.hostname.includes('.')&&!u.username&&!u.password;}
+  catch{return false;}
+}
+function uniqueRows(rows){
+  const m=new Map();
+  for(const row of list(rows))if(words(row?.id))m.set(row.id,m.has(row.id)?null:row);
+  return m;
+}
+
+export function releaseInputProblems(register,timeline,script,dossier,{scope}={}){
+  if(!register)return ['visual register is missing'];
+  const scenes=list(timeline?.scenes);
+  if(timeline?.fps!==60||!Number.isSafeInteger(timeline?.totalFrames)||timeline.totalFrames<2||!scenes.length)
     return ['release needs a nonempty 60-fps topic timeline'];
-  if (register.releasePolicyVersion !== 1) return [];
-  const problems = [];
-  if (timeline.totalFrames > 180 * timeline.fps) problems.push('one Short cannot exceed 180 seconds; recut or split it');
-  if (register.anatomyStyle?.required !== true || register.eventDirection?.animatic?.required !== true)
+  if(register.releasePolicyVersion!==1)return [];
+  const problems=narrationHonorificProblems(register,script,{scope});
+  if(timeline.totalFrames>180*timeline.fps)problems.push('one Short cannot exceed 180 seconds; recut or split it');
+  if(register.anatomyStyle?.required!==true||register.eventDirection?.animatic?.required!==true)
     problems.push('new topics require final Anatomy visual evidence and an independently reviewed animatic');
-  const claims = new Map(list(dossier?.verification).map(c => [c.id,c]));
-  const validClaim = id => {
-    const c = claims.get(id);
-    return c && words(c.status) && !/не подтверждено|unverified|rejected/i.test(c.status)
-      && ['review','replicated','single','opinion'].includes(c.trust);
+  const claims=uniqueRows(dossier?.verification),sources=uniqueRows(dossier?.sources),byScene=uniqueRows(script?.scenes);
+  const validClaim=id=>{
+    const c=claims.get(id),source=sources.get(c?.source);
+    const status=words(c?.status)?c.status.normalize('NFKC').trim().toLowerCase():'';
+    return words(c?.claim)&&verified.has(status)&&trust.has(c.trust)&&
+      words(source?.title)&&validUrl(source?.url)&&(words(c.locator)||words(source.locator));
   };
-  if (!validClaim(script?.mainClaim) || claims.get(script.mainClaim)?.trust === 'opinion')
-    problems.push('main claim needs a verified non-opinion dossier entry');
-  for (const sc of scenes) {
-    const line = list(script?.scenes).find(s => s.id === sc.id);
-    const cites = list(line?.source);
-    if (!line || (!cites.length && !words(line.noClaimReason)) || cites.some(id => !validClaim(id)))
-      problems.push(`${sc.id}: cite confirmed dossier claims or state why this scene introduces no claim`);
-    const used = register.scenes?.[sc.id]?.mechanism;
-    if (used && register.mechanisms?.[used]?.status !== 'approved')
-      problems.push(`${sc.id}: approve the used mechanism card before release`);
+  const available=cites=>new Set(cites.filter(validClaim).flatMap(id=>{
+    const key=claims.get(id).source;
+    return [id,key,sources.get(key).url];
+  }));
+  if(!validClaim(script?.mainClaim)||claims.get(script.mainClaim)?.trust==='opinion')
+    problems.push('main claim needs an explicitly verified non-opinion dossier entry and exact source locator');
+  for(const sc of scenes){
+    const line=byScene.get(sc.id),cites=list(line?.source),record=register.scenes?.[sc.id];
+    if(!line||(!cites.length&&!words(line.noClaimReason))||cites.some(id=>!validClaim(id)))
+      problems.push(sc.id+': cite explicitly verified dossier claims and exact sources, or explain why no claim is introduced');
+    if(cites.some(id=>['single','opinion'].includes(claims.get(id)?.trust))&&!words(line?.hedge))
+      problems.push(sc.id+': weak evidence needs a narrated qualification');
+    if(record?.mechanism&&register.mechanisms?.[record.mechanism]?.status!=='approved')
+      problems.push(sc.id+': approve the used mechanism card before release');
+    const refs=available(cites);
+    for(const result of list(record?.scopeResults)){
+      const unit=list(scope?.approvedUnits).find(u=>u.id===result?.unit);
+      if(unit&&unit.sourceRefs.some(id=>!refs.has(id)))
+        problems.push(sc.id+'/'+unit.id+': cite the exact checked sources approved for this learning result');
+    }
+    for(const recap of list(record?.scopeRecaps))for(const id of list(recap?.covers)){
+      const unit=list(scope?.recapUnits).find(u=>u.id===id);
+      if(unit?.sourceRefs.some(ref=>!refs.has(ref)))
+        problems.push(sc.id+'/'+id+': cite the checked prerequisite source in the opening recap scene where it is shown');
+    }
   }
   return problems;
 }

@@ -6,8 +6,10 @@ import {join} from 'node:path';
 import {compileExplanationScore} from '../src/lib/anatomy-explanation-score.ts';
 import {compileCueGraph} from '../src/lib/anatomy-cue-graph.ts';
 import {gearScore,routeScore} from '../src/samples/AnatomyExplanationProductionSample.tsx';
-import {memoryWalkAt,WALK_PLAN,WALK_DURATION,WALK_FIRST_START,WALK_SECOND_START,STREET_ADULT_HEIGHT,STREET_METER,STREET_DIMENSIONS,STREET_FRONT_Y,BAKERY_SIGN,COUNTER} from '../src/lib/anatomy-memory-walk.ts';
-import {len,solve,solePoints,sub,walkPlan,walkProfile,walkTo} from '../src/lib/rig.ts';
+import {memoryWalkAt,WALK_PLAN,WALK_DURATION,WALK_FIRST_START,WALK_SECOND_START,STREET_ADULT_HEIGHT,STREET_METER,STREET_PROJECTION,STREET_DIMENSIONS,STREET_FRONT_Y,BAKERY_SIGN,COUNTER} from '../src/lib/anatomy-memory-walk.ts';
+import {DIM,cross,dot,len,solve,solePoints,sub,unit,walkPlan,walkProfile,walkTo} from '../src/lib/rig.ts';
+import {drawCharacter} from '../src/lib/character.ts';
+import {pedestrianPinna} from '../src/lib/anatomy-pinna.ts';
 import {assertSpurEngagement,GEAR_DEMO_INPUT as drive,GEAR_DEMO_OUTPUT as driven,GEAR_DEMO_CENTER,gearAngles} from '../src/lib/anatomy-spur-gear.ts';
 import {GEARBOX_PROJECTION,GEARBOX_Z,gearboxSolidGeometry} from '../src/components/AnatomyGearbox.tsx';
 import {iso} from '../src/vendor/anatomy/iso-kit.ts';
@@ -99,6 +101,30 @@ function maxAcceleration(frames,joint,side){
  return max;
 }
 for(const side of ['L','R']){
+ for(let frame=0;frame<810;frame++){
+  const s=solve(memoryWalkAt(frame).walker);
+  assert.ok(s.reached['leg'+side]&&s.reached['arm'+side],`frame ${frame}: ${side} anatomical limb stays within reach`);
+  for(const [a,b,expected] of [['hip','knee',DIM.thigh],['knee','ankle',DIM.shin],['shoulder','elbow',DIM.upper],['elbow','wrist',DIM.fore]]){
+   assert.ok(Math.abs(len(sub(s[a][side],s[b][side]))-expected)<1e-7,`frame ${frame}: ${side} ${a}-${b} bone length`);
+  }
+  const a=s.foot[side];
+  const sole=solePoints(s.ankle[side],a.yaw,a.pitch,a.toe);
+  for(const [name,world] of Object.entries(sole))assert.ok(world[2]>-1e-7,`frame ${frame}: ${side} ${name} stays above pavement`);
+  assert.ok(Math.abs(len(sub(sole.tip,sole.ball))-3.2)<1e-7,'toe keeps its length under pitch');
+  const k=side==='L'?1:-1;
+  const ear=pedestrianPinna(s.head,s.headUp,s.headFwd,k,s.pose.pinnaFlex);
+  const neutralEar=pedestrianPinna(s.head,s.headUp,s.headFwd,k,0);
+  assert.deepEqual(ear.center,neutralEar.center,'elastic ear pivot never slides off the skin');
+  const front=unit(cross(cross(s.headUp,s.headFwd),s.headUp));
+  const lateral=unit(cross(s.headUp,front));
+  assert.ok(Math.abs(dot(sub(ear.center,s.head),lateral)-k*(DIM.head-.08))<1e-7,'ear follows the head laterally');
+  assert.ok(Math.abs(dot(sub(ear.center,s.head),front)+.22)<1e-7,'ear follows the head when it turns');
+  assert.ok(Math.abs(dot(ear.normal,ear.up))<1e-7&&Math.abs(dot(ear.normal,ear.forward))<1e-7);
+  const radial=dot(sub(ear.center,s.head),ear.normal);
+  assert.ok(radial-ear.thickness/2<DIM.head*.966&&radial+ear.thickness/2>DIM.head*.966,'ear is attached to the skull while its surface remains visible');
+  const ys=ear.contour.map(p=>p[1]),earHeight=Math.max(...ys)-Math.min(...ys);
+  assert.ok(earHeight>2.6&&earHeight<3.3&&ear.creases.length===3,'natural-sized helix, cartilage folds and lobule');
+ }
  assert.ok(maxAcceleration(oldSequence,'wrist',side)>5,'the previous boundary snap is detected');
  for(const name of ['wrist','elbow','ankle','knee'])
   assert.ok(maxAcceleration(sequence,name,side)<.8,`${side} ${name} has no sudden per-frame jump in this six-second walk`);
@@ -107,11 +133,25 @@ for(const side of ['L','R']){
   const old=sequence[f-1],next=sequence[f];
   const phase=q=>{const d=(q.d/WALK_PLAN.stride-(side==='L'?0:1))/2;return d-Math.floor(d);};
   if(old.d<=0||next.d>=walkPlan(WALK_PLAN).end||![old,next].every(q=>phase(q)>.16&&phase(q)<.44))continue;
-  const heel=q=>{const a=q.s.foot[side];return solePoints(q.s.ankle[side],a.yaw,a.pitch,a.toe).heel;};
-  assert.ok(len(sub(heel(next),heel(old)))<1e-7,'a planted heel does not slide when smoothing swing');
+  const sole=q=>{const a=q.s.foot[side];return solePoints(q.s.ankle[side],a.yaw,a.pitch,a.toe);};
+  const a=sole(old),b=sole(next);
+  for(const point of ['heel','ball','tip'])assert.ok(len(sub(a[point],b[point]))<1e-7,`a planted ${point} does not slide when smoothing swing`);
   planted++;
  }
  assert.ok(planted>50,'sampled many planted frames');
+}
+for(const frame of [27,181,615,664,707,899]){
+ const drawn=drawCharacter(solve(memoryWalkAt(frame).walker),STREET_PROJECTION,{appearance:'pedestrian'});
+ const names=drawn.items.map(i=>i.name);
+ for(const side of ['L','R']){
+  for(const part of ['trouser-cloth','jacket-sleeve','hand','shoe']){
+   const item=drawn.items.find(i=>i.name===part+side);
+   assert.ok(item?.shapes.length&&item.svg.includes('<path'),`${side} ${part} painted as true volume`);
+  }
+  assert.ok(!names.includes('knee'+side)&&!names.includes('forearm'+side),'no exposed legacy hinge shapes on the clothes');
+ }
+ assert.equal(drawn.items.find(i=>i.name==='head').shapes.length,4,'head consists of the skull, hair and two ears only');
+ assert.doesNotMatch(drawn.svg,/<image\b|NaN|Infinity/);
 }
 const before=Buffer.alloc(360*640,230),captionOnly=Buffer.from(before);
 captionOnly.fill(12,0,360*30);
@@ -129,11 +169,12 @@ try {
  };
  const metadata={version:1,totalFrames:8,fps:60,beats:[{beat:'move',frames:[1,3,7],witnesses:[{part:'object',box:[270,594,588,900]}]}]};
  const actual=await inspectStaging(mp4('contact',210),metadata);
- assert.equal(actual.status,'visible-change-detected');
+ assert.equal(actual.status,'legacy-diagnostic-only');
+ assert.equal(actual.beats[0].visibleMotion,true);
  assert.equal(actual.visualApproval,false);
  const onlyCaption=mp4('caption-only',80);
- assert.equal((await inspectStaging(onlyCaption,metadata)).status,'check-staging');
+ assert.equal((await inspectStaging(onlyCaption,metadata)).beats[0].visibleMotion,false);
  const bogus={...metadata,beats:[{...metadata.beats[0],witnesses:[{part:'fake',box:[270,220,588,420]}]}]};
  await assert.rejects(inspectStaging(onlyCaption,bogus),/not the title\/subtitle band/);
 }finally{rmSync(tmp,{recursive:true,force:true});}
-console.log('Explanation score: voice-linked action, same-part staging, legible witness, two stories and real region exclusion checked.');
+console.log('Explanation score: voice-linked action, same-part staging, legible witness, two stories, 810 gait frames, attached ears, painted limbs and real region exclusion checked.');

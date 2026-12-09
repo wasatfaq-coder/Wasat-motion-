@@ -59,7 +59,7 @@ if (process.argv[1] && resolve(process.argv[1])===import.meta.filename) {
     const styleReview=existsSync(styleReviewName)?JSON.parse(readFileSync(styleReviewName,'utf8')):null;
     checkAnatomyStyle(register,tl.scenes.map(s=>s?.id),add);
     checkEventDirection(register,tl,add);
-    checkCausalPayoff(register,tl,add);
+    checkCausalPayoff(register,tl,add,{strict});
     checkDemonstrations(register,tl,add);
     checkAnatomyTrackSync(register,tl,add);
     checkPresentation(register,tl,add);
@@ -69,7 +69,7 @@ if (process.argv[1] && resolve(process.argv[1])===import.meta.filename) {
     checkFacelessPlan(register,tl,add);
     checkPoseContactPlan(register,tl,add);
     checkAnatomyStyleReview(register,tl,styleReview,sha,add);
-    checkCausalPayoffReview(register,tl,styleReview,add);
+    checkCausalPayoffReview(register,tl,styleReview,add,{strict});
     checkDemonstrationReview(register,tl,styleReview,add);
     checkAnatomyTrackSyncReview(register,tl,styleReview,add);
     checkAnatomyReferenceReview(register,tl,styleReview,add,{strict});

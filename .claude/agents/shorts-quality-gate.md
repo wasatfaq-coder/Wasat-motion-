@@ -55,3 +55,5 @@ Check docs/scene-progression.md. Watch at 360×640 without voice, then with voic
 Output protocol: if writing fails, do not retry and do not claim it was saved: return the FULL report as your final answer, the main session saves it.
 
 Проверяй узнаваемость реальных предметов отдельно от геометрии: сравни кадры с источниками той же версии, включая мелкие характерные детали, крепления и разъёмы. Зафиксируй выводы и кадры в проверке точного экспорта по docs/real-object-review.md.
+
+For handoff, give the structured exact-byte preview receipt specified in `docs/anatomy-release-reliability.md` only after passing. Do not stamp a failed or unverified review. For a voiced master record `finalAudioSha256` from the file independently listened to as part of the final style review. Send as final only after `verify:handoff` verifies the successful master report and those exact delivered bytes. The independent reviewer—not the illustrator/animator—gives the visual permission.

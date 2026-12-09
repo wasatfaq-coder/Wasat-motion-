@@ -40,12 +40,17 @@ export function proposeTopicScope({topic,target,analysis,maxSeconds,now}={}) {
   if (!Number.isInteger(max) || max <= 0 || max > platform.maxDurationSeconds)
     throw new Error('requested duration must fit within the selected platform production cap');
   const scope=planTopicEpisodes(analysis,{maxSeconds:max});
+  const preferredShortRange={minSeconds:165,maxSeconds:175,allowsShorter:true};
+  const longerFormat=scope.fullSeconds>platform.maxDurationSeconds?{
+    kind:'separate-long-form',estimatedSeconds:scope.fullSeconds,requiresNewPlatformScope:true,
+    question:'Сохранить полное объяснение в одном длинном выпуске или сделать самостоятельную серию Shorts/Reels?',
+  }:null;
   const options=scope.options.map(o=>({...o,episodes:o.episodes.map(e=>({...e,
     // Preserve breathing room without overruling the platform or the owner's shorter limit.
-    approvedLimitSeconds:Math.min(max,Math.ceil(e.seconds+Math.max(8,e.seconds*.12))),
+    approvedLimitSeconds:Math.min(max,e.seconds>=165&&e.seconds<=175?175:Infinity,Math.ceil(e.seconds+Math.max(8,e.seconds*.12))),
   }))}));
   const proposal={version:1,topic,target,platform,maxSeconds:max,audience:analysis.audience,
-    analysis,estimateNotViewerProof:true,status:scope.status,recommendation:scope.recommendation, options,
+    analysis,preferredShortRange,longerFormat,estimateNotViewerProof:true,status:scope.status,recommendation:scope.recommendation, options,
     issues:scope.issues};
   return {...proposal,fingerprint:fingerprint(proposal)};
 }
@@ -126,30 +131,63 @@ export function releaseScope(receipt,{slug,timeline,now}={}) {
     if(sum>episode.approvedLimitSeconds*timeline.fps)
       throw new Error('actual timeline exceeds the approved duration; plan again rather than cutting required proof');
   }
-  return {episode,profile, target:decision.proposal.target,approval:receipt.fingerprint,approvedBy:decision.approvedBy};
+  const units=decision.proposal.analysis.units;
+  return {episode,profile,topicCategory:decision.proposal.analysis.topicCategory,approvedUnits:units.filter(u=>episode.unitIds.includes(u.id)),
+    recapUnits:units.filter(u=>episode.entryBridge?.covers?.includes(u.id)),
+    target:decision.proposal.target,approval:receipt.fingerprint,approvedBy:decision.approvedBy};
 }
 
-/** A plan is not evidence itself. Require an authored visible result for every approved teaching block. */
-export function scopeCoverageProblems(scope, register, timeline) {
-  const wants = new Set(scope?.episode?.unitIds ?? []);
-  if (!wants.size) return [];
-  const problems=[], covered=new Set();
-  for (const scene of timeline.scenes ?? []) {
-    const links=register?.scenes?.[scene.id]?.scopeResults;
-    if (links == null) continue;
-    if (!Array.isArray(links)) { problems.push(scene.id+': scopeResults must be an array'); continue; }
-    const lookup=register?.eventDirection?.scenes?.[scene.id]?.events;
-    for (const link of links) {
-      const evt=Array.isArray(lookup) ? lookup.find(e=>e?.id===link?.event) : null;
-      if (!wants.has(link?.unit) || !evt || !Number.isSafeInteger(evt.frame) || !Number.isSafeInteger(evt.resultFrame) ||
-          evt.frame<0 || evt.resultFrame<evt.frame || evt.resultFrame>=scene.durationInFrames ||
-          !present(evt.result)) {
-        problems.push(scene.id+': map only approved units to an observable result in this scene');
+/** Align every approved learning step (and any prerequisite recap) to its own reviewed result. */
+export function scopeCoverageProblems(scope,register,timeline){
+  const pending=new Set(scope?.episode?.unitIds??[]);
+  if(!pending.size)return [];
+  const units=new Map((scope.approvedUnits??[]).map(u=>[u.id,u]));
+  const bridge=scope.episode.entryBridge;
+  const recapPending=new Set(bridge?.covers??[]);
+  const issues=[];
+  const normalize=v=>typeof v==='string'?v.normalize('NFKC').toLowerCase().replaceAll('ё','е').match(/[\p{L}\p{M}\p{N}]+/gu)?.join(' ')??'':'';
+  const substantive=v=>normalize(v).split(' ').filter(Boolean).length>=3;
+  const actions=new Set(['change','selection','transfer','reveal','transform','result']);
+  const decorative=new Set(['camera','pan','zoom','cut','caption','camera-only']);
+  const list=x=>Array.isArray(x)?x:[];
+  for(const scene of list(timeline.scenes)){
+    const record=register?.scenes?.[scene.id],dir=register?.eventDirection?.scenes?.[scene.id];
+    const seen=new Set();
+    const evidence=link=>{
+      if(!present(link?.event)||seen.has(link.event))return null;
+      const events=list(dir?.events).filter(e=>e?.id===link?.event);
+      if(events.length!==1)return null;
+      const e=events[0], labels=[e.input,e.action,e.result];
+      if(!actions.has(e.kind)||decorative.has(e.change?.property)||!labels.every(substantive)||
+        new Set(labels.map(normalize)).size!==3||!Number.isSafeInteger(e.frame)||!Number.isSafeInteger(e.resultFrame)||
+        e.frame<0||e.resultFrame<=e.frame||e.resultFrame>=scene.durationInFrames)return null;
+      return list(dir?.referenceBeats).some(b=>b?.kind==='change'&&b.event===e.id)? e : null;
+    };
+    for(const key of ['scopeResults','scopeRecaps']){
+      if(record?.[key]!=null&&!Array.isArray(record[key]))issues.push(scene.id+': '+key+' must be an array');
+    }
+    for(const link of list(record?.scopeResults)){
+      const unit=units.get(link?.unit);
+      if(!unit||!pending.has(unit.id)||!substantive(link.outcome)||normalize(link.outcome)!==normalize(unit.outcome)||!evidence(link)){
+        issues.push(scene.id+': each approved unit needs its own timed visual result tied to its approved learning outcome');
         continue;
       }
-      covered.add(link.unit);
+      pending.delete(unit.id);
+      seen.add(link.event);
+    }
+    for(const link of list(record?.scopeRecaps)){
+      const result=evidence(link),covers=list(link?.covers);
+      if(!bridge||!covers.length||new Set(covers).size!==covers.length||covers.some(id=>!recapPending.has(id))||
+        !substantive(link?.recap)||normalize(link.recap)!==normalize(bridge.recap)||!result||
+        scene.from+result.resultFrame>=Math.floor(bridge.seconds*timeline.fps)){
+        issues.push(scene.id+': show the approved prerequisite result within the opening recap budget');
+        continue;
+      }
+      for(const id of covers)recapPending.delete(id);
+      seen.add(link.event);
     }
   }
-  for(const id of wants) if(!covered.has(id)) problems.push(id+': approved learning unit has no timed visual result');
-  return problems;
+  for(const id of pending)issues.push(id+': approved learning unit has no timed visual result');
+  for(const id of recapPending)issues.push(id+': no timely on-screen recap of this prerequisite');
+  return issues;
 }

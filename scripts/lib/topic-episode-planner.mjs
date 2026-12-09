@@ -52,7 +52,7 @@ function readUnits(analysis) {
 }
 
 /** Plans a full, ordered partition without truncating, reordering, or inventing material. */
-export function planTopicEpisodes(analysis, {maxSeconds, preferredShortSeconds = 75} = {}) {
+export function planTopicEpisodes(analysis, {maxSeconds, preferredShortSeconds = 170} = {}) {
   requireInput(Number.isFinite(maxSeconds) && maxSeconds > 0, 'maxSeconds must be positive');
   requireInput(Number.isFinite(preferredShortSeconds) && preferredShortSeconds > 0, 'preferredShortSeconds must be positive');
   const units = readUnits(analysis);
@@ -119,7 +119,7 @@ export function planTopicEpisodes(analysis, {maxSeconds, preferredShortSeconds =
     }
   }
   if (best[0]) options.push(asOption('series', best[0].episodes));
-  if (options.length) return {status: 'ready', recommendation: options[0].kind, options, issues: []};
+  if (options.length) return {status:'ready',fullSeconds:full.seconds,recommendation: options[0].kind, options, issues: []};
 
   const issues = [`The complete chain needs ~${full.seconds}s; no standalone ordered partition fits the ${maxSeconds}s episode cap.`];
   let blockStart = 0;
@@ -137,5 +137,5 @@ export function planTopicEpisodes(analysis, {maxSeconds, preferredShortSeconds =
       `Standalone start ${block[0].id} lacks a short recap for ${uncovered.join(', ')}; add a valid bridge or keep the prerequisite in the same episode.`);
     blockStart = end;
   }
-  return {status: 'needs-restructure', recommendation: null, options, issues};
+  return {status:'needs-restructure',fullSeconds:full.seconds,recommendation: null, options, issues};
 }

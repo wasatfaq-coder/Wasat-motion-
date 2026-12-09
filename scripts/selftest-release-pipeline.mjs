@@ -7,6 +7,8 @@ import {motionCounter,inspectExportMotion} from './lib/export-motion.mjs';
 import {retentionBindingProblems} from './lib/retention-binding.mjs';
 import {retentionProblems} from './lib/retention-plan.mjs';
 import {releaseInputProblems} from './lib/release-inputs.mjs';
+import {narrationHonorificProblems} from './lib/narration-honorifics.mjs';
+import {fileSha256,videoHandoff} from './lib/release-handoff.mjs';
 import {pascalOf} from './lib/topic.mjs';
 
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'wasat-release-'));
@@ -56,10 +58,50 @@ try {
   assert.ok(bound({...plan,events:plan.events.filter(e=>e.id!=='m')}).some(s=>s.includes('one: show')));
   assert.ok(bound({...plan,payoff:{...plan.payoff,answer:plan.hook.promise}}).some(s=>s.includes('repeat')));
   const script={mainClaim:'C1',scenes:[{id:'one',noClaimReason:'показываем вопрос'},{id:'two',source:['C1']}]};
-  const dossier={verification:[{id:'C1',status:'подтверждено',trust:'replicated'}]};
+  const dossier={sources:[{id:'S1',title:'Circuit fixture report',url:'https://example.com/circuit',locator:'Fig. 2'}],
+    verification:[{id:'C1',claim:'The contact closes the circuit.',source:'S1',status:'подтверждено',trust:'replicated'}]};
   assert.deepEqual(releaseInputProblems(reg,silentEffectTimeline,script,dossier),[]);
   assert.notEqual(releaseInputProblems(reg,silentEffectTimeline,script,null).length,0);
   assert.match(releaseInputProblems({...reg,mechanisms:{gate:{status:'proposed'}}},silentEffectTimeline,script,dossier).join(),/approve/);
+  assert.match(releaseInputProblems(reg,silentEffectTimeline,script,{...dossier,verification:[{...dossier.verification[0],status:'needs checking'}]}).join(),/explicitly verified/);
+  assert.match(releaseInputProblems(reg,silentEffectTimeline,script,{...dossier,sources:[dossier.sources[0],dossier.sources[0]]}).join(),/exact source/);
+  // A source cited in one recap must not cover a different, unsupported recap.
+  const recapReg=structuredClone(reg);
+  recapReg.scenes.one={scopeRecaps:[{covers:['left']}]};
+  recapReg.scenes.two.scopeRecaps=[{covers:['right']}];
+  const recapDossier={sources:[...dossier.sources,{id:'S2',title:'Other circuit fixture',url:'https://example.com/right',locator:'Fig. 3'}],
+    verification:[...dossier.verification,{id:'C2',claim:'The second circuit stays open.',source:'S2',status:'confirmed',trust:'replicated'}]};
+  const recapScope={recapUnits:[{id:'left',sourceRefs:['S1']},{id:'right',sourceRefs:['S2']}]};
+  assert.deepEqual(releaseInputProblems(recapReg,silentEffectTimeline,{...script,scenes:[{id:'one',source:['C1']},{id:'two',source:['C2']}]},recapDossier,{scope:recapScope}),[]);
+  assert.match(releaseInputProblems(recapReg,silentEffectTimeline,{...script,scenes:[{id:'one',source:['C2']},{id:'two',source:['C1']}]},recapDossier,{scope:recapScope}).join(),/one\/left/);
+  const honorificScript={audioMode:'voiced',topicCategory:'islamic',honorifics:{mentionsReviewed:true,
+    prophets:[{aliases:['Мухаммад','пророк Мухаммад'],spoken:'да благословит его Аллах и приветствует'}]},
+    scenes:[{id:'one',fragments:[{tts:'Пророк Мухаммад. Да благословит его Аллах и приветствует.'}]}]};
+  assert.deepEqual(narrationHonorificProblems({},honorificScript),[]);
+  const withoutFormula=structuredClone(honorificScript);
+  withoutFormula.scenes[0].fragments[0].tts='Пророк Мухаммад ﷺ';
+  assert.match(narrationHonorificProblems({},withoutFormula).join(),/speak the approved formula/);
+  assert.match(narrationHonorificProblems({topicCategory:'islamic'},{...honorificScript,honorifics:{}}).join(),/independently check/);
+  assert.deepEqual(narrationHonorificProblems({},withNoCategory(withoutFormula)),[]);
+  function withNoCategory(script){const copy=structuredClone(script);delete copy.topicCategory;return copy;}
+  const checks=Object.fromEntries([
+    'release inputs','required editorial checks','whole script mapped to visual beats','topic audit',
+    'early animatic','visible motion','video stream','frame rate','frame count','audio stream','streams',
+    'faststart','motion','visual release','cover','unchanged export','promotion',
+  ].map(k=>[k,{ok:true}]));
+  const final=path.join(tmp,'final.mp4'),receipt=path.join(tmp,'master-report.json');
+  fs.copyFileSync(moving,final);
+  const sha256=await fileSha256(final),entry={sha256,bytes:fs.statSync(final).size};
+  const closed={version:2,disposition:'passed',audioMode:'silent',hasAudio:false,checks,files:{candidate:entry,final:entry}};
+  fs.writeFileSync(receipt,JSON.stringify({...closed,disposition:'candidate-not-approved'}));
+  await assert.rejects(videoHandoff(final),/master has not passed/);
+  fs.writeFileSync(receipt,JSON.stringify({...closed,checks:{...checks,'visual release':{ok:false}}}));
+  await assert.rejects(videoHandoff(final),/failed check/);
+  fs.writeFileSync(receipt,JSON.stringify(closed));
+  assert.equal((await videoHandoff(final)).sha256,sha256);
+  assert.equal(spawnSync(process.execPath,['scripts/verify-handoff.mjs','--file',final],{encoding:'utf8'}).status,0);
+  fs.copyFileSync(still,final);
+  await assert.rejects(videoHandoff(final),/changed after/);
   console.log('Release pipeline: static and 30→60 duplicates, still holds through active motion, timed hooks/payoffs and confirmed editorial inputs checked.');
 } finally {
   fs.rmSync(tmp,{recursive:true,force:true});

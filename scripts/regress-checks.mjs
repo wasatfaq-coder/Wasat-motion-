@@ -84,8 +84,18 @@ for (const [id, row] of Object.entries(JSON.parse(fs.readFileSync('src/lib/symbo
   fs.mkdirSync(path.join(tmpRoot, '.claude'));
   if (hook({CLAUDE_PROJECT_DIR: tmpRoot}).status !== 2) fail('require-gate: an unstamped image was not blocked');
   const sha = crypto.createHash('sha256').update(fs.readFileSync(img)).digest('hex');
-  fs.writeFileSync(path.join(tmpRoot, '.claude', 'gate-pass.json'), JSON.stringify({[sha]: {verdict: 'PASS'}}));
-  if (hook({CLAUDE_PROJECT_DIR: tmpRoot}).status !== 0) fail('require-gate: a stamped image was blocked');
+  const store=path.join(tmpRoot,'.claude','gate-pass.json');
+  fs.writeFileSync(store,JSON.stringify({[sha]:{verdict:'PASS'}}));
+  if(hook({CLAUDE_PROJECT_DIR:tmpRoot}).status!==2)fail('require-gate: obsolete unstructured stamp was trusted');
+  const pathReview=path.join(tmpRoot,'preview.json');
+  const review={version:1,role:'preview',status:'pass',reviewer:{kind:'model',name:'Independent review',independent:true},artifacts:[{sha256:sha}]};
+  const stamp=()=>spawnSync(process.execPath,['scripts/gate-stamp.mjs','--review',pathReview,img],{env:{...process.env,CLAUDE_PROJECT_DIR:tmpRoot}});
+  fs.writeFileSync(pathReview,JSON.stringify({...review,status:'not pass'}));
+  if(stamp().status===0)fail('gate-stamp: declined preview was stamped');
+  fs.writeFileSync(pathReview,JSON.stringify(review));
+  if(stamp().status!==0||hook({CLAUDE_PROJECT_DIR:tmpRoot}).status!==0)fail('require-gate: exact independently reviewed preview was blocked');
+  fs.appendFileSync(img,'modified after review');
+  if(hook({CLAUDE_PROJECT_DIR:tmpRoot}).status!==2)fail('require-gate: changed bytes inherited an earlier preview stamp');
 }
 
 // a script CI runs must not need python3 (the runner has no Pillow; style-check failed only in CI): every

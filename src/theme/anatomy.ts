@@ -20,6 +20,7 @@ const SHADE = {
 // Clothing tones for the character (hair, trousers, shoes = dark; shirt = mid), so the body reads apart from skin.
 const DARK = {paper: '#7C7882', top: '#8E8A93', s0: '#57535D', s1: COLORS.inkSoft, s2: '#7C7882', s3: '#8E8A93'} as const;
 const MID = {paper: COLORS.fillDark, top: '#EDE6DB', s0: '#CFC5B6', s1: '#D9D0C2', s2: COLORS.fillDark, s3: '#EDE6DB'} as const;
+const PINNA={paper:SHADE.s2,top:SHADE.s3,s0:SHADE.s0,s1:SHADE.s1,s2:SHADE.s2,s3:SHADE.s3} as const;
 const tones = (name: string, t: {paper: string; top: string; s0: string; s1: string; s2: string; s3: string}) =>
   `.iso .iso-solid.${name}{--anatomy-paper:${t.paper};--anatomy-top:${t.top};--anatomy-shade-0:${t.s0};--anatomy-shade-1:${t.s1};--anatomy-shade-2:${t.s2};--anatomy-shade-3:${t.s3}}`;
 
@@ -48,6 +49,9 @@ ${TEXTURE_CSS}
 .iso .iso-line.iso-edge{stroke-width:${ANATOMY_STYLE.outer}px}
 ${tones('cl-dark', DARK)}
 ${tones('cl-mid', MID)}
+${tones('pinna-skin', PINNA)}
+.iso .pinna-skin>.iso-edge{stroke:${COLORS.inkSoft};stroke-width:1.85px}
+.iso .pinna-skin>.iso-line:not(.iso-edge){stroke:${SHADE.s0};stroke-width:1.35px}
 /* Every kit stroke keeps its pixel width when the camera zooms, including the AnatomyStyle sample
    (RoomSvg carries class iso-svg). A lit tube uses the coral faces; its contour stays the dark lit edge. */
 .iso .iso-svg path,.iso .iso-svg circle{vector-effect:non-scaling-stroke}

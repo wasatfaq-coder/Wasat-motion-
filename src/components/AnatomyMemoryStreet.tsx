@@ -2,9 +2,13 @@ import {useId} from 'react';
 import * as K from '../vendor/anatomy/iso-kit';
 import {Kit} from '../lib/anatomy';
 import {AnatomyFacelessActor} from './AnatomyFacelessActor';
+import {FacelessGripSolid} from './FacelessGripSolid';
+import {drawCharacter} from '../lib/character';
 import {COLORS as C} from '../theme/tokens';
-import {COUNTER as c,STREET_DIMENSIONS as sizes,STREET_PROJECTION as P,STREET_FRONT_Y,BAKERY_SIGN as sign,memoryWalkAt} from '../lib/anatomy-memory-walk';
-import {HAND_POSES,reach,solve,stand,type V3} from '../lib/rig';
+import {STREET_DIMENSIONS as sizes,STREET_PROJECTION as P,STREET_FRONT_Y,BAKERY_SIGN as sign,memoryWalkAt} from '../lib/anatomy-memory-walk';
+import {STREET_COUNTER,STREET_COUNTER_TOP,STREET_TRAY,STREET_WINDOW as win,streetBakerAt} from '../lib/anatomy-street-baker';
+import type {PropFrame} from '../lib/anatomy-faceless-actions';
+import {solve,type V3} from '../lib/rig';
 
 type Frame=ReturnType<typeof memoryWalkAt>;
 const proj=(x:number,y:number,z:number)=>K.iso([x,y,z],P);
@@ -88,46 +92,48 @@ function BakeryBack(){
 }
 function BakeryFront(){
  return <g>
-  <W x={61} y={-7.4} w={113} d={3} h={38}/>
-  <W x={61} y={-7.4} w={113} d={3} z={64} h={BAKERY_H-69}/>
-  <W x={121} y={-7.4} w={53} d={3} z={38} h={26}/>
+  <W x={61} y={-7.4} w={113} d={3} h={win.base}/>
+  <W x={61} y={-7.4} w={113} d={3} z={win.top} h={BAKERY_H-win.top-5}/>
+  <W x={win.right+.5} y={-7.4} w={173.5-win.right} d={3} z={win.base} h={win.top-win.base}/>
   <W x={170} y={-52} w={4} d={47.6} z={.8} h={BAKERY_H-5.8}/>
-  <W x={61} y={-7.4} w={7} d={3} z={38} h={26}/>
+  <W x={61} y={-7.4} w={7} d={3} z={win.base} h={win.top-win.base}/>
   <W x={61} y={-55.5} w={114} d={49.5} z={BAKERY_H-5} h={3} r={.7}/>
   <W x={60.5} y={-55.8} w={115.2} d={50} z={BAKERY_H-2} h={2} r={.5}/>
-  <W x={66} y={-10} w={55} d={21} z={37} h={2} r={1.5} light/>
+  <W x={STREET_COUNTER.min[0]} y={STREET_COUNTER.min[1]} w={STREET_COUNTER.max[0]-STREET_COUNTER.min[0]} d={STREET_COUNTER.max[1]-STREET_COUNTER.min[1]}
+   z={STREET_COUNTER.min[2]} h={STREET_COUNTER.max[2]-STREET_COUNTER.min[2]} r={1.5} light/>
   <W x={69} y={-9.5} w={1} d={20} z={39} h={.8}/>
   <W x={116} y={-9.5} w={1} d={20} z={39} h={.8}/>
   <Stonework x={62} z={28} y={-4.37} w={111} h={24}/>
-  <W x={61} y={-8} w={113} d={4.15} z={101} h={1.4} light/>
+  <W x={61} y={-8} w={113} d={4.15} z={win.top+17} h={1.4} light/>
   <Door x={128} y={-4.3}/>
  </g>;
 }
 function BakerySign(){
+ const z=win.top+4;
  return <g>
-  <W x={sign.x} y={sign.y} w={sign.w} d={sign.depth} z={sign.z} h={sign.h} r={.32} light/>
-  <g transform={isoX(sign.x,sign.y+sign.depth+.02,sign.z+sign.h)} fill={C.ink} fontFamily="Rubik, system-ui, sans-serif">
+  <W x={sign.x} y={sign.y} w={sign.w} d={sign.depth} z={z} h={sign.h} r={.32} light/>
+  <g transform={isoX(sign.x,sign.y+sign.depth+.02,z+sign.h)} fill={C.ink} fontFamily="Rubik, system-ui, sans-serif">
    <circle cx="2.2" cy="5" r=".45"/><circle cx={sign.w-2.2} cy="5" r=".45"/>
    <text x={sign.w/2} y="7.45" textAnchor="middle" fontSize="6.75" fontWeight="760" letterSpacing=".50">ПЕКАРНЯ</text>
   </g>
  </g>;
 }
 function Hatch({opening}:{opening:number}){
- const height=.8+24.2*(1-opening);
- const z=c.hingeZ-height;
+ const height=.8+(win.top-win.base-1.6)*(1-opening);
+ const z=win.top-height;
+ const width=win.right-67.6-.4;
  return <g>
-  <W x={67.1} y={-6.2} w={1.5} d={.7} z={38} h={25.4} light/>
-  <W x={119.5} y={-6.2} w={1.5} d={.7} z={38} h={25.4} light/>
-  <W x={67.6} y={-6.1} w={52.3} d={.9} z={z} h={height} light/>
-  <g transform={isoX(68.4,-5.18,c.hingeZ-.14)} stroke={C.inkSoft} strokeWidth=".39" fill="none">
-   {Array.from({length:8},(_,i)=>i*3.15+.9<height-.45?<path key={i} d={'M0 '+(i*3.15+.9)+'h50.4'}/>:null)}
+  <W x={67.1} y={-6.2} w={1.5} d={.7} z={win.base} h={win.top-win.base-.6} light/>
+  <W x={win.right-.5} y={-6.2} w={1.5} d={.7} z={win.base} h={win.top-win.base-.6} light/>
+  <W x={67.6} y={-6.1} w={width} d={.9} z={z} h={height} light/>
+  <g transform={isoX(68.4,-5.18,win.top-.14)} stroke={C.inkSoft} strokeWidth=".39" fill="none">
+   {Array.from({length:20},(_,i)=>i*3.15+.9<height-.45?<path key={i} d={'M0 '+(i*3.15+.9)+'h'+(width-1.6)}/>:null)}
    {height>2.9&&<path d={'M22 '+(height-1.1)+'h7.8'} strokeWidth="1.15" strokeLinecap="round"/>}
   </g>
  </g>;
 }
-const trayY=(draw:number)=>-21+24*draw;
-function Loaf({x,y,turn=0}:{x:number;y:number;turn?:number}){
- const z=40.3, spin=(u:number,v:number):K.Plane=>[x+u*Math.cos(turn)-v*Math.sin(turn),y+u*Math.sin(turn)+v*Math.cos(turn)];
+function Loaf({x,y,z,turn=0}:{x:number;y:number;z:number;turn?:number}){
+ const spin=(u:number,v:number):K.Plane=>[x+u*Math.cos(turn)-v*Math.sin(turn),y+u*Math.sin(turn)+v*Math.cos(turn)];
  const plane=K.roundedPlan({x:-5.7,y:-2.65,w:11.4,d:5.3,r:2.55},6).map(([u,v])=>spin(u,v));
  const marks=[-2.8,.1,2.9].map(h=>[spin(h-1,-.84),spin(h+.74,.83)]);
  return <g>
@@ -136,28 +142,24 @@ function Loaf({x,y,turn=0}:{x:number;y:number;turn?:number}){
     strokeWidth=".75" fill="none" strokeLinecap="round"/>)}
  </g>;
 }
-function Bread({draw,at}:{draw:number;at:number}){
- const y=trayY(draw), visible=Math.max(0,Math.min(1,(draw-.38)*2.2));
+function Bread({frame}:{frame:PropFrame}){
+ const [,y]=frame.position,z=frame.position[2]+STREET_TRAY.boxes[0].max[2];
  return <g>
-  <W x={73} y={y} w={37} d={14} z={39.03} h={1.18} r={1.2} light/>
-  <W x={73.4} y={y+13} w={36.2} d={.62} z={40.18} h={.65}/>
-  <W x={73.4} y={y+.25} w={.54} d={12.6} z={40.18} h={.55}/>
-  <Loaf x={99} y={y+4.4} turn={-.2}/><Loaf x={81.1} y={y+5.4} turn={-.13}/>
-  <Loaf x={91} y={y+9.6} turn={.14}/>
+  <FacelessGripSolid frame={frame} projection={P} solid={STREET_TRAY}/>
+  <Loaf x={99} y={y+10.5} z={z} turn={-.2}/><Loaf x={82.1} y={y+10.6} z={z} turn={-.13}/>
+  <Loaf x={91} y={y+15.0} z={z} turn={.14}/>
+ </g>;
+}
+function BreadSteam({draw,at,frame}:{draw:number;at:number;frame:PropFrame}){
+ const [,y]=frame.position,z=frame.position[2]+STREET_TRAY.boxes[0].max[2];
+ const visible=Math.max(0,Math.min(1,(draw-.38)*2.2));
+ return <g>
   {[82,91,100].map((x,i)=>{
-   const [X,Y]=proj(x,y+8,43), a=Math.sin(at*4.8+i*.9)*.65;
-   return <path key={x} d={`M${X} ${Y-1}q${-4+a} -2.4 -.5 -5t.3 -5.3`} fill="none" stroke={C.accent} strokeWidth=".82"
+   const [X,Y]=proj(x,y+12,z+2.7), a=Math.sin(at*4.8+i*.9)*.76;
+   return <path key={x} d={`M${X} ${Y-1}q${-4+a} -2.4 -.5 -5t.3 -5.3`} fill="none" stroke={C.accent} strokeWidth=".88"
     strokeLinecap="round" opacity={visible*(.53+.25*Math.sin(at*3+i))}/>;
   })}
  </g>;
-}
-const BAKER:V3=[94,-18,0];
-export function bakerWrist(draw:number):V3{return [100,trayY(draw)-.25,41];}
-function Baker({draw}:{draw:number}){
- const pose=stand(BAKER,Math.PI/2);
- const right=bakerWrist(draw);
- const rig=reach(pose,'R',right,.95,HAND_POSES.relaxed,[0,1,0]);
- return <AnatomyFacelessActor projection={P} pivot={BAKER} skeleton={solve(rig)} outfit={{apron:true,hat:'cap',accent:'none'}}/>;
 }
 function Bench(){
  const x=-11,y=-2,width=sizes.benchWidth,depth=sizes.benchDepth,z=sizes.benchSeat;
@@ -174,21 +176,32 @@ function Bench(){
 export function AnatomyMemoryStreet({state:s}:{state:Frame}){
  const id=useId().replace(/[^a-zA-Z0-9_-]/g,'')+'window';
  const still=s.hatch<.025;
+ const baker=still?null:streetBakerAt(s.livedFrame);
+ const opening=[[win.left,win.front,win.base],[win.right,win.front,win.base],[win.right,win.front,win.top],[win.left,win.front,win.top]] as V3[];
+ // Only the torso is masked by the rear worktop edge. The original arms and fingers are separately sorted
+ // by the same character painter and remain continuous out to the real, above-counter grip points.
+ const rear=STREET_COUNTER.min[1];
+ const aboveWorktop=[[54,rear,STREET_COUNTER_TOP],[132,rear,STREET_COUNTER_TOP],[132,rear,125],[54,rear,125]] as V3[];
+ const actor=baker&&drawCharacter(baker.skeleton,P,{appearance:'baker',hat:'cap',accent:'none'});
  return <g>
-  <defs><clipPath id={id}><path d={path([[67,-5,38],[120,-5,38],[120,-5,64],[67,-5,64]])}/></clipPath></defs>
+  <defs><clipPath id={id}><path d={path(opening)}/></clipPath>
+   <clipPath id={id+'Counter'}><path d={path(aboveWorktop)}/></clipPath></defs>
   <Ground/>
   <Neighbour x={-55} w={115} h={sizes.dwellingHeight}/>
   <BakeryBack/>
-  {!still&&<>
-   <path d={path([[67,-4.3,39],[121,-4.3,39],[121,-4.3,64],[67,-4.3,64]])} fill={C.plateDark}/>
-   <g clipPath={'url(#'+id+')'}><Baker draw={s.tray}/></g>
-  </>}
+  {!still&&<path d={path(opening)} fill={C.plateDark}/>}
   <BakeryFront/>
-  {!still&&<Bread draw={s.tray} at={s.livedFrame/60}/>}
+  {baker&&s.hatch>.75&&<Bread frame={baker.prop}/>}
+  {actor&&<g className="ns" clipPath={'url(#'+id+')'}>
+   {actor.items.map((item,i)=><g key={item.name+'-'+i} clipPath={item.name==='torso'?'url(#'+id+'Counter)':undefined}>
+    <Kit svg={item.svg}/>
+   </g>)}
+  </g>}
+  {baker&&s.hatch>.75&&<BreadSteam draw={s.tray} at={s.livedFrame/60} frame={baker.prop}/>}
   <Hatch opening={s.hatch}/>
   <BakerySign/>
   <Neighbour x={176} w={68} h={sizes.neighborHeight}/>
   <Bench/>
-  <AnatomyFacelessActor projection={P} pivot={s.walker.root} skeleton={solve(s.walker)} outfit={{hat:'none',accent:'none'}}/>
+  <AnatomyFacelessActor projection={P} pivot={s.walker.root} skeleton={solve(s.walker)} outfit={{appearance:'pedestrian',hat:'none',accent:'none'}}/>
  </g>;
 }

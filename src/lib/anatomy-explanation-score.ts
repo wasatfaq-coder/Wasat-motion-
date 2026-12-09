@@ -19,6 +19,10 @@ export type ExplanationBeat={
   readonly caption:readonly [string,string?];
   readonly view:View;
   readonly visibleResult:readonly string[];
+  /** Overrides the default (same part in both phases) for a visible transfer
+   * from one registered part to another. These are hypotheses to review, not
+   * mechanically inferred causal relationships. */
+  readonly evidenceLinks?:readonly {readonly actionPart:string;readonly resultPart:string}[];
   readonly changes:readonly Movement[];
   readonly handoff?:{readonly kind:'follow';readonly part:string;readonly seconds:number}|
     {readonly kind:'cut';readonly answerTo:string};
@@ -80,6 +84,11 @@ export function compileExplanationScore({fps,viewport,initial,beats,resultHold=.
       seen.add(w.part);
     }
     if(!beat.visibleResult.length||beat.visibleResult.some(p=>!seen.has(p)))err('name visible structures that show the result');
+    const links=beat.evidenceLinks;
+    if(links!==undefined&&(!Array.isArray(links)||!links.length||
+      links.some(link=>!link||!beat.visibleResult.includes(link.actionPart)||!beat.visibleResult.includes(link.resultPart))||
+      new Set(links.map(l=>l.actionPart+'/'+l.resultPart)).size!==links.length))
+      err('link only the registered witness parts for the visible action and result');
     for(const name of beat.visibleResult){
       const witness=v.visible.find(w=>w.part===name)!;
       const projected=projectWitness(witness.box,c);
@@ -88,6 +97,8 @@ export function compileExplanationScore({fps,viewport,initial,beats,resultHold=.
     const last=compiled[compiled.length-1];
     let settle=from;
     if(!last&&beat.handoff||last&&!beat.handoff)err('every interior beat needs an explicit same-object follow or causal cut');
+    if(beat.handoff&&beat.handoff.kind!=='follow'&&beat.handoff.kind!=='cut')
+      err('unsupported handoff kind: declare follow or cut');
     if(beat.handoff?.kind==='follow'){
       const d=beat.handoff.seconds,p=beat.handoff.part;
       const a=last?.beat.view.visible.find(w=>w.part===p)?.box;
@@ -138,7 +149,11 @@ export function compileExplanationScore({fps,viewport,initial,beats,resultHold=.
     const f0=Math.ceil(start*fps-1e-8),f2=Math.ceil(end*fps-1e-8);
     const longest=beat.changes.reduce((a,b)=>a.timing.end-a.timing.start>=b.timing.end-b.timing.start?a:b);
     const f1=Math.max(f0+1,Math.min(f2-1,Math.round((longest.timing.start+longest.timing.end)/2*fps)));
-    return {beat:beat.id,frames:[f0,f1,f2] as const,
+    const endOfBeat=Math.round(beat.until*fps)-1;
+    const holdFrame=Math.min(endOfBeat,f2+Math.max(1,Math.floor(.18*fps)));
+    const actionFrames=[f1,f1+1<f2?f1+1:f1-1].filter(f=>f>f0&&f<f2).sort((a,b)=>a-b);
+    const evidenceLinks=beat.evidenceLinks??beat.visibleResult.map(part=>({actionPart:part,resultPart:part}));
+    return {beat:beat.id,frames:[f0,f1,f2] as const,actionFrames,holdFrame,evidenceLinks,
       witnesses:beat.visibleResult.map(part=>({part,box:projectWitness(beat.view.visible.find(w=>w.part===part)!.box,camera)}))};
   });
   return {fps,totalFrames,sample,reviewFrames} as const;

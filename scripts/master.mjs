@@ -5,7 +5,8 @@
 //   node scripts/master.mjs --topic <slug>                    # <Slug>Main + <Slug>Cover, src/projects/<slug>/data/timeline.json, out/<slug>
 //   node scripts/master.mjs --skip-render                     # reuse out/master_video.mp4 and out/master_audio.wav
 //
-// Writes candidate.mp4, cover.png and master-report.json. Only a passing review promotes a candidate to final.mp4.
+// Writes candidate.mp4, cover.png and candidate-report.json. A passed master emits a separate master-report.json.
+// The default strict path needs approved preparation; only exact independent review promotes final.mp4.
 // --verify-existing [--file candidate.mp4] verifies existing bytes without rendering or re-encoding.
 import {execFileSync, spawnSync} from 'node:child_process';
 import fs from 'node:fs';
@@ -15,6 +16,8 @@ import {pascalOf,requireTopic} from './lib/topic.mjs';
 import {inspectExportMotion} from './lib/export-motion.mjs';
 import {releaseInputProblems} from './lib/release-inputs.mjs';
 import {renderHash} from './check-reference-release.mjs';
+import {checkAnatomyAnimatic} from './lib/anatomy-animatic.mjs';
+import {hashDecodedAudioSha256} from './lib/audio-provenance.mjs';
 import {releaseScope,scopeCoverageProblems} from './lib/topic-intake.mjs';
 import {anatomyReleaseProofProblems,anatomyReleaseSpeechProblems,promoteReviewedExport} from './lib/anatomy-release-proof.mjs';
 
@@ -50,6 +53,8 @@ const OUT = arg('out', path.join('out', TOPIC.slug));
 const CONC = arg('concurrency', String(Math.max(1, os.cpus().length - 1)));
 const VERIFY = process.argv.includes('--verify-existing');
 const SKIP = process.argv.includes('--skip-render') || VERIFY;
+const DRAFT = process.argv.includes('--candidate');
+if (VERIFY&&DRAFT) throw new Error('--candidate cannot verify or promote a final');
 const FILE = arg('file');
 if (process.argv.includes('--file') && (!VERIFY || !FILE || FILE.startsWith('--')))
   throw new Error('--file requires --verify-existing and an explicit candidate MP4');
@@ -62,6 +67,7 @@ const final = path.join(OUT, 'final.mp4');
 const candidate = path.join(OUT, 'candidate.mp4');
 const subject = VERIFY ? FILE ?? (fs.existsSync(candidate) ? candidate : final) : candidate;
 const cover = path.join(OUT, 'cover.png');
+const animatic=arg('animatic',path.join(OUT,'animatic.mp4'));
 const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, {encoding: 'utf8', maxBuffer: 1 << 26, ...opts});
 // ffmpeg prints the loudnorm JSON on stderr
 const loudnorm = (input, filter) => {
@@ -74,7 +80,7 @@ const loudnorm = (input, filter) => {
 
 const t0 = Date.now();
 const log = (m) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)} s] ${m}`);
-const report = {composition: COMP, timeline: TIMELINE, disposition:'candidate', checks: {}, loudness: {}, files: {},
+const report = {version:2,composition: COMP, timeline: TIMELINE, audioMode:tl.audioMode, hasAudio, disposition:'candidate', checks: {}, loudness: {}, files: {},
   ...(scope ? {productionScope:{target:scope.target,episodeId:scope.episode.id,
     approvedLimitSeconds:scope.episode.approvedLimitSeconds, fingerprint:scope.approval}} : {})};
 const check = (name, ok, detail) => {
@@ -82,9 +88,9 @@ const check = (name, ok, detail) => {
   log(`${ok ? 'PASS' : 'FAIL'} ${name}: ${detail}`);
 };
 
-// 1) preflight + render. Keep producing a candidate for playback even when editorial evidence is not ready.
+// 1) preflight + render. Only explicit candidate mode can render a draft without signed-off prep.
 const script = readOptional(path.join(TOPIC.content,'script.json'));
-const inputProblems = releaseInputProblems(referenceRegister, tl, script, readOptional(path.join(TOPIC.content,'dossier.json')));
+const inputProblems = releaseInputProblems(referenceRegister, tl, script, readOptional(path.join(TOPIC.content,'dossier.json')),{scope});
 check('release inputs',inputProblems.length === 0,inputProblems.join('; ') || 'topic inputs present');
 const proofProblems = anatomyReleaseProofProblems(referenceRegister,tl);
 check('required editorial checks',proofProblems.length === 0,proofProblems.join('; ') || 'all editorial checks enabled');
@@ -99,15 +105,31 @@ const runGate = (name, args) => {
   check(name,r.status === 0,(r.status === 0 ? r.stdout : (r.stdout ?? '')+'\n'+(r.stderr ?? '')).trim().slice(-3500) || r.error?.message || name);
 };
 function writeReport() {
-  fs.writeFileSync(path.join(OUT, 'master-report.json'), JSON.stringify(report, null, 2) + '\n');
+  const dest=path.join(OUT,report.disposition==='passed'?'master-report.json':'candidate-report.json');
+  const temp=dest+'.'+process.pid+'.tmp';
+  fs.writeFileSync(temp,JSON.stringify(report,null,2)+'\n',{flag:'wx'});
+  fs.renameSync(temp,dest);
+  log('report: '+dest);
 }
-if (VERIFY && Object.values(report.checks).some(c=>!c.ok)) {
+runGate('topic audit',['scripts/audit.mjs','--quick','--topic',TOPIC.slug,'--content',TOPIC.content,'--scenes',TOPIC.scenes,'--timeline',TIMELINE]);
+if (voiced) runGate('voice coverage',['scripts/vo-check.mjs','--topic',TOPIC.slug,'--content',TOPIC.content,'--timeline',TIMELINE]);
+{
+  const issues=[];
+  try{
+    if(referenceRegister.eventDirection?.animatic?.required!==true)issues.push('strict master needs an early animatic');
+    else{
+      const draftReview=readOptional(path.join(TOPIC.content,'reviews','anatomy-animatic.json'));
+      if(!fs.existsSync(animatic))issues.push('review the exact early animatic before full production');
+      else checkAnatomyAnimatic(referenceRegister,tl,draftReview,(_,msg)=>issues.push(msg),{draftSha256:await renderHash(animatic)});
+    }
+  }catch(error){issues.push(error.message);}
+  check('early animatic',issues.length===0,issues.join('; ')||'review for the exact early draft is valid');
+}
+if (!DRAFT && Object.values(report.checks).some(c=>!c.ok)) {
   report.disposition = 'candidate-not-approved';
   writeReport();
   process.exit(1);
 }
-runGate('topic audit',['scripts/audit.mjs','--quick','--topic',TOPIC.slug,'--content',TOPIC.content,'--scenes',TOPIC.scenes,'--timeline',TIMELINE]);
-if (voiced) runGate('voice coverage',['scripts/vo-check.mjs','--topic',TOPIC.slug,'--content',TOPIC.content]);
 
 if (!SKIP) {
   log(`render video (${COMP}, concurrency ${CONC})`);
@@ -156,7 +178,7 @@ check('visible motion', !cadence.problem, cadence.problem ?? `${cadence.visibleC
 
 // 3) format
 const probe = JSON.parse(sh('ffprobe', ['-v', 'error', '-count_frames', '-show_streams', '-show_format', '-of', 'json', subject]));
-const v = probe.streams.find((s) => s.codec_type === 'video');
+const v = probe.streams.find((s) => s.codec_type === 'video')??{};
 const a = probe.streams.find((s) => s.codec_type === 'audio');
 const expected = tl.totalFrames;
 check('video stream', v.codec_name === 'h264' && v.pix_fmt === 'yuv420p' && v.width === 1080 && v.height === 1920, `${v.codec_name} ${v.width}×${v.height} ${v.pix_fmt} ${v.color_space}`);
@@ -164,6 +186,14 @@ check('frame rate', v.r_frame_rate === '60/1' && v.avg_frame_rate === '60/1', `r
 check('frame count', +v.nb_read_frames === expected, `${v.nb_read_frames} frames (timeline ${expected})`);
 check('audio stream', hasAudio ? a && a.codec_name === 'aac' && a.sample_rate === '48000' && a.channels === 2 : !a,
   a ? `${a.codec_name} ${a.sample_rate} Hz ${a.channels} ch` : (hasAudio ? 'missing' : 'intentional silent master'));
+if(voiced){
+  try{
+    const styleReview=readOptional(path.join(TOPIC.content,'reviews','anatomy-style.json'));
+    const sha256=await hashDecodedAudioSha256(subject);
+    report.finalAudio={sha256,format:'PCM s16le stereo 48000 Hz'};
+    check('reviewed narration audio',styleReview?.finalAudioSha256===sha256,'decoded narration mix SHA-256 '+sha256);
+  }catch(error){check('reviewed narration audio',false,error.message);}
+}
 check('streams', probe.streams.length === (hasAudio ? 2 : 1), 'one picture, optional planned audio, no automatic subtitle tracks');
 const head = fs.readFileSync(subject).subarray(0, 1 << 20);
 const moov = head.indexOf('moov');
@@ -195,7 +225,7 @@ if (coverChoice && !coverChoice.chosen) {
 }
 
 check('unchanged export',checkedSha === await renderHash(subject),'SHA-256 of bytes checked');
-if (Object.values(report.checks).every(c=>c.ok)) {
+if (!DRAFT&&Object.values(report.checks).every(c=>c.ok)) {
   try {
     await promoteReviewedExport(subject,final,checkedSha,renderHash);
     report.files.final = {...report.files.candidate,path:final};
@@ -203,7 +233,8 @@ if (Object.values(report.checks).every(c=>c.ok)) {
   } catch (error) { check('promotion',false,error.message); }
 }
 const failed = Object.entries(report.checks).filter(([, c]) => !c.ok).map(([k]) => k);
-report.disposition = failed.length ? 'candidate-not-approved' : 'passed';
+report.disposition = DRAFT||failed.length ? 'candidate-not-approved' : 'passed';
 writeReport();
-log(failed.length ? `FAILED: ${failed.join(', ')}` : `OK: ${final} (${(report.files.final.bytes / 1e6).toFixed(1)} MB, ${report.files.final.seconds} s)`);
-process.exit(failed.length ? 1 : 0);
+if(DRAFT)log(`DRAFT: ${candidate}; not authorized for final delivery`);
+else log(failed.length ? `FAILED: ${failed.join(', ')}` : `OK: ${final} (${(report.files.final.bytes / 1e6).toFixed(1)} MB, ${report.files.final.seconds} s)`);
+process.exit(!DRAFT&&failed.length ? 1 : 0);

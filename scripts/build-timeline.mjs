@@ -4,8 +4,8 @@
 // An explicit silent scene uses durationInFrames and beats [{id,frame}], no generated voice or fake ASR.
 import fs from 'node:fs';
 import path from 'node:path';
-import {execFileSync} from 'node:child_process';
 import {requireTopic} from './lib/topic.mjs';
+import {hashFileSha256,voiceDurationMs} from './lib/audio-provenance.mjs';
 import {combineSpeechCaptions, inferredAudioMode, normalizeSpeechWord as norm, sceneAudioMode,
   speechNumberMap, speechSimilarity, speechWords as wordsOf} from './lib/speech-tokens.mjs';
 
@@ -45,14 +45,6 @@ const soundMap = fs.existsSync(smFile) ? JSON.parse(fs.readFileSync(smFile, 'utf
 // Leading silence of each shared sfx file in frames (a property of the file, shared by all topics).
 const LEAD = JSON.parse(fs.readFileSync('scripts/sfx-lead.json', 'utf8'));
 
-const durationMs = (file) => {
-  const data = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0',
-    '-show_entries', 'stream=codec_type:format=duration', '-of', 'json', '-i', file], {encoding:'utf8'}));
-  const seconds = Number(data.format?.duration);
-  if(!data.streams?.some(stream=>stream.codec_type==='audio')||!Number.isFinite(seconds)||seconds<=0)
-    throw new Error(`voice file has no playable audio duration: ${file}`);
-  return Math.round(seconds*1000);
-};
 const sim = (a,b) => speechSimilarity(a,b,NUM);
 
 const align = (scriptWords, asrWords) => {
@@ -148,9 +140,14 @@ script.scenes.forEach((scene, si) => {
   voicedScenes++;
   timeline.hasAudio=true;
   const audio = path.join('public', pub(`audio/vo/${scene.id}.mp3`));
-  const audioMs = durationMs(audio);
+  const inputAudioSha256=hashFileSha256(audio);
+  const audioMs = voiceDurationMs(audio);
+  if(hashFileSha256(audio)!==inputAudioSha256)throw new Error(`${scene.id}: voice file changed during timeline creation`);
   const trPath = path.join(CONTENT, 'transcripts', `${scene.id}.json`);
-  const captions=fs.existsSync(trPath)?JSON.parse(fs.readFileSync(trPath,'utf8')).captions:[];
+  const transcript=fs.existsSync(trPath)?JSON.parse(fs.readFileSync(trPath,'utf8')):null;
+  const bound=transcript?.id===scene.id&&transcript?.inputAudioSha256===inputAudioSha256&&Array.isArray(transcript?.captions);
+  if(transcript&&!bound)console.warn(`${scene.id}: stale or unbound transcript discarded; run transcribe again (draft timing only)`);
+  const captions=bound?transcript.captions:[];
   const asr=combineSpeechCaptions(captions).filter(w=>Number.isFinite(w.startMs)&&Number.isFinite(w.endMs)&&
     w.startMs>=0&&w.endMs>=w.startMs&&w.startMs<=audioMs).map(w=>({...w,endMs:Math.min(audioMs,w.endMs)}));
   // flatten script words with fragment index
@@ -224,6 +221,7 @@ script.scenes.forEach((scene, si) => {
     from: cursor,
     durationInFrames: dur,
     audio: pub(`audio/vo/${scene.id}.mp3`),
+    inputAudioSha256,
     audioDurationInFrames: toFrames(audioMs),
     voiceStartFrame: voiceStart,
     audioSegments,

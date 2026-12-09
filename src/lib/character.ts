@@ -2,7 +2,9 @@ import * as K from '../vendor/anatomy/iso-kit';
 import * as LatheKit from '../vendor/anatomy/lathe.mjs';
 import * as AuditKit from '../vendor/anatomy/audit.mjs';
 import {handMark, palmSurface, shoeSurface} from './anatomy-hand-foot-shapes';
-import {add, cross, dot, DIM, FOOT, HandSkel, len, mul, Side, Skel, sub, unit, V3} from './rig';
+import {drapedSweep,drapeStations,type DrapedStation} from './anatomy-draped-sweep';
+import {pedestrianPinna} from './anatomy-pinna';
+import {add, cross, dot, DIM, FOOT, HandSkel, len, lerp3, mul, Side, Skel, sub, unit, V3} from './rig';
 
 // Faceless mannequin in the house style (MASTER_PROMPT_FINAL §22): toned solids, no face; the role reads through
 // clothing details and props. ~80 parts: hair, ears, neck, collar, shirt (chest and hips on a bending spine),
@@ -15,6 +17,7 @@ const G: any = LatheKit;
 const A: any = AuditKit;
 
 export type Outfit = {
+  appearance?: 'pedestrian' | 'baker';
   hat?: 'none' | 'hardhat' | 'cap';
   tie?: boolean;
   apron?: boolean; // shop / lab / kitchen: a front panel
@@ -27,14 +30,17 @@ export const OUTFITS = {
   lab: {apron: true, tool: 'tablet', accent: 'tool'},
   plain: {accent: 'none'},
 } satisfies Record<string, Outfit>;
+export const pedestrianHeadScale=.966;
+export const pedestrianCrownHeight=Math.max(DIM.head*pedestrianHeadScale,DIM.head*.789+1.59);
 
-export type DrawnItem = {at: V3; svg: string; shapes: unknown[]; name: string; seg: [V3, V3]; r: number; layer?: number};
+export type DrawnItem = {at: V3; svg: string; shapes: unknown[]; name: string; seg: [V3, V3]; r: number; layer?: number; shoulderOrder?: {anchor:V3; chest:V3}};
 type Cloth = 'skin' | 'shirt' | 'dark' | 'lit';
 const cls = (c: Cloth): K.SolidStyle => (c === 'lit' ? {lit: true} : c === 'skin' ? {} : {className: c === 'dark' ? 'cl-dark' : 'cl-mid'});
 type Put = (at: V3, svg: string, shapes?: unknown[], name?: string, seg?: [V3, V3], r?: number) => void;
 type Solid = (paths: unknown, c: Cloth, extra?: K.SolidStyle) => string;
 const Z: V3 = [0, 0, 1];
 const SHOE = shoeSurface();
+export const CHEST_SURFACE_PROFILE = [[0,6.22],[1.6,6.3,1],[7.6,6.6,1],[15.6,7.4,1],[19,6.6,1],[20.8,3.6]];
 
 /** Sleeve root starts inside the clothed torso rather than exposing a separate shoulder ball.
  * The skeleton is unchanged; only the outer surface is attached at this stable socket. */
@@ -43,9 +49,34 @@ export const upperSleeveSocket=(s:Skel,side:Side):V3=>{
   return add(add(sh,mul(toChest,2.4)),mul(s.axis,-.62));
 };
 
+/** One sleeve through the deltoid and elbow. The proximal tube turns out of a narrow
+ *  buried attachment instead of putting a full-width, flat cap against the jacket. */
+export function pedestrianSleeveStations(s:Skel,side:Side):DrapedStation[]{
+  const sh=s.shoulder[side],el=s.elbow[side],wr=s.wrist[side];
+  const down=unit(sub(el,sh)), outward=unit(sub(sh,s.chest));
+  const end=add(wr,mul(unit(sub(wr,el)),-.84));
+  const start=add(add(sh,mul(outward,-4.30)),mul(s.axis,-1.24));
+  const inside=add(start,mul(outward,2.6));
+  const upper=add(sh,mul(down,3.55));
+  const turn=add(upper,mul(down,-2.1));
+  const tValues=[0,.17,.34,.51,.68,.84];
+  const blend=(a:V3,b:V3,c:V3,d:V3,t:number)=>
+    lerp3(lerp3(lerp3(a,b,t),lerp3(b,c,t),t),lerp3(lerp3(b,c,t),lerp3(c,d,t),t),t);
+  return [
+    ...tValues.map((t):DrapedStation=>({
+      point:blend(start,inside,turn,upper,t),
+      radius:.82+1.96*t*t*(3-2*t),
+      aspect:.92,
+    })),
+    ...drapeStations(upper,el,end,[2.78,2.38,1.88]).map(q=>({...q,aspect:.92})),
+  ];
+}
+
 /** Draws the character; `P` is the scene projection (anatomyProjection). Wrap in <g class="ns"> for close-ups.
  *  Returns the markup, the part count and the painter items (with recorded shapes). */
 export const drawCharacter = (s: Skel, P: K.Projection, outfit: Outfit = {}) => {
+  const baker=outfit.appearance==='baker';
+  const dressed=baker||outfit.appearance==='pedestrian';
   const items: DrawnItem[] = [];
   let parts = 0;
   let sink: DrawnItem[] | null = null; // while grouping, parts go into one painter item
@@ -70,6 +101,16 @@ export const drawCharacter = (s: Skel, P: K.Projection, outfit: Outfit = {}) => 
   };
   const lit = (part: Outfit['accent'], base: Cloth): Cloth => (outfit.accent === part ? 'lit' : base);
   const solid: Solid = (paths, c, extra = {}) => K.solidSvg(paths as K.SolidPaths, {tone: 'hi', ...cls(c), ...extra});
+  const dressedLimb=(name:string,base:V3,bend:V3,end:V3,radii:readonly [number,number,number],cloth:Cloth,side:Side)=>{
+    const sideAxis=mul(s.l,side==='L'?1:-1);
+    const stations=drapeStations(base,bend,end,radii);
+    const silhouette=drapedSweep(stations,P,sideAxis);
+    const drawn=stations.map(q=>add(q.point,mul(sideAxis,q.radius*.97)));
+    const stitch=K.depthOf(add(bend,sideAxis),P)>K.depthOf(bend,P)
+      ?K.lineSvg(K.pathOf(drawn.map(x=>K.iso(x,P))),{tone:'faint'}):'';
+    put(mul(add(base,end),.5),solid(silhouette,cloth,{tone:'mid',crease:'none',inner:stitch}),
+      [A.tube([base,bend,end],radii)],name,[base,end],Math.max(...radii));
+  };
   const turned = (name: string, at: V3, prof: number[][], F: any, c: Cloth) => {
     const ss = prof.map((q) => q[0]);
     const seg: [V3, V3] = [add(F.o, mul(F.a, Math.min(...ss))), add(F.o, mul(F.a, Math.max(...ss)))];
@@ -90,22 +131,26 @@ export const drawCharacter = (s: Skel, P: K.Projection, outfit: Outfit = {}) => 
     const F = G.frameAlong(o, unit(axis));
     put(add(o, mul(unit(axis), (s0 + s1) / 2)), solid(G.disc(s0, s1, r, F, P), c), [A.disc(F, s0, s1, r)], name, [add(o, mul(unit(axis), s0)), add(o, mul(unit(axis), s1))], r);
   };
-  const prism = (name: string, o: V3, a: V3, u: V3, v: V3, poly: number[][], s0: number, s1: number, c: Cloth) => {
+  const prism = (name: string, o: V3, a: V3, u: V3, v: V3, poly: number[][], s0: number, s1: number, c: Cloth, style?:K.SolidStyle) => {
     const F = G.frameOf(o, a, u, v);
     const cx = poly.reduce((t, p) => t + p[0], 0) / poly.length;
     const cy = poly.reduce((t, p) => t + p[1], 0) / poly.length;
     const centre = add(add(add(o, mul(u, cx)), mul(v, cy)), mul(a, (s0 + s1) / 2));
     const reach = Math.max(...poly.map((q) => Math.hypot(q[0] - cx, q[1] - cy)));
-    put(centre, solid(G.prismOf(F, poly, s0, s1, P), c), [A.prism(F, poly, s0, s1)], name, [centre, centre], reach);
+    put(centre, solid(G.prismOf(F, poly, s0, s1, P), c,style), [A.prism(F, poly, s0, s1)], name, [centre, centre], reach);
   };
 
   // ── legs and shoes (the toe bends at the ball, so it stays flat while the heel lifts)
-  for (const side of ['L', 'R'] as Side[]) {
+  if(!baker) for (const side of ['L', 'R'] as Side[]) {
     const {hip, knee, ankle} = {hip: s.hip[side], knee: s.knee[side], ankle: s.ankle[side]};
-    limb(`thigh${side}`, hip, knee, 3.7, 3.1, 'dark');
-    ball(`knee${side}`, knee, 3.05, 'dark');
-    limb(`shin${side}`, knee, add(ankle, mul(unit(sub(knee, ankle)), 1.6)), 3.0, 2.6, 'dark');
-    disc(`cuff${side}`, ankle, sub(knee, ankle), 1.2, 2.6, 2.75, 'dark');
+    if(dressed){
+      dressedLimb(`trouser-cloth${side}`,hip,knee,add(ankle,mul(unit(sub(knee,ankle)),1.6)),[3.72,3.15,2.58],'dark',side);
+    }else{
+      limb(`thigh${side}`, hip, knee, 3.7, 3.1, 'dark');
+      ball(`knee${side}`, knee, 3.05, 'dark');
+      limb(`shin${side}`, knee, add(ankle, mul(unit(sub(knee, ankle)), 1.6)), 3.0, 2.6, 'dark');
+      disc(`cuff${side}`, ankle, sub(knee, ankle), 1.2, 2.6, 2.75, 'dark');
+    }
     const {yaw, pitch, toe} = s.foot[side];
     const h: V3 = [Math.cos(yaw), Math.sin(yaw), 0];
     const lat: V3 = [-h[1], h[0], 0];
@@ -120,27 +165,30 @@ export const drawCharacter = (s: Skel, P: K.Projection, outfit: Outfit = {}) => 
       prism('heel', heel, R.up, R.fw, lat, [[0,-1.7],[.55,-2.25],[2.5,-2.32],[2.5,2.32],[.55,2.25],[0,1.7]], 0, 1.42, 'dark');
       prism('sole', heel, R.up, R.fw, lat, SHOE.sole, .65, 1.67, 'shirt');
       prism('toe.sole', ballPt, T.up, T.fw, lat, SHOE.foreSole, 0, 1.67, 'shirt');
-      prism('upper', heel, R.up, R.fw, lat, SHOE.upper, 1.63, 3.65, 'dark');
+      prism('upper', heel, R.up, R.fw, lat, SHOE.upper, 1.63, 3.65, 'dark',dressed?{tone:'mid',crease:'faint'}:undefined);
       prism('ankle.counter', heel, R.up, R.fw, lat, [[.35,-1.55],[.76,-1.92],[2.9,-1.95],[3.8,-1.69],[3.8,1.69],[2.9,1.95],[.76,1.92],[.35,1.55]], 3.10, 4.12, 'dark');
-      prism('toe.cap', ballPt, T.up, T.fw, lat, SHOE.toeCap, 1.62, 3.05, 'dark');
+      prism('toe.cap', ballPt, T.up, T.fw, lat, SHOE.toeCap, 1.62, 3.05, 'dark',dressed?{tone:'mid',crease:'faint'}:undefined);
       const surface = (x: number, y: number, z: number) => K.iso(add(add(add(heel, mul(R.fw, x)), mul(lat, y)), mul(R.up, z)), P);
       const thread = (points: number[][]) => K.lineSvg(points.map(([x,y,z],i) => `${i?'L':'M'}${surface(x,y,z).join(' ')}`).join(''), {tone: 'faint'});
       const rows = [4.6, 5.85, 7.1];
       const laces = rows.flatMap(x => [surface(x,-1.33,3.69),surface(x,1.33,3.69)]);
       const sewing = rows.map(x => thread([[x,-1.33,3.68],[x+.25,0,3.68],[x,1.33,3.68]])).join('');
-      put(add(add(heel,mul(R.fw,6)),mul(R.up,3.72)), sewing +
+      const toeStitch=dressed?K.lineSvg(K.pathOf(([[-.02,-1.48],[.42,-.82],[.53,0],[.42,.82],[-.02,1.48]])
+        .map(([x,y])=>K.iso(add(add(add(ballPt,mul(T.fw,x)),mul(lat,y)),mul(T.up,3.065)),P))),{tone:'faint'}):'';
+      put(add(add(heel,mul(R.fw,6)),mul(R.up,3.72)), sewing +toeStitch+
         thread([[1.1,-1.38,4.14],[2.5,-1.59,4.14],[3.36,-1.22,4.14]]) +
         thread([[1.1,1.38,4.14],[2.5,1.59,4.14],[3.36,1.22,4.14]]) +
         K.dotsSvg(laces,{size: .43, tone:'lo'}), [], 'shoe.sewing');
     }, false, [add(heel, mul(R.up, 2)), add(tipPt, mul(T.up, 2))], 2.6);
   }
-  limb('seat', s.hip.L, s.hip.R, 4.8, 4.8, 'dark');
+  if(!baker) limb('seat', s.hip.L, s.hip.R, 4.8, 4.8, 'dark');
 
   // ── torso on a two-link spine: hips and belt along the pelvis axis, the chest along the chest axis
   const lowAx = s.axisLow;
   const ax = s.axis;
   const TL = G.frameAlong(add(s.pelvis, mul(lowAx, -1.5)), lowAx);
   const TU = G.frameAlong(s.waist, ax);
+  const chestShell = dressed ? A.solid(TU,CHEST_SURFACE_PROFILE) : null;
   const lowAt = (h: number) => add(s.pelvis, mul(lowAx, h));
   const upAt = (h: number) => add(s.waist, mul(ax, h - DIM.waist)); // h measured from the pelvis, as before
   const perp = (v: V3, a: V3) => unit(sub(v, mul(a, v[0] * a[0] + v[1] * a[1] + v[2] * a[2])));
@@ -150,19 +198,33 @@ export const drawCharacter = (s: Skel, P: K.Projection, outfit: Outfit = {}) => 
   group('torso', upAt(12), () => {
     // hips, belt, chest in that order: the chest's lower cap hides the belt's top face, so the belt reads as a band
     turned('hips', lowAt(1), [[0, 5.6], [2.2, 6.05]], TL, lit('shirt', 'shirt'));
-    put(lowAt(1.8), solid(G.disc(2.2, 4.4, 6.3, TL, P), 'dark'), [A.disc(TL, 2.2, 4.4, 6.3)], 'belt');
-    turned('chest', upAt(14), [[0, 6.22], [1.6, 6.3, 1], [7.6, 6.6, 1], [15.6, 7.4, 1], [19, 6.6, 1], [20.8, 3.6]], TU, lit('shirt', 'shirt'));
-    prism('buckle', add(lowAt(1.8), mul(frontLow, 6.2)), frontLow, lowAx, cross(lowAx, frontLow), [[-1.1, -1.4], [-1.1, 1.4], [1.1, 1.4], [1.1, -1.4]], 0, 0.7, 'skin');
-    put(upAt(24.6), solid(G.disc(20, 21.8, 3.6, TU, P), 'shirt'), [A.disc(TU, 20, 21.8, 3.6)], 'collar');
-    for (const hh of [9, 13.5, 18]) ball('button', add(upAt(hh), mul(front, hh < 15 ? 6.55 : 7.2)), 0.55, 'skin', mul(front, 0.4));
-    prism('pocket', add(add(upAt(17.5), mul(front, 7.1)), mul(sideL, 3.2)), front, ax, sideL, [[-1.8, -1.6], [-1.8, 1.6], [1.6, 1.6], [1.6, -1.6]], 0, 0.5, 'shirt');
+    if(dressed){
+      turned('jacket.hem',lowAt(.8),[[1.1,5.9],[2.3,6.15,1],[4.9,6.23]],TL,'shirt');
+    }else{
+      put(lowAt(1.8), solid(G.disc(2.2, 4.4, 6.3, TL, P), 'dark'), [A.disc(TL, 2.2, 4.4, 6.3)], 'belt');
+    }
+    turned('chest', upAt(14), CHEST_SURFACE_PROFILE, TU, lit('shirt', 'shirt'));
+    if(dressed){
+      put(upAt(24.6),solid(G.disc(20.08,21.55,3.1,TU,P),'shirt',{tone:'faint'}),[A.disc(TU,20.08,21.55,3.1)],'jacket.collar');
+      if(dot(front,G.viewOf(P))>0){
+        const line=(points:V3[])=>K.lineSvg(K.pathOf(points.map(q=>K.iso(q,P))),{tone:'faint'});
+        const u=(h:number,x:number,depth:number)=>add(add(upAt(h),mul(sideL,x)),mul(front,depth));
+        put(upAt(13),line([u(4,.18,6.27),u(10,.17,6.63),u(17,.14,7.11),u(21,.1,6.27)])+
+          line([u(10,3.1,5.87),u(11.5,4.1,5.3)])+line([u(10,-3.1,5.87),u(11.5,-4.1,5.3)]),[],'jacket.topstitch');
+      }
+    }else{
+      prism('buckle', add(lowAt(1.8), mul(frontLow, 6.2)), frontLow, lowAx, cross(lowAx, frontLow), [[-1.1, -1.4], [-1.1, 1.4], [1.1, 1.4], [1.1, -1.4]], 0, 0.7, 'skin');
+      put(upAt(24.6), solid(G.disc(20, 21.8, 3.6, TU, P), 'shirt'), [A.disc(TU, 20, 21.8, 3.6)], 'collar');
+      for (const hh of [9, 13.5, 18]) ball('button', add(upAt(hh), mul(front, hh < 15 ? 6.55 : 7.2)), 0.55, 'skin', mul(front, 0.4));
+      prism('pocket', add(add(upAt(17.5), mul(front, 7.1)), mul(sideL, 3.2)), front, ax, sideL, [[-1.8, -1.6], [-1.8, 1.6], [1.6, 1.6], [1.6, -1.6]], 0, 0.5, 'shirt');
+    }
     if (outfit.tie) prism('tie', add(upAt(15), mul(front, 7.2)), front, ax, sideL, [[-7, 0], [-6, -1.3], [7.5, -0.8], [8.6, 0], [7.5, 0.8], [-6, 1.3]], 0, 0.6, lit('tie', 'dark'));
     if (outfit.apron) prism('apron', add(upAt(10), mul(front, 7.4)), front, ax, sideL, [[-9, -5.8], [-9, 5.8], [9, 4.6], [9, -4.6]], 0, 0.5, 'shirt');
     limb('neck', s.neck, add(s.head, mul(s.headUp, -DIM.head * 0.6)), 2.0, 2.0, 'skin', false); // on top of the collar
   }, false, [s.pelvis, s.chest], 7.2);
 
-  // The sleeve begins inside the chest. Draw actual upper and lower links separately;
-  // using the wrist's rank for the whole arm can put a far shoulder in front of the torso.
+  // The sleeve begins inside the chest, so the walking jacket's shoulder rank follows the
+  // shoulder socket, not the wrist or a ray that lands on the opposite end when the arm swings.
   for (const side of ['L', 'R'] as Side[]) {
     const sh = s.shoulder[side];
     const el = s.elbow[side];
@@ -172,7 +234,7 @@ export const drawCharacter = (s: Skel, P: K.Projection, outfit: Outfit = {}) => 
     const held = side === 'R' && outfit.tool && outfit.tool !== 'none' ? outfit.tool : null;
     const cloth=lit('shirt','shirt');
     const up=unit(sub(el,root)), L=len(sub(el,root));
-    if(L>1e-3){
+    if(!dressed&&L>1e-3){
       const shape=[[0,1.46],[L*.055,2.97,1],[L*.25,3.07,1],[L*.48,2.85,1],[L*.89,2.3,1],[L+.35,1.73]];
       const F=G.frameAlong(root,up);
       turned(`upper-sleeve${side}`,mul(add(sh,el),.5),shape,F,cloth);
@@ -180,7 +242,19 @@ export const drawCharacter = (s: Skel, P: K.Projection, outfit: Outfit = {}) => 
     const foreDirection=unit(sub(wr,el));
     const cuffAt = add(wr,mul(foreDirection,-1.9));
     const foreRoot=add(el,mul(foreDirection,-.91));
-    group(
+    if(dressed){
+      const stations=pedestrianSleeveStations(s,side);
+      const start=stations[0].point,waistEnd=stations[stations.length-1].point;
+      const sleeve=drapedSweep(stations,P,unit(sub(sh,s.chest)),18,{
+        buriedStart:true,
+        proximalOcclusion:{rings:7,sdf:p=>A.sdf(chestShell,p)-.30},
+      });
+      put(mul(add(sh,el),.5),solid(sleeve,cloth,{tone:'mid',crease:'none'}),
+        [A.tube(stations.map(q=>q.point),stations.map(q=>q.radius))],`jacket-sleeve${side}`,[start,waistEnd],2.78);
+      // Only the walking silhouette uses this painter constraint. Crossing/reaching arms use the ray-based ranking.
+      if(!baker) items[items.length-1].shoulderOrder={anchor:sh,chest:s.chest};
+      limb(`wrist${side}`,waistEnd,wr,1.35,1.29,'skin',false);
+    }else group(
       `forearm${side}`,
       mul(add(el,wr),.5),
       () => {
@@ -205,7 +279,8 @@ export const drawCharacter = (s: Skel, P: K.Projection, outfit: Outfit = {}) => 
       `hand${side}`,
       add(wr, mul(h.fwd, 4)),
       () => {
-        drawHand(h, P, put, solid);
+        if(dressed&&!baker&&!held)drawPedestrianHand(h,P,put,solid);
+        else drawHand(h, P, put, solid);
         if (held) drawTool(s.hand.R, P, held, put, solid, lit('tool', held === 'tablet' ? 'dark' : 'shirt'));
       },
       true,
@@ -219,11 +294,23 @@ export const drawCharacter = (s: Skel, P: K.Projection, outfit: Outfit = {}) => 
     'head',
     s.head,
     () => {
-      ball('head', s.head, DIM.head, 'skin');
+      ball('head', s.head, dressed?DIM.head*pedestrianHeadScale:DIM.head, 'skin');
       const earAx = unit(cross(s.headUp, s.headFwd));
-      for (const k of [1, -1]) ball('ear', add(add(s.head, mul(earAx, k * DIM.head * 0.97)), mul(s.headFwd, -0.4)), 1.15, 'skin');
+      if(dressed){
+        for(const side of [-1,1] as const){
+          const e=pedestrianPinna(s.head,s.headUp,s.headFwd,side,s.pose.pinnaFlex??0);
+          const frame=G.frameOf(e.center,e.normal,e.forward,e.up);
+          const contour=e.contour.map(([x,y])=>[x,y]);
+          const fold=(points:readonly (readonly [number,number])[])=>K.lineSvg(K.pathOf(points.map(([x,y])=>
+            K.iso(add(add(add(e.center,mul(e.forward,x)),mul(e.up,y)),mul(e.normal,e.thickness/2+.012)),P))),{tone:'lo'});
+          const near=dot(e.normal,G.viewOf(P))>.1;
+          put(add(e.center,mul(e.normal,.3)),solid(G.prismOf(frame,contour,-e.thickness/2,e.thickness/2,P),'skin',
+            {tone:'mid',crease:'none',className:'pinna-skin',inner:near?e.creases.map(fold).join(''):''}),
+            [A.prism(frame,contour,-e.thickness/2,e.thickness/2)],'pedestrian.pinna');
+        }
+      }else for (const k of [1, -1]) ball('ear', add(add(s.head, mul(earAx, k * DIM.head * 0.97)), mul(s.headFwd, -0.4)), 1.15, 'skin');
       // hair: a cap over the crown and the back of the head; the face side stays skin
-      ball('hair', add(add(s.head, mul(s.headUp, 1.5)), mul(s.headFwd, -1.4)), DIM.head * 0.86, 'dark', mul(s.headFwd, -0.05));
+      ball('hair', add(add(s.head, mul(s.headUp, dressed?1.59:1.5)), mul(s.headFwd, dressed?-1.27:-1.4)), DIM.head * (dressed ? .789 : .86), 'dark', mul(s.headFwd, -0.05));
       if (outfit.hat === 'hardhat' || outfit.hat === 'cap') {
         const H = G.frameAlong(add(s.head, mul(s.headUp, 2.2)), s.headUp);
         const brim = outfit.hat === 'hardhat' ? 7.4 : 6.2;
@@ -272,6 +359,32 @@ export const drawHand = (h: HandSkel, P: K.Projection, put: Put, solid: Solid, c
     }
   });
 };
+
+/** A walking hand is a skin shell on the same wrist, not five separately
+ * outlined robot fingers. This profile is only for characters without props. */
+export const pedestrianHandScale=.69;
+export function pedestrianHandGeometry(h:HandSkel):HandSkel{
+  const fit=(p:V3)=>add(h.wrist,mul(sub(p,h.wrist),pedestrianHandScale));
+  return {...h,knuckle:h.knuckle.map(fit),chain:h.chain.map(digit=>digit.map(fit)),radii:h.radii.map(r=>r*pedestrianHandScale)};
+}
+function drawPedestrianHand(h:HandSkel,P:K.Projection,put:Put,solid:Solid){
+  const q=pedestrianHandGeometry(h);
+  const F=G.frameOf(q.wrist,q.n,q.fwd,q.side);
+  const {contour,padStart,padEnd}=palmSurface(h);
+  const profile=contour.map(([x,y])=>[x*pedestrianHandScale,y*pedestrianHandScale]);
+  const pad=(p:V3)=>add(q.wrist,mul(sub(p,q.wrist),pedestrianHandScale));
+  put(handMark(q,2.27,0,0),solid(G.prismOf(F,profile,-.72,.74,P),'skin',{tone:'mid',crease:'none'}),
+    [A.prism(F,profile,-.72,.74)],'pedestrian.palm');
+  const start=pad(padStart),end=pad(padEnd),thumb=G.frameAlong(start,unit(sub(end,start)));
+  const l=len(sub(end,start)),padProfile=[[0,.43],[l*.23,.65,1],[l*.62,.75,1],[l,.56]];
+  put(mul(add(start,end),.5),solid(G.solidOf(padProfile,thumb,P),'skin',{tone:'faint',crease:'none'}),[A.solid(thumb,padProfile)],'pedestrian.thumb-pad');
+  for(const [i,digit] of q.chain.entries()){
+    const r=q.radii[i];
+    const spans:DrapedStation[]=digit.map((point,j)=>({point,radius:r*[1,.94,.82,.39][j]}));
+    put(digit[1],solid(drapedSweep(spans,P,q.side,8),'skin',{tone:'mid',crease:'none'}),
+      [A.tube(digit,spans.map(p=>p.radius))],`pedestrian.finger${i}`,[digit[0],digit[3]],r);
+  }
+}
 
 const drawTool = (h: HandSkel, P: K.Projection, tool: NonNullable<Outfit['tool']>, put: Put, solid: Solid, c: Cloth) => {
   // the grip axis runs across the palm through the curled fingers (HAND_POSES.hold); the part inside the fist is not
@@ -392,8 +505,24 @@ export const paintOrder = (items: DrawnItem[], P: K.Projection) => {
   };
   const after: number[][] = items.map(() => []); // after[a] = parts that must be drawn after a
   const indeg = new Array(n).fill(0);
+  const requiredBefore: number[][] = items.map(() => []);
+  const torsoIdx=items.findIndex(q=>q.name==='torso');
+  const link=(back:number,front:number)=>{after[back].push(front);indeg[front]++;};
   for (let i = 0; i < n; i++)
     for (let j = i + 1; j < n; j++) {
+      // Narrow, physical precedence only between each attached walking sleeve and the chest.
+      // A moving wrist can alter shape overlap, but cannot send a near shoulder behind its own torso.
+      const sleeve= i===torsoIdx ? j : j===torsoIdx ? i : -1;
+      const attachment=sleeve<0 ? undefined : items[sleeve].shoulderOrder;
+      if(attachment){
+        const sideDepth=depth(attachment.anchor)-depth(attachment.chest);
+        if(Math.abs(sideDepth)>.55){
+          const [back,front]=sideDepth>0?[torsoIdx,sleeve]:[sleeve,torsoIdx];
+          requiredBefore[front].push(back);
+          link(back,front);
+          continue;
+        }
+      }
       const c = closest2(scr[i][0], scr[i][1], scr[j][0], scr[j][1]);
       if (c.dist > (items[i].r + items[j].r) * k) continue; // no overlap on screen
       // which one is in front where they overlap: cast view rays through a few screen points between the two axes
@@ -411,15 +540,15 @@ export const paintOrder = (items: DrawnItem[], P: K.Projection) => {
       const dj = vote !== 0 ? 0 : depth(pj);
       if (Math.abs(di - dj) < 1e-6) continue;
       const [back, front] = di < dj ? [i, j] : [j, i];
-      after[back].push(front);
-      indeg[front]++;
+      link(back,front);
     }
   const out: DrawnItem[] = [];
   const done = new Array(n).fill(false);
   for (let step = 0; step < n; step++) {
     let pick = -1;
     for (let i = 0; i < n; i++) if (!done[i] && indeg[i] === 0 && (pick < 0 || key[i] < key[pick])) pick = i;
-    if (pick < 0) for (let i = 0; i < n; i++) if (!done[i] && (pick < 0 || key[i] < key[pick])) pick = i; // cycle
+    // Ordering cycles can break soft overlap estimates, never an anatomical attachment constraint.
+    if (pick < 0) for (let i = 0; i < n; i++) if (!done[i] && requiredBefore[i].every(j=>done[j]) && (pick < 0 || key[i] < key[pick])) pick = i;
     done[pick] = true;
     out.push(items[pick]);
     for (const f of after[pick]) indeg[f]--;

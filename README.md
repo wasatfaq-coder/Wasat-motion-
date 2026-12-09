@@ -19,3 +19,5 @@ npm run export:short -- --video out/series.mp4 --silent --out out/series-final.m
 ```
 
 Для версии с голосом укажи `--audio narration.wav` вместо `--silent`. Длительность дорожки должна совпадать с видео. Порядок проверки аниматика и сравнения финального ролика с референсами описан в [руководстве по серии](docs/anatomy-production-series.md).
+
+[Сравнительный аудит и пример ролика по JSON](docs/anatomy-toolkit-audit.md)

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import {execFileSync} from 'node:child_process';
-import {existsSync,renameSync,rmSync} from 'node:fs';
+import {existsSync,linkSync,mkdtempSync,rmSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
 
 const args=process.argv.slice(2);
@@ -16,7 +16,8 @@ if(input===out||audio===out||existsSync(out))throw new Error('choose a new outpu
 const v=ff(input).find(v=>v.codec_type==='video');
 if(v?.codec_name!=='h264'||v.width!==1080||v.height!==1920||v.r_frame_rate!=='60/1'||v.avg_frame_rate!=='60/1')
  throw new Error('master must be H.264, 1080×1920, native 60 fps');
-const tmp=join(dirname(out),'.anatomy-export-'+process.pid+'.mp4');
+const work=mkdtempSync(join(dirname(out),'.anatomy-export-'));
+const tmp=join(work,'master.mp4');
 try{
  const track=audio?ff(audio).find(s=>s.codec_type==='audio'):null;
  if(audio&&(!track||!Number.isFinite(+track.duration)||!Number.isFinite(+v.duration)||Math.abs(+track.duration-+v.duration)>1/60+.001))
@@ -27,6 +28,7 @@ try{
  const streams=ff(tmp), want=audio?['audio','video']:['video'];
  if(streams.map(s=>s.codec_type).sort().join()!==want.join()||audio&&streams.find(s=>s.codec_type==='audio')?.codec_name!=='aac')
    throw new Error('unexpected stream; mobile players must not get an automatically enabled subtitle track');
- renameSync(tmp,out);
+ // Publish a finished file atomically, including when two exports target the same name.
+ linkSync(tmp,out);
  console.log(JSON.stringify({output:out,duration:Number(v.duration),format:'1080×1920 · 60 fps',voice:!!audio,subtitles:0}));
-}finally{rmSync(tmp,{force:true});}
+}finally{rmSync(work,{recursive:true,force:true});}

@@ -1,5 +1,6 @@
 import React from 'react';
 import {Composition} from 'remotion';
+import {AnatomyDataComparison, comparisonDefaults, comparisonSchema} from './samples/AnatomyDataComparison';
 import {FORMAT} from './theme/format';
 import {AnatomyStyleSample} from './samples/AnatomyStyleSample';
 import {AnatomyKitSample} from './samples/AnatomyKitSample';
@@ -41,6 +42,7 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="AnatomyGpuCausalHandoff" component={GpuCausalHandoff} {...FORMAT} durationInFrames={Math.round(CAUSAL_DEMO_SECONDS * FORMAT.fps)} />
   <Composition id="AnatomyGpuRebuilt" component={GpuRebuilt} {...FORMAT} durationInFrames={REBUILT_SECONDS * FORMAT.fps} />
   <Composition id="AnatomyGpuLighthouse" component={GpuLighthouse} {...FORMAT} durationInFrames={LIGHTHOUSE_SECONDS * FORMAT.fps} />
+  <Composition id="AnatomyDataComparison" component={AnatomyDataComparison} schema={comparisonSchema} defaultProps={comparisonDefaults} {...FORMAT} durationInFrames={4 * FORMAT.fps} />
   <Composition id="AnatomyStorySeries" component={AnatomyStorySeriesSample} {...FORMAT} durationInFrames={ANATOMY_STORY_SERIES_SECONDS * FORMAT.fps} />
   {/* topic compositions: scripts/new-topic.mjs inserts new topics above this line */}
   </>

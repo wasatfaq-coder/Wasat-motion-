@@ -34,6 +34,13 @@ type Put = (at: V3, svg: string, shapes?: unknown[], name?: string, seg?: [V3, V
 type Solid = (paths: unknown, c: Cloth, extra?: K.SolidStyle) => string;
 const Z: V3 = [0, 0, 1];
 
+/** Sleeve root starts inside the clothed torso rather than exposing a separate shoulder ball.
+ * The skeleton is unchanged; only the outer surface is attached at this stable socket. */
+export const upperSleeveSocket=(s:Skel,side:Side):V3=>{
+  const sh=s.shoulder[side],toChest=unit(sub(s.chest,sh));
+  return add(add(sh,mul(toChest,2.4)),mul(s.axis,-.62));
+};
+
 /** Draws the character; `P` is the scene projection (anatomyProjection). Wrap in <g class="ns"> for close-ups.
  *  Returns the markup, the part count and the painter items (with recorded shapes). */
 export const drawCharacter = (s: Skel, P: K.Projection, outfit: Outfit = {}) => {
@@ -144,36 +151,42 @@ export const drawCharacter = (s: Skel, P: K.Projection, outfit: Outfit = {}) => 
     limb('neck', s.neck, add(s.head, mul(s.headUp, -DIM.head * 0.6)), 2.0, 2.0, 'skin', false); // on top of the collar
   }, false, [s.pelvis, s.chest], 7.2);
 
-  // ── arms: the shoulder ball on its own (it sorts against the torso); upper arm to fingertips as one group, sorted
-  //    inside by depth, so the joined links of one arm can't interleave with each other wrongly
+  // The sleeve begins inside the chest. Draw actual upper and lower links separately;
+  // using the wrist's rank for the whole arm can put a far shoulder in front of the torso.
   for (const side of ['L', 'R'] as Side[]) {
     const sh = s.shoulder[side];
     const el = s.elbow[side];
     const wr = s.wrist[side];
     const h = s.hand[side];
-    ball(`shoulder${side}`, sh, 3.15, lit('shirt', 'shirt'));
+    const root=upperSleeveSocket(s,side);
     const held = side === 'R' && outfit.tool && outfit.tool !== 'none' ? outfit.tool : null;
+    const cloth=lit('shirt','shirt');
+    const up=unit(sub(el,root)), L=len(sub(el,root));
+    if(L>1e-3){
+      const shape=[[0,1.46],[L*.055,2.97,1],[L*.25,3.07,1],[L*.48,2.85,1],[L*.89,2.3,1],[L+.35,1.73]];
+      const F=G.frameAlong(root,up);
+      turned(`upper-sleeve${side}`,mul(add(sh,el),.5),shape,F,cloth);
+    }
+    const foreDirection=unit(sub(wr,el));
+    const cuffAt = add(wr,mul(foreDirection,-1.9));
+    const foreRoot=add(el,mul(foreDirection,-.91));
     group(
-      `arm${side}`,
-      add(wr, mul(unit(sub(el, wr)), 4)),
+      `forearm${side}`,
+      mul(add(el,wr),.5),
       () => {
-        limb(`upper${side}`, sh, el, 2.8, 2.4, lit('shirt', 'shirt'));
-        ball(`elbow${side}`, el, 2.35, lit('shirt', 'shirt'));
-        const cuffAt = add(wr, mul(unit(sub(el, wr)), 1.8));
-        limb(`fore${side}`, el, cuffAt, 2.35, 2.1, lit('shirt', 'shirt'));
-        disc(`sleeve.cuff${side}`, cuffAt, sub(wr, el), -0.9, 0.2, 2.25, 'shirt');
-        limb(`wrist${side}`, cuffAt, wr, 1.5, 1.4, 'skin', false);
+        limb(`fore${side}`, foreRoot, cuffAt, 2.35, 2.10, cloth);
+        disc(`sleeve.cuff${side}`, cuffAt, foreDirection, -.44, .42, 2.17, cloth);
+        limb(`wrist${side}`, cuffAt, wr, 1.53, 1.41, 'skin', false);
         if (side === 'L') {
-          disc('watch.strap', wr, sub(wr, el), -1.3, -0.3, 1.65, 'dark');
-          // the face sits on the back of the wrist: drawn last in the arm, and only when it faces the viewer
-          if (K.depthOf(add(wr, mul(h.n, -1)), P) > K.depthOf(wr, P)) {
-            disc('watch.face', add(wr, mul(unit(sub(el, wr)), 0.8)), mul(h.n, -1), 1.3, 1.9, 1.05, lit('watch', 'shirt'));
+          disc('watch.strap', wr, foreDirection, -1.3, -.3, 1.65, 'dark');
+          if (K.depthOf(add(wr,mul(h.n,-1)),P)>K.depthOf(wr,P)){
+            disc('watch.face', add(wr,mul(foreDirection,-.8)), mul(h.n,-1), 1.3, 1.9, 1.05, lit('watch','shirt'));
             layerLast();
           }
         }
       },
       true,
-      [el, wr],
+      [foreRoot,wr],
       2.6,
     );
     // the hand (and a held tool) is its own item: resting on a thigh or a table it may lie partly in front of

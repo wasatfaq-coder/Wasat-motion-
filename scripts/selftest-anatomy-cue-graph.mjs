@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {tsImport} from 'tsx/esm/api';
+const {compileCueGraph,cueProgress}=await tsImport('../src/lib/anatomy-cue-graph.ts',import.meta.url);
+const c=[{id:'move',position:{after:'contact',offset:.1},duration:.5},{id:'contact',position:{at:'catch'},duration:.2}];
+const a=compileCueGraph([{id:'catch',seconds:1}],c,4);
+const b=compileCueGraph([{id:'catch',seconds:1.75}],c,4);
+assert.ok(Math.abs((b.move.start-a.move.start)-.75)<1e-12);
+assert.equal(a.contact.start,1);assert.equal(cueProgress(a.move,a.move.start-.02),0);assert.equal(cueProgress(a.move,a.move.end),1);
+assert.deepEqual([.2,1.56,2,1.56].map(t=>cueProgress(a.move,t)).filter((_,i)=>i===1||i===3),[cueProgress(a.move,1.56),cueProgress(a.move,1.56)]);
+assert.throws(()=>compileCueGraph([],c,4),/unknown narration/);
+assert.throws(()=>compileCueGraph([{id:'catch',seconds:1}],[{...c[0],position:{after:'contact',offset:-.1}},c[1]],4),/before/);
+assert.throws(()=>compileCueGraph([],[{...c[0],position:{after:'contact'}},{...c[1],position:{after:'move'}}],4),/cyclic/);
+assert.throws(()=>compileCueGraph([{id:'catch',seconds:3.9}],c,4),/overflows/);
+console.log('Cue graph: audio mark moves downstream actions, contacts lead reactions and invalid schedules fail');

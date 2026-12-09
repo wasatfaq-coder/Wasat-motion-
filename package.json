@@ -45,8 +45,11 @@
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
     "review-video": "node scripts/review-video.mjs",
+    "export:short": "node scripts/export-anatomy-short.mjs",
+    "plan:anatomy": "node scripts/anatomy-select-template.mjs",
+    "review:animatic": "node scripts/review-anatomy-animatic.mjs",
     "lines": "node scripts/lines-check.mjs",
-    "test": "node scripts/regress-checks.mjs && node scripts/audit.mjs && for d in projects/*/; do [ -d \"$d\" ] || continue; slug=$(basename \"$d\"); echo \"== $slug\"; node scripts/audit.mjs --scenes \"src/projects/$slug/scenes\" --content \"projects/$slug/content\" --timeline \"src/projects/$slug/data/timeline.json\"; done && node scripts/handed-check.mjs && node scripts/selftest-new-topic.mjs",
+    "test": "node scripts/selftest-code-only-visuals.mjs && node scripts/selftest-screen-copy.mjs && node scripts/selftest-reference-fidelity.mjs && node scripts/selftest-mechanism-craft.mjs && node scripts/selftest-gpu-continuity.mjs && node scripts/selftest-gpu-mute.mjs && node scripts/selftest-gpu-branding.mjs && node scripts/selftest-anatomy-style.mjs && node scripts/selftest-gpu-event.mjs && node scripts/selftest-causal-payoff.mjs && node scripts/selftest-anatomy-demonstrations.mjs && node scripts/selftest-anatomy-presentation.mjs && node scripts/selftest-anatomy-track-sync.mjs && node scripts/selftest-anatomy-reference-gate.mjs && node scripts/selftest-gpu-lighthouse.mjs && node scripts/selftest-anatomy-story-series.mjs && node scripts/selftest-anatomy-cue-graph.mjs && node scripts/selftest-anatomy-animatic.mjs && node scripts/selftest-anatomy-faceless-actions.mjs && node scripts/selftest-anatomy-faceless-qa.mjs && node scripts/selftest-anatomy-grip-solid.mjs && node scripts/selftest-anatomy-painted-grip.mjs && node scripts/selftest-anatomy-pose-contact-qa.mjs && node scripts/selftest-anatomy-ground-contact.mjs && node scripts/regress-checks.mjs && node scripts/audit.mjs && for d in projects/*/; do [ -d \"$d\" ] || continue; slug=$(basename \"$d\"); echo \"== $slug\"; node scripts/audit.mjs --scenes \"src/projects/$slug/scenes\" --content \"projects/$slug/content\" --timeline \"src/projects/$slug/data/timeline.json\"; done && node scripts/handed-check.mjs && node scripts/selftest-new-topic.mjs",
     "style": "node scripts/style-check.mjs"
   },
   "allowScripts": {

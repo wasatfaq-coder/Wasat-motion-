@@ -3,13 +3,15 @@
 // style rules, so a fresh topic did not even compile). Creates a throw-away topic, then checks that it type-checks,
 // lints, passes its own audit and cover-check with ERRORS = 0 (placeholders are warnings), refuses a scene animated
 // the old way (camOn, lerpCam, state outside a *.motion.ts), a solid past Assembly, a sample imported without consent,
-// a repeated defect fixed without a guard, the rules of the visual register (mechanism cards, one mechanism per
+// a repeated defect fixed without a guard, the rules of the visual register (mechanism cards, causal links per
 // chapter, the light/dark field per chapter, the image journal, sensitive topics) and removes it again.
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 
 const slug = 'zz-selftest';
 const pascal = 'ZzSelftest';
+const tempDirs = [`projects/${slug}`, `public/${slug}`, `src/projects/${slug}`];
+if (tempDirs.some((path) => fs.existsSync(path))) throw new Error('test topic already exists; refusing to overwrite it');
 const root = fs.readFileSync('src/Root.tsx', 'utf8');
 const sh = (cmd, args) => execFileSync(cmd, args, {stdio: 'pipe', encoding: 'utf8'});
 let failed = null;
@@ -45,7 +47,7 @@ try {
   for (const f of ['OldWay.tsx', 'RawSolid.tsx', 'Borrowed.ts']) fs.rmSync(`src/projects/${slug}/scenes/${f}`);
   const audit = () => {
     try {
-      return {code: 0, out: sh('node', ['scripts/audit.mjs', '--quick', '--topic', slug])};
+      return {code: 0, out: sh('node', ['scripts/audit.mjs', '--quick', '--only', 'register', '--topic', slug])};
     } catch (e) {
       return {code: e.status ?? 1, out: String(e.stdout || '')};
     }
@@ -62,15 +64,67 @@ try {
   expectError('the old status «verified»', /notes: T2 has status «verified»/);
   fs.writeFileSync(notes, JSON.stringify([{id: 'T3', status: 'fixed', text: 'first time', fix: 'done'}]));
   if (audit().code !== 0) throw new Error('the topic audit refused a first-time defect fixed in the topic (decision 4)');
-  // the visual register: mechanism card, one mechanism per chapter, the field per chapter, the old metaphor registry
+  // the visual register: mechanism cards and causal links, the field per chapter, the old metaphor registry
   const regFile = `projects/${slug}/content/visual-register.json`;
   const base = JSON.parse(fs.readFileSync(regFile, 'utf8'));
+  if (!base.codeOnlyVisuals?.required || !base.mechanismCraft?.required || !base.objectBuild?.required || !base.screenCopy?.noMetaLabels || !base.referenceFidelity?.required || !base.anatomyStyle?.required || !base.facelessQA?.required || !base.poseContactQA?.required || !base.eventDirection?.storySeries?.enabled || !base.eventDirection?.animatic?.required || !base.eventDirection?.required || !base.eventDirection?.verticalStaging || !base.eventDirection?.demonstrations?.enabled || !base.eventDirection?.trackSync?.enabled || !base.eventDirection?.presentation?.enabled || !base.eventDirection?.referenceGate?.enabled || !base.eventDirection?.questionChain?.required) throw new Error('new topics must enable code-only visuals and craft validation');
+  fs.writeFileSync(`src/projects/${slug}/scenes/Picture.tsx`, "export const P = () => <image href='hero.jpg'/>;");
+  expectError('an imported background image', /code-only visuals: .*Picture.tsx/);
+  fs.rmSync(`src/projects/${slug}/scenes/Picture.tsx`);
+  fs.writeFileSync(`src/projects/${slug}/data/labels.json`,'{"kicker":"Вымышленный механизм"}');
+  expectError('an on-screen meta-label',/screen copy: .*labels.json/);
+  fs.rmSync(`src/projects/${slug}/data/labels.json`);
+  if (!base.progression?.required) throw new Error('new topics must enable progression validation');
+  const flatScene={chapter:1,mode:'schematic',location:'экран',objects:[],realObjects:[],
+    visualLayers:[{id:'pixels',kind:'pixels',flatReason:'already a 2D grid'}]};
+  const styleFixture=(scene)=>fs.writeFileSync(regFile,JSON.stringify({...base,progression:undefined,scenes:{'scene-01':scene}}));
+  styleFixture(flatScene);
+  const flatOk=audit();
+  if(flatOk.code!==0)throw new Error(`the topic audit rejected an intrinsic 2D grid:\n${flatOk.out}`);
+  styleFixture({...flatScene,objects:[{id:'pixels',role:'hero'}]});
+  expectError('a physical object assigned a flat exemption',/anatomy style: scene-01\/pixels is object and cannot be marked flat/);
+  styleFixture({...flatScene,visualLayers:[]});
+  expectError('a missing visual inventory',/anatomy style: scene-01 needs an inventory/);
   const card = {name: 'весы привычки', idea: 'x', parts: [{part: 'чаша', claim: 'C1', source: 'S1'}], laws: 'x', verb: 'перевешивает', simplifies: 'x', misread: 'x', truth: 'x', status: 'approved'};
-  const put = (r) => fs.writeFileSync(regFile, JSON.stringify({...base, ...r}));
+  const put = (r) => fs.writeFileSync(regFile, JSON.stringify({...base, progression: undefined, mechanismCraft: undefined, objectBuild: undefined, referenceFidelity: undefined, anatomyStyle: undefined, ...r}));
+  put({mechanismCraft: {required: true}, mechanisms: {pump: card}, scenes: {'scene-01': {chapter: 1, mode: 'mechanism', mechanism: 'pump', location: 'мастерская'}}});
+  expectError('a fictional mechanism without a 3D model', /craft «pump»: link a topic-owned/);
+  put({objectBuild: {required: true}, scenes: {'scene-01': {chapter: 1, mode: 'literal', location: 'мастерская', objects: []}}});
+  expectError('a flat literal object', /object build: scene-01 needs a built literal hero/);
   put({mechanisms: {m1: {name: 'насос'}}, scenes: {'scene-01': {chapter: 1, mode: 'mechanism', mechanism: 'm1', location: 'кухня'}}});
   expectError('a mechanism without its card', /mechanism «m1»: card misses/);
   put({mechanisms: {m1: card, m2: {...card, name: 'насос'}}, scenes: {'scene-01': {chapter: 1, mode: 'mechanism', mechanism: 'm1', location: 'кухня'}, 'scene-02': {chapter: 1, mode: 'mechanism', mechanism: 'm2', location: 'кухня'}}});
-  expectError('two mechanisms in one chapter', /one mechanism per chapter/);
+  expectError('a mechanism change without a bridge', /requires a causal bridge/);
+  const alternate = JSON.parse(fs.readFileSync(regFile, 'utf8'));
+  alternate.scenes['scene-02'].transition = 'morph-to-scheme';
+  const first = {question: 'Как начинается процесс?', input: 'импульс', visibleAction: 'передача', result: 'движение', subject: 'первый механизм', takeaway: 'импульс начинает процесс'};
+  const second = {...first, question: 'Что получается?', input: 'движение', visibleAction: 'открытие', result: 'выход', subject: 'второй механизм', takeaway: 'поток выходит', bridge: 'движение открывает второй узел'};
+  alternate.progression = {required: true, scenes: {'scene-01': first, 'scene-02': second}};
+  put(alternate);
+  if (audit().code !== 0) throw new Error('the topic audit refused two connected mechanisms');
+  alternate.progression.scenes['scene-02'] = {...first, bridge: second.bridge};
+  put(alternate);
+  expectError('repeated action, result and takeaway', /repeats the action, result and takeaway/);
+  alternate.progression.scenes['scene-02'] = {bridge: second.bridge};
+  put(alternate);
+  expectError('an incomplete progression record', /requires question, input, visibleAction/);
+  const linkedViaScheme = {
+    mechanisms: alternate.mechanisms,
+    scenes: {
+      'scene-01': alternate.scenes['scene-01'],
+      'scene-02': {chapter: 1, mode: 'schematic', location: 'схема'},
+      'scene-03': {...alternate.scenes['scene-02'], location: 'мастерская', transition: 'bridge-object'},
+    },
+  };
+  put(linkedViaScheme);
+  expectError('a mechanism change separated by a schematic', /scene-03 requires a causal bridge.*scene-02.*scene-01/);
+  linkedViaScheme.progression = {scenes: {'scene-03': {...second, bridge: 'импульс со схемы открывает второй узел'}}};
+  put(linkedViaScheme);
+  const legacy = audit();
+  if (legacy.code !== 0) throw new Error(`the topic audit refused a documented legacy handoff through a schematic:\n${legacy.out}`);
+  put({...linkedViaScheme, progression: undefined, scenes: {...linkedViaScheme.scenes, 'scene-03': {...linkedViaScheme.scenes['scene-03'], mechanism: 'm1'}}});
+  if (audit().code !== 0) throw new Error('the topic audit refused an unchanged legacy mechanism');
+
   // dark and light chapters alternate by meaning; a dark scene in a light chapter, or a mixed chapter, is refused
   put({chapters: [{n: 1, title: 'а', field: 'light'}], scenes: {'scene-01': {chapter: 1, mode: 'literal', location: 'а', dark: true}}});
   expectError('a dark scene in a light chapter', /scene-01 is dark but chapter 1 is a light chapter/);
@@ -100,7 +154,7 @@ try {
 } catch (e) {
   failed = String(e.stdout || '') + String(e.stderr || '') + String(e.message || '');
 } finally {
-  for (const d of [`projects/${slug}`, `src/projects/${slug}`, `public/${slug}`]) fs.rmSync(d, {recursive: true, force: true});
+  for (const d of tempDirs) fs.rmSync(d, {recursive: true, force: true});
   fs.writeFileSync('src/Root.tsx', root);
 }
 if (failed) {

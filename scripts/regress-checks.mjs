@@ -16,6 +16,29 @@ import {tsImport} from 'tsx/esm/api';
 
 const fails = [];
 const fail = (msg) => fails.push(msg);
+const {retentionProblems} = await import('./lib/retention-plan.mjs');
+{
+  const gpu = JSON.parse(fs.readFileSync('scripts/fixtures/retention-valid.json', 'utf8'));
+  const valid = retentionProblems(gpu);
+  if (valid.errors.length || valid.warnings.length) fail('retention: GPU action plan has unresolved checks');
+  if (retentionProblems({...gpu,payoff:{...gpu.payoff,event:'unknown'}}).errors.length === 0) fail('retention: allowed a missing payoff');
+  const camera = structuredClone(gpu); camera.events[1].kind = 'camera';
+  if (retentionProblems(camera).errors.length === 0) fail('retention: camera motion counted as an explanatory event');
+  const hold = {...gpu,events:[gpu.events[0],gpu.events.at(-1)],holds:[]};
+  if (!retentionProblems(hold).warnings.length || retentionProblems(hold).errors.length) fail('retention: a long passage should warn, not force a cut');
+  hold.holds = [{from:0,to:gpu.events.at(-1).at,why:'A deliberately extreme test of a justified timing exception'}];
+  if (retentionProblems(hold).warnings.length) fail('retention: a documented timing exception was not accepted');
+}
+const atlas = await import('./lib/atlas-layout.mjs');
+if (!atlas.atlasProblems({mode: 'literal'}, true).length) fail('atlas: an undocumented frontal scene passed');
+if (atlas.atlasProblems({mode: 'schematic', atlas: {why: 'читается сетка', source: 'S1', event: 'заливка', views: ['primary','plot']}}, true).length) fail('atlas: a documented frontal scene failed');
+if (!atlas.atlasProblems({mode: 'literal', atlas: {why: 'x', source: 'S1', event: '', views: ['primary','detail','detail']}}, true).length) fail('atlas: an unsynced or duplicate view passed');
+const {atlasClock} = await tsImport(new URL('../src/lib/atlas-clock.ts', import.meta.url).href, import.meta.url);
+const clockBeats = [{id:'input', seconds:0},{id:'cut', seconds:1.5}];
+if (atlasClock(89, 60, clockBeats, 3).id !== 'input' || atlasClock(90, 60, clockBeats, 3).id !== 'cut') fail('atlas: a cut drifted at 60 fps');
+if (atlasClock(180, 120, clockBeats, 3).id !== 'cut' || atlasClock(999, 60, clockBeats, 3).p !== 1) fail('atlas: a cut did not scale with fps or the final state did not hold');
+
+
 const run = (args) => {
   try {
     return {code: 0, out: execFileSync(process.execPath, args, {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']})};

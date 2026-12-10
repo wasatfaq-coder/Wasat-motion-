@@ -174,6 +174,7 @@ write(path.join(srcDir, 'scenes.motion.ts'), `import {MotionSpec} from '../../li
 // The scene .tsx only draws pose(frame). scripts/motion-check.mjs (audit, CI, pregate) walks every frame of MOTION.
 export const MOTION: MotionSpec[] = [];
 `);
+write(path.join(srcDir, 'ActionStudy.tsx'), fs.readFileSync(new URL('./templates/ActionStudy.tsx.template', import.meta.url), 'utf8'));
 write(path.join(srcDir, 'Main.tsx'), `import React from 'react';
 import timelineJson from './data/timeline.json';
 import {Timeline} from '../../lib/timeline';
@@ -193,11 +194,12 @@ let r = fs.readFileSync(root, 'utf8');
 const marker = '  {/* topic compositions: scripts/new-topic.mjs inserts new topics above this line */}';
 if (!r.includes(marker)) throw new Error('Root.tsx marker not found');
 // import the topic's Main once; episodeSchema only if Root does not import it yet (a second topic used to duplicate it)
-let imports = `import {${pascal}Main, ${pascal}Selected} from './projects/${slug}/Main';\nimport {${pascal}Cover} from './projects/${slug}/Cover';`;
+let imports = `import {ActionStudy as ${pascal}Study, studyFrames as ${pascal}StudyFrames} from './projects/${slug}/ActionStudy';\nimport {${pascal}Main, ${pascal}Selected} from './projects/${slug}/Main';\nimport {${pascal}Cover} from './projects/${slug}/Cover';`;
 if (!/import \{episodeSchema\} from '\.\/components\/Episode';/.test(r)) imports += "\nimport {episodeSchema} from './components/Episode';";
 if (!/import \{anatomyCoverSchema\} from '\.\/components\/AnatomyCover';/.test(r)) imports += "\nimport {anatomyCoverSchema} from './components/AnatomyCover';";
 r = r.replace("import {FORMAT} from './theme/format';", `import {FORMAT} from './theme/format';\n${imports}`);
-r = r.replace(marker, `  <Composition
+r = r.replace(marker, `  <Composition id="${pascal}ActionStudy" component={${pascal}Study} {...FORMAT} durationInFrames={${pascal}StudyFrames} />
+  <Composition
     id="${pascal}Main"
     component={${pascal}Main}
     schema={episodeSchema}
@@ -216,6 +218,7 @@ console.log(`Topic ${slug} created:
   ${content}/        brief.yaml (format ${format}, sensitive ${sensitive}), concept.md, storyboard.md, visual-register.json (chapters of «${F.name}»), timing.json, sound-map.json, progress.md, decisions.md
   public/${slug}/audio/vo/
   ${srcDir}/Main.tsx  composition ${pascal}Main registered in src/Root.tsx
+  ${srcDir}/ActionStudy.tsx  editable draft in ${pascal}ActionStudy; replace its example with your first visible claim
   ${srcDir}/scenes.motion.ts  per-frame state of moving scenes (motion-check walks it)
   ${srcDir}/covers.ts, Cover.tsx  composition ${pascal}Cover (variants a/b/c: placeholders to replace)
 Next: fill brief.yaml and sources.md, run the researcher. Checks: node scripts/audit.mjs --topic ${slug} [--quick]. Timeline after the voice: node scripts/build-timeline.mjs --topic ${slug}`);

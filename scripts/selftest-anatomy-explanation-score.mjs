@@ -24,6 +24,11 @@ const base={fps:60,viewport:[64,439,924,1448],initial:{shaft:0},beats:[
   handoff:follow,changes:[{channel:'shaft',to:1,timing:cue.motion}]},
 ]};
 const run=compileExplanationScore(base);
+const fractional=structuredClone(base);
+fractional.beats[0].changes[0].timing.start=.615;
+const fractionalScore=compileExplanationScore(fractional);
+assert.equal(fractionalScore.sample(fractionalScore.reviewFrames[0].frames[0]).state.shaft,0,
+  'the before frame must precede an action starting between frames');
 assert.equal(run.sample(180).view.scale,run.sample(179).view.scale,'same actor across camera handoff');
 assert.equal(run.sample(204).state.shaft,.2,'the camera move does not trigger the action');
 assert.equal(run.sample(218).state.shaft,.2,'pronunciation anchor starts the change, not the cut');

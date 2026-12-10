@@ -146,7 +146,7 @@ export function compileExplanationScore({fps,viewport,initial,beats,resultHold=.
   const reviewFrames=compiled.map(({beat,camera})=>{
     const start=Math.min(...beat.changes.map(a=>a.timing.start));
     const end=Math.max(...beat.changes.map(a=>a.timing.end));
-    const f0=Math.ceil(start*fps-1e-8),f2=Math.ceil(end*fps-1e-8);
+    const f0=Math.floor(start*fps+1e-8),f2=Math.ceil(end*fps-1e-8);
     const longest=beat.changes.reduce((a,b)=>a.timing.end-a.timing.start>=b.timing.end-b.timing.start?a:b);
     const f1=Math.max(f0+1,Math.min(f2-1,Math.round((longest.timing.start+longest.timing.end)/2*fps)));
     const endOfBeat=Math.round(beat.until*fps)-1;

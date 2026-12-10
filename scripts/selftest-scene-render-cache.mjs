@@ -44,7 +44,8 @@ function frameDigests(filename){
  return invoke('ffmpeg',['-v','error','-i',filename,'-f','framemd5','-']).toString().split('\n').filter(l=>/^\d/.test(l))
   .map(l=>l.split(',').at(-1).trim());
 }
-const run=()=>{renderCalls=[];return renderSceneCache({...opts,renderScene,out:'out/full.mp4',width,height});};
+let observedScenes=[];
+const run=()=>{renderCalls=[];observedScenes=[];return renderSceneCache({...opts,renderScene,out:'out/full.mp4',width,height,observeScene:s=>observedScenes.push(s)});};
 try{
  put('package.json','{"private":true}');
  put('package-lock.json','{}');
@@ -89,6 +90,7 @@ try{
  assert.equal(changed[0],before[0]);assert.notEqual(changed[1],before[1]);
  assert.deepEqual(run(),{reused:1,rendered:1});
  assert.deepEqual(renderCalls,['second']);
+ assert.deepEqual(observedScenes,[{id:'first',reused:true},{id:'second',reused:false}]);
  const revised=frameDigests('out/full.mp4');
  assert.deepEqual(revised.slice(0,11),original.slice(0,11));
  if(browser)assert.notEqual(revised[24],original[24],'the edited real scene appears in the full assembled file');

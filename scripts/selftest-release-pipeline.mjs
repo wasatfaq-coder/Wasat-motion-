@@ -97,6 +97,12 @@ try {
   await assert.rejects(videoHandoff(final),/master has not passed/);
   fs.writeFileSync(receipt,JSON.stringify({...closed,checks:{...checks,'visual release':{ok:false}}}));
   await assert.rejects(videoHandoff(final),/failed check/);
+  const newRelease={...closed,additionalRequiredChecks:['frame determinism','defect evidence']};
+  fs.writeFileSync(receipt,JSON.stringify(newRelease));
+  await assert.rejects(videoHandoff(final),/incomplete/);
+  fs.writeFileSync(receipt,JSON.stringify({...newRelease,checks:{...closed.checks,
+    'frame determinism':{ok:true},'defect evidence':{ok:true}}}));
+  assert.equal((await videoHandoff(final)).sha256,sha256);
   fs.writeFileSync(receipt,JSON.stringify(closed));
   assert.equal((await videoHandoff(final)).sha256,sha256);
   assert.equal(spawnSync(process.execPath,['scripts/verify-handoff.mjs','--file',final],{encoding:'utf8'}).status,0);

@@ -100,6 +100,8 @@ write(path.join(content, 'visual-register.json'), json({
   scopePolicyVersion: 1,
   explanationSelection: {required: true},
   productionPilot: {required: true, version: 1},
+  frameDeterminism: {required: true, version: 1},
+  defectEvidence: {required: true, version: 1},
   phoneAudioReview: {required: true, version: 1},
   codeOnlyVisuals: {required: true, characters: []},
   screenCopy: {noMetaLabels: true},

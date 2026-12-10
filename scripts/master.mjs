@@ -82,7 +82,14 @@ const loudnorm = (input, filter) => {
 
 const t0 = Date.now();
 const log = (m) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)} s] ${m}`);
+const additionalRequiredChecks = [
+  ['hardest scene pilot',referenceRegister.productionPilot],
+  ['frame determinism',referenceRegister.frameDeterminism],
+  ['defect evidence',referenceRegister.defectEvidence],
+  ['phone speaker mix',referenceRegister.phoneAudioReview],
+].filter(([,policy])=>policy?.required===true).map(([name])=>name);
 const report = {version:2,composition: COMP, timeline: TIMELINE, audioMode:tl.audioMode, hasAudio, disposition:'candidate', checks: {}, loudness: {}, files: {},
+  additionalRequiredChecks,
   ...(scope ? {productionScope:{target:scope.target,episodeId:scope.episode.id,
     approvedLimitSeconds:scope.episode.approvedLimitSeconds, fingerprint:scope.approval}} : {})};
 const check = (name, ok, detail) => {
@@ -157,11 +164,13 @@ if (!SKIP) {
         const browser=arg('cache-browser',process.env.WASAT_CHROME);
         if(!browser)throw new Error('pass --cache-browser with the local Chromium executable for a reproducible cache key');
         const runtime=localSceneRendererIdentity(browser);
+        const reusedSceneIds=[];
         report.sceneCache=renderSceneCache({root:process.cwd(),slug:TOPIC.slug,timeline:tl,runtime,out:video,
           renderScene:(s,dest)=>invoke(dest,[`--browser-executable=${fs.realpathSync(browser)}`,
             `--frames=${s.from}-${s.from+s.durationInFrames-1}`]),
-          report:log,
+          report:log,observeScene:state=>{if(state.reused)reusedSceneIds.push(state.id);},
         });
+        report.sceneCache.reusedSceneIds=reusedSceneIds;
         cached=true;
         log(`scene cache: ${report.sceneCache.reused} reused, ${report.sceneCache.rendered} rendered`);
       }catch(error){
@@ -249,6 +258,22 @@ if(!VERIFY){
   report.motion = motion;
   check('motion', motion.length === 0, motion.length ? motion.map((m) => `${m.kind}: ${m.text}`).join('; ') : 'no crop, empty half, pop or jump (scripts/motion-check.mjs)');
 }
+
+// New topics require a bounded Remotion reproducibility check against the actual master bytes.
+if(referenceRegister.frameDeterminism?.required===true){
+  const browser=arg('frame-browser',arg('cache-browser',process.env.WASAT_CHROME));
+  const stats=report.sceneCache;
+  const frameReport=arg('frame-report',path.join(OUT,'frame-determinism.json'));
+  runGate('frame determinism',['scripts/check-frame-determinism.mjs','--topic',TOPIC.slug,
+    '--content',TOPIC.content,'--timeline',TIMELINE,'--file',subject,'--report',frameReport,
+    ...(VERIFY ? ['--verify-report'] : []),...(browser ? ['--browser',browser] : []),
+    ...(Number.isSafeInteger(stats?.reused)&&Number.isSafeInteger(stats?.rendered) ?
+      ['--cache-reused',String(stats.reused),'--cache-rendered',String(stats.rendered),
+        ...(stats.reused>0 ? ['--cache-scenes',stats.reusedSceneIds.join(',')] : [])] : []),
+  ]);
+}
+if(referenceRegister.defectEvidence?.required===true)
+  runGate('defect evidence',['scripts/check-defect-evidence.mjs','--topic',TOPIC.slug,'--content',TOPIC.content,'--file',subject]);
 
 // Review identifies the exact encoded file. A generated candidate can be viewed but is not approved before opening it independently.
 runGate('visual release',['scripts/check-reference-release.mjs','--require-anatomy','--topic',TOPIC.slug,'--content',TOPIC.content,'--timeline',TIMELINE,'--file',subject,'--animatic',arg('animatic',path.join(OUT,'animatic.mp4'))]);

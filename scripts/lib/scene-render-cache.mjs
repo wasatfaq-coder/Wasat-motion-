@@ -157,7 +157,7 @@ export function inspectCachedVideo(file,{frames,width=1080,height=1920}){
 }
 
 /** A full exact output is assembled atomically; cached video is never a QC receipt. */
-export function renderSceneCache({root,slug,timeline,runtime,out,renderScene,report=()=>{},width=1080,height=1920}){
+export function renderSceneCache({root,slug,timeline,runtime,out,renderScene,report=()=>{},observeScene=()=>{},width=1080,height=1920}){
  const scenes=sceneRenderKeys({root,slug,timeline,runtime});
  const pathname=path.join(root,'.cache','scene-video-v1');
  fs.mkdirSync(pathname,{recursive:true});
@@ -183,7 +183,7 @@ export function renderSceneCache({root,slug,timeline,runtime,out,renderScene,rep
     inspectCachedVideo(segment,{frames,width,height});
     cached=true;
    }catch{fs.rmSync(segment,{force:true});}
-   if(cached){stats.reused++;report('reuse '+scene.id);continue;}
+   if(cached){stats.reused++;observeScene({id:scene.id,reused:true});report('reuse '+scene.id);continue;}
    report('render '+scene.id);
    renderScene(scene,segment);
    inspectCachedVideo(segment,{frames,width,height});
@@ -195,6 +195,7 @@ export function renderSceneCache({root,slug,timeline,runtime,out,renderScene,rep
    fs.renameSync(staged,entry);
    fs.renameSync(pending,metadata);
    stats.rendered++;
+   observeScene({id:scene.id,reused:false});
   }
   const concat=path.join(tmp,'concat.txt');
   fs.writeFileSync(concat,'ffconcat version 1.0\n'+scenes.map((s,i)=>

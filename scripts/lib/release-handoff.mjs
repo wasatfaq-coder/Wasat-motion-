@@ -12,6 +12,7 @@ const finalChecks=[
   'early animatic','visible motion','video stream','frame rate','frame count','audio stream','streams',
   'faststart','motion','visual release','cover','unchanged export','promotion',
 ];
+const supportedAdditionalChecks=new Set(['hardest scene pilot','frame determinism','defect evidence','phone speaker mix']);
 const problems=(condition,msg)=>{if(!condition)throw new Error(msg);};
 export const isHandoffMedia=file=>typeof file==='string'&&[stillExt,videoExt].some(k=>k.has(extname(file).toLowerCase()));
 export async function fileSha256(file){
@@ -34,6 +35,12 @@ export async function videoHandoff(file,{reportPath}={}){
     required.push('voice coverage','reviewed narration audio');
   }
   if(report.productionScope)required.push('approved learning scope');
+  if(report.additionalRequiredChecks!==undefined){
+    const checks=report.additionalRequiredChecks;
+    problems(Array.isArray(checks)&&checks.every(k=>supportedAdditionalChecks.has(k))&&new Set(checks).size===checks.length,
+      'invalid additional release checks in master receipt');
+    required.push(...checks);
+  }
   if(report.hasAudio===true)required.push('loudness','true peak');
   problems(required.every(k=>report.checks?.[k]?.ok===true)&&Object.values(report.checks).every(c=>c?.ok===true),'master receipt is incomplete or includes a failed check');
   problems(hashPattern.test(expected?.sha256)&&expected.sha256===report.files?.candidate?.sha256,'reviewed final and checked candidate must have the same SHA-256');

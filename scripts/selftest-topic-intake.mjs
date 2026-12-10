@@ -89,6 +89,8 @@ try {
     const reg=JSON.parse(fs.readFileSync(path.join(dir,'visual-register.json'),'utf8'));
     assert.equal(reg.scopePolicyVersion,1);
     assert.equal(reg.explanationSelection.required,true);
+    assert.equal(reg.eventDirection.animatic.firstLookRequired,true);
+    assert.deepEqual(reg.phoneAudioReview,{required:true,version:1});
     const stageFile=path.join(dir,'production-scenes.json');
     assert.deepEqual(JSON.parse(fs.readFileSync(stageFile,'utf8')),{version:2,scenes:[]});
     const unit=releaseScope(JSON.parse(fs.readFileSync(path.join(dir,'scope-approval.json'),'utf8')),{slug:result.topic,now}).episode.unitIds[0];

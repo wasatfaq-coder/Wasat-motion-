@@ -14,6 +14,7 @@ const modes=new Set(['voiced','silent']);
 const beatKinds=new Set(['change','hold','reprise','pause']);
 const actionKinds=new Set(['change','selection','transfer','reveal','transform','result']);
 const notAction=new Set(['camera','pan','zoom','cut','caption','camera-only']);
+const requiresFirstLook=direction=>direction?.animatic?.firstLookRequired===true;
 
 function stable(x){
   if(x==null)return 'null';
@@ -41,6 +42,7 @@ export function anatomyAnimaticPlanFingerprint(reg,tl){
       return {
         id:s?.id,from:s?.from,durationInFrames:s?.durationInFrames,
         bridge:sc?.bridge,events:sc?.events,referenceBeats:sc?.referenceBeats,speechCues:sc?.speechCues,
+        ...(requiresFirstLook(direction)?{firstLook:{subject:sc?.focalSubject,event:sc?.directorCard?.event}}:{}),
       };
     }),
   };
@@ -106,7 +108,17 @@ export function describeAnatomyAnimaticPlan(reg,tl){
       });
     }
     if(next!==s.durationInFrames)issue(s.id+' missing planned beat coverage through the last frame');
-    scenes.push({id:s.id,beats});
+    const focus=requiresFirstLook(direction);
+    let firstLook;
+    if(focus){
+      const event=sc?.directorCard?.event,subject=sc?.focalSubject;
+      const matching=beats.filter(b=>b.kind==='change'&&b.event===event);
+      const action=list(sc?.events).find(e=>e?.id===event)?.frame;
+      if(!canon(subject)||!key(event)||matching.length!==1||!frames(action,1,s.durationInFrames-1))
+        issue(s.id+' needs one focalSubject and one directorCard event linked to exactly one change beat with a setup frame before it');
+      else firstLook={subject,beat:matching[0].id,sceneFrom:sceneStart,plannedActionFrame:sceneStart+action};
+    }
+    scenes.push({id:s.id,beats,...(firstLook?{firstLook}:{})});
   }
   const clips=scenes.flatMap(x=>x.beats);
   if(!end||!scenes.length)issue('a playable timeline is needed for an animatic');
@@ -151,6 +163,17 @@ export function checkAnatomyAnimatic(reg,tl,report,add,options={}){
     if(!s||seenScenes.has(s.id)){fail((r?.id??'?')+' is an unknown or duplicate animatic scene');continue;}
     seenScenes.add(s.id);
     const beats=new Map(s.beats.map(b=>[b.id,b])),found=new Set();
+    if(s.firstLook){
+      const p=s.firstLook, proof=r.firstLook;
+      const expected=beats.get(p.beat);
+      const observed=list(r.beats).find(b=>b?.id===p.beat);
+      if(proof?.recordedBeforePlan!==true||proof?.focusHeld!==true||proof?.distracted!==false||
+         canon(proof?.subject)!==canon(p.subject)||!note(proof?.firstDetail)||!note(proof?.throughDetail)||
+         !frames(observed?.actionFrame,Math.max(p.sceneFrom+1,expected.from),expected.through-1)||
+         !frames(proof?.firstFrame,p.sceneFrom,Math.min(p.plannedActionFrame,observed.actionFrame)-1)||
+         !frames(proof?.throughFrame,observed?.resultFrame,observed?.resultThrough))
+        fail(s.id+' first-look focus — record which detail you first noticed before the action in the blind muted pass, then verify the same planned focal subject leads through the visible result without a competing detail stealing attention; restage or tone down secondary motion and review the new exact draft');
+    }
     for(const b of list(r.beats)){
       const p=beats.get(b?.id);
       if(!p||found.has(p.id)){fail(s.id+'/'+(b?.id??'?')+' is an unknown or duplicate draft observation');continue;}

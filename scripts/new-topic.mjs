@@ -91,7 +91,7 @@ write(path.join(content, 'storyboard.md'), `# Раскадровка: ${title}\n
 write(path.join(content, 'script.json'), json({mainClaim: null, scenes: []}));
 write(path.join(content, 'production-scenes.json'), json({version:2,scenes:[]}));
 write(path.join(content, 'retention.json'), json({duration: null, hook: null, payoff: null, events: [], holds: [], _guide: 'docs/anatomy-retention.md; bind hook and payoff to named scene event frames before rendering'}));
-write(path.join(content, 'sound-map.json'), json({_doc: 'Per scene: [{beat, offset, file, volume, reason, layer: event | response | life}]. Review after every scene change, then node scripts/audit.mjs --topic <slug> --stamp-sfx.'}));
+write(path.join(content, 'sound-map.json'), json({_doc: 'Per scene: [{beat, offset, file, volume, reason, layer: event | response | life}]. Event-layer entries also declare phoneCue: {event, phase: action | result}. Review after every scene change, then node scripts/audit.mjs --topic <slug> --stamp-sfx.'}));
 write(path.join(content, 'timing.json'), json({firstVoiceStartFrames: 6, lastTailMs: 300, pauses: {}, extraTailFrames: {}, spokenNumbers: {}}));
 write(path.join(content, 'visual-register.json'), json({
   _choose: 'Per scene, the first mode that carries the idea: literal (real objects, places, interfaces, data; the cut for real devices) → schematic (structure, steps, scale, frontal plates) → mechanism (an invented mechanism for what has no visible form: feelings, decisions, society, concepts) → symbol (a person\'s state, src/lib/symbols/catalog.json). Interfaces and data are never mechanism or symbol.',
@@ -99,6 +99,7 @@ write(path.join(content, 'visual-register.json'), json({
   releasePolicyVersion: 1,
   scopePolicyVersion: 1,
   explanationSelection: {required: true},
+  phoneAudioReview: {required: true, version: 1},
   codeOnlyVisuals: {required: true, characters: []},
   screenCopy: {noMetaLabels: true},
   referenceFidelity: {required: true, objects: []},
@@ -108,7 +109,7 @@ write(path.join(content, 'visual-register.json'), json({
   constructionDetail: {required: true, guide: 'docs/anatomy-construction-detail.md'},
   facelessQA: {required: true},
   poseContactQA: {required: true},
-  eventDirection: {required: true, verticalStaging: true, directorCard: {required: true, finishRequired: true}, demonstrations: {enabled: true, noteIfUnused: null, liveSectionContinuity: 'return-v1'}, trackSync: {enabled: true, mode: null}, presentation: {enabled: true, mainQuestion: null, visualAnswer: null, openingProof: null}, referenceGate: {enabled: true, mode: null, maker: null, references: [], targets: []}, storySeries: {enabled: true, opening: null, handoffs: [], noCarryReason: null}, animatic: {required: true}, questionChain: {required: true, hook: null, close: null}, scenes: {}},
+  eventDirection: {required: true, verticalStaging: true, directorCard: {required: true, finishRequired: true}, demonstrations: {enabled: true, noteIfUnused: null, liveSectionContinuity: 'return-v1'}, trackSync: {enabled: true, mode: null}, presentation: {enabled: true, mainQuestion: null, visualAnswer: null, openingProof: null}, referenceGate: {enabled: true, mode: null, maker: null, references: [], targets: []}, storySeries: {enabled: true, opening: null, handoffs: [], noCarryReason: null}, animatic: {required: true, firstLookRequired: true}, questionChain: {required: true, hook: null, close: null}, scenes: {}},
   _eventDirection: 'Track a visual event and its visible consequence; carry a result or visual cue into the next scene. See docs/anatomy-event-direction.md.',
   _anatomyStyle: 'Every scene lists visualLayers: {id,kind,flatReason?}. Objects, mechanisms and characters use their registered ids; only intrinsic 2D layers or a clearly separate diagram may use a flat kind. See docs/anatomy-style-gate.md.',
   _craft: 'New mechanisms: declare craft.model (topic-relative *.parts.ts) and supply content/mechanisms/<id>.craft.json. Record original SVG characters in codeOnlyVisuals and link scene.characters. Register tangible scene.objects (id, role, model, export, reality). Add every real object to scene.realObjects and realObjectViews; see docs/real-object-review.md. See docs/anatomy-original-craft.md and docs/code-only-visuals.md.',

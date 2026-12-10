@@ -73,6 +73,35 @@ assert.match(review((r,reg)=>{reg.eventDirection.scenes.one.referenceBeats[0].cl
 assert.match(review((r,reg)=>{reg.eventDirection.scenes.one.referenceBeats[1].from=91;}),/contiguous frame range/);
 assert.match(review((r,reg)=>{reg.eventDirection.scenes.one.events[0].kind='camera';}),/linked action/);
 
+function enableFirstLook(reg){
+  reg.eventDirection.animatic.firstLookRequired=true;
+  Object.assign(reg.eventDirection.scenes.one,{focalSubject:'front lamp',directorCard:{event:'switches'}});
+  Object.assign(reg.eventDirection.scenes.two,{focalSubject:'glass reservoir',directorCard:{event:'fills'}});
+}
+function firstLookFixture(r,reg){
+  enableFirstLook(reg);
+  r.planSha256=anatomyAnimaticPlanFingerprint(reg,tl);
+  r.scenes[0].firstLook={recordedBeforePlan:true,firstFrame:10,firstDetail:'The small lamp above the lever',
+    subject:'front lamp',focusHeld:true,throughFrame:65,throughDetail:'The same lamp stayed brightly lit',distracted:false};
+  r.scenes[1].firstLook={recordedBeforePlan:true,firstFrame:127,firstDetail:'A transparent empty tank at right',
+    subject:'glass reservoir',focusHeld:true,throughFrame:182,throughDetail:'That same tank visibly held liquid',distracted:false};
+}
+const looks=(edit=()=>{},mode='voiced')=>review((r,reg)=>{firstLookFixture(r,reg);edit(r,reg);},mode);
+assert.equal(looks(),'');
+assert.equal(looks(()=>{},'silent'),'');
+assert.match(looks(r=>{delete r.scenes[0].firstLook;}),/one first-look focus/);
+assert.match(looks(r=>{r.scenes[0].firstLook.recordedBeforePlan=false;}),/blind muted pass/);
+assert.match(looks(r=>{r.scenes[0].firstLook.subject='wandering arrow';}),/same planned focal subject/);
+assert.match(looks(r=>{r.scenes[0].firstLook.distracted=true;}),/competing detail/);
+assert.match(looks(r=>{r.scenes[0].firstLook.focusHeld=false;}),/through the visible result/);
+assert.match(looks(r=>{r.scenes[0].firstLook.firstDetail='Looks good';}),/which detail/);
+assert.match(looks(r=>{r.scenes[0].firstLook.firstFrame=25;}),/before the action/);
+assert.match(looks(r=>{r.scenes[1].firstLook.firstFrame=119;}),/two first-look focus/);
+assert.match(looks(r=>{r.scenes[0].firstLook.throughFrame=59;}),/through the visible result/);
+assert.match(looks(r=>{r.scenes[0].firstLook.throughFrame=84;}),/through the visible result/);
+assert.match(looks((r,reg)=>{reg.eventDirection.scenes.one.directorCard.event='not-the-change';}),/one directorCard event/);
+assert.match(looks((r,reg)=>{reg.eventDirection.scenes.one.focalSubject='different lamp';}),/stale draft-plan fingerprint/);
+
 const base=make(),a=anatomyAnimaticPlanFingerprint(base,tl),modified=structuredClone(base);
 modified.visualSurface={roughness:.7,noise:'paper'};
 assert.equal(anatomyAnimaticPlanFingerprint(modified,tl),a);
@@ -110,6 +139,18 @@ if(available('ffmpeg')&&available('ffprobe')){
     const stale=spawnSync(process.execPath,[...cliArgs,'--observations',np,'--out',join(dir,'stale.json'),'--final',draft],{encoding:'utf8'});
     assert.notEqual(stale.status,0);
     assert.match(stale.stdout,/cannot double as the early animatic/);
+    const newReg=make('silent'),focusNotes=join(dir,'focus-notes.json');
+    enableFirstLook(newReg);
+    writeFileSync(rp,JSON.stringify(newReg));
+    const newPending=spawnSync(process.execPath,[...cliArgs,'--template',focusNotes],{encoding:'utf8'});
+    assert.equal(newPending.status,0,newPending.stderr);
+    const newNotes=JSON.parse(readFileSync(focusNotes,'utf8'));
+    assert.equal(newNotes.scenes[0].firstLook.firstDetail,null);
+    assert.equal(newNotes.scenes[0].firstLook.subject,null);
+    assert.equal(newNotes.guide.scenes[0].firstLook.plannedActionFrame,25);
+    const newBlocked=spawnSync(process.execPath,[...cliArgs,'--observations',focusNotes,'--out',join(dir,'blocked-focus.json')],{encoding:'utf8'});
+    assert.notEqual(newBlocked.status,0);
+    assert.match(newBlocked.stdout,/one first-look focus/);
   }finally{rmSync(dir,{recursive:true,force:true});}
 }else console.log('ffmpeg or ffprobe missing: skipped CLI media fixture, validators still tested');
 console.log('Anatomy animatic: exact draft SHA, stable plan, full voice/mute review, actionable beat findings and CLI fixture');

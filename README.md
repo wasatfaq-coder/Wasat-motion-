@@ -9,6 +9,7 @@
 - Проверки: `node scripts/audit.mjs --topic <slug> --quick` после правки, `node scripts/pregate.mjs <slug>` на СТОПе.
 
 - Выпуск: смотри `candidate.mp4`, проверяй его в размере телефона и запускай `npm run release:anatomy -- --topic <slug>`. Только прошедший проверку файл становится `final.mp4`. [Порядок работы](docs/anatomy-release-reliability.md).
+- [Кэш видеорендера по сценам](docs/anatomy-scene-render-cache.md): необязательное ускорение для новых тем, без переноса одобрения предыдущего MP4.
 - Постановка SVG: [рабочие сцены, перенос объекта между планами и диагностика 360×640](docs/anatomy-explanation-production.md).
 - [Постановка отдельных сцен и проверка действия](docs/anatomy-production-staging.md). Один производственный маршрут для новых роликов.
 

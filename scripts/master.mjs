@@ -142,7 +142,32 @@ if (Object.values(report.checks).some(c=>!c.ok)) {
 
 if (!SKIP) {
   log(`render video (${COMP}, concurrency ${CONC})`);
-  sh('npx', ['remotion', 'render', 'src/index.ts', COMP, video, '--muted', '--codec=h264', '--crf=16', '--pixel-format=yuv420p', '--color-space=bt709', '--image-format=png', `--concurrency=${CONC}`, '--log=error'], {stdio: 'inherit'});
+  {
+    const {localSceneRendererIdentity,masterVideoFlags,renderSceneCache}=await import('./lib/scene-render-cache.mjs');
+    const invoke=(dest,extra=[])=>sh('npx',['remotion','render','src/index.ts',COMP,dest,...masterVideoFlags,
+      `--concurrency=${CONC}`,'--log=error',...extra],{stdio:'inherit'});
+    let cached=false;
+    if(process.argv.includes('--scene-cache')){
+      try{
+        if(!scoped||referenceRegister.explanationSelection?.required!==true)
+          throw new Error('scene cache is opt-in for new canonical topics only');
+        const browser=arg('cache-browser',process.env.WASAT_CHROME);
+        if(!browser)throw new Error('pass --cache-browser with the local Chromium executable for a reproducible cache key');
+        const runtime=localSceneRendererIdentity(browser);
+        report.sceneCache=renderSceneCache({root:process.cwd(),slug:TOPIC.slug,timeline:tl,runtime,out:video,
+          renderScene:(s,dest)=>invoke(dest,[`--browser-executable=${fs.realpathSync(browser)}`,
+            `--frames=${s.from}-${s.from+s.durationInFrames-1}`]),
+          report:log,
+        });
+        cached=true;
+        log(`scene cache: ${report.sceneCache.reused} reused, ${report.sceneCache.rendered} rendered`);
+      }catch(error){
+        report.sceneCache={fallback:error.message};
+        log('scene cache disabled; use the ordinary full render: '+error.message);
+      }
+    }
+    if(!cached)invoke(video);
+  }
   if (hasAudio) {
     log('render audio');
     sh('npx', ['remotion', 'render', 'src/index.ts', COMP, audio, '--codec=wav', `--concurrency=${CONC}`, '--log=error'], {stdio: 'inherit'});
@@ -236,6 +261,9 @@ if (coverChoice && !coverChoice.chosen) {
   report.warnings = [...(report.warnings ?? []), `cover variant ${coverChoice.variant} rendered, but ${coverFile} says the user has not chosen it yet (§19.5)`];
   log(`WARN cover: the user has not chosen a variant yet (${coverFile})`);
 }
+
+if(referenceRegister.phoneAudioReview?.required===true)
+  runGate('phone speaker mix',['scripts/check-phone-audio-review.mjs','--topic',TOPIC.slug,'--content',TOPIC.content,'--timeline',TIMELINE,'--file',subject]);
 
 check('unchanged export',checkedSha === await renderHash(subject),'SHA-256 of bytes checked');
 if (Object.values(report.checks).every(c=>c.ok)) {

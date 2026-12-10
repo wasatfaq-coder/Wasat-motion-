@@ -50,7 +50,10 @@ function templateFrom(reg,tl,plan,draft){
     reviewer:{name:null,kind:null,independent:false},
     cold:{mutedFirst:false,width:360,height:640,retelling:null,playback:[]},
     sound:{actualNarration:null,playback:[],unmappedClauses:[]},
-    scenes:plan.scenes.map(s=>({id:s.id,beats:s.beats.map(b=>({
+    scenes:plan.scenes.map(s=>({id:s.id,
+      ...(s.firstLook?{firstLook:{recordedBeforePlan:null,firstFrame:null,firstDetail:null,subject:null,
+        focusHeld:null,throughFrame:null,throughDetail:null,distracted:null}}:{}),
+      beats:s.beats.map(b=>({
       id:b.id,visual:'unverified',observed:null,
       ...(b.kind==='change'?{actionFrame:null,resultFrame:null,resultThrough:null}:{evidenceFrame:null,noNewClaim:null}),
       ...(b.clause!=null?{heardClause:null,heardFrom:null,heardThrough:null,

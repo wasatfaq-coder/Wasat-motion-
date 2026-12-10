@@ -43,3 +43,5 @@
 ```sh
 node scripts/selftest-anatomy-track-sync.mjs
 ```
+
+Для новых тем, отдельно от проверки синхронизации, выполни [прослушивание точного финального микса на динамике телефона](anatomy-phone-audio-review.md).

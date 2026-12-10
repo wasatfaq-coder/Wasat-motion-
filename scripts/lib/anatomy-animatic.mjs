@@ -31,6 +31,7 @@ export function anatomyAnimaticPlanFingerprint(reg,tl){
     schema:version,
     fps:tl?.fps,
     totalFrames:tl?.totalFrames,
+    ...(reg?.productionFlowVersion===1?{audioMode:tl?.audioMode,hasAudio:tl?.hasAudio}:{}),
     mode:direction.referenceGate?.mode,
     maker:direction.referenceGate?.maker,
     chain:direction.questionChain,
@@ -41,7 +42,10 @@ export function anatomyAnimaticPlanFingerprint(reg,tl){
       const sc=direction.scenes?.[s?.id];
       return {
         id:s?.id,from:s?.from,durationInFrames:s?.durationInFrames,
-        ...(reg?.productionFlowVersion===1?{narration:{asset:s?.audio??null,sha256:s?.inputAudioSha256??null}}:{}),
+        ...(reg?.productionFlowVersion===1?{
+          narration:{asset:s?.audio??null,sha256:s?.inputAudioSha256??null,start:s?.voiceStartFrame??null,
+            duration:s?.audioDurationInFrames??null,segments:s?.audioSegments??[]},effects:s?.sfx??[],
+        }:{}),
         bridge:sc?.bridge,events:sc?.events,referenceBeats:sc?.referenceBeats,speechCues:sc?.speechCues,
         ...(requiresFirstLook(direction)?{firstLook:{subject:sc?.focalSubject,event:sc?.directorCard?.event}}:{}),
       };

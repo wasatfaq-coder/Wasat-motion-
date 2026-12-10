@@ -102,6 +102,15 @@ assert.match(looks(r=>{r.scenes[0].firstLook.throughFrame=84;}),/through the vis
 assert.match(looks((r,reg)=>{reg.eventDirection.scenes.one.directorCard.event='not-the-change';}),/one directorCard event/);
 assert.match(looks((r,reg)=>{reg.eventDirection.scenes.one.focalSubject='different lamp';}),/stale draft-plan fingerprint/);
 
+const timedRegister=make();timedRegister.productionFlowVersion=1;
+const timed={...tl,audioMode:'voiced',hasAudio:true,scenes:tl.scenes.map(s=>({...s,inputAudioSha256:dummySha,
+  voiceStartFrame:6,audioSegments:[{from:0,to:10}],sfx:[]}))};
+const readiness=anatomyAnimaticPlanFingerprint(timedRegister,timed);
+for(const retime of [x=>{x.scenes[0].voiceStartFrame+=5;},x=>{x.scenes[0].audioSegments[0].to+=2;},
+  x=>{x.scenes[0].sfx.push({frame:21,file:'click.wav'});},x=>{x.hasAudio=false;}]){
+  const changed=structuredClone(timed);retime(changed);
+  assert.notEqual(anatomyAnimaticPlanFingerprint(timedRegister,changed),readiness,'retiming the same voice source or its mix must revoke the earlier review');
+}
 const base=make(),a=anatomyAnimaticPlanFingerprint(base,tl),modified=structuredClone(base);
 modified.visualSurface={roughness:.7,noise:'paper'};
 assert.equal(anatomyAnimaticPlanFingerprint(modified,tl),a);

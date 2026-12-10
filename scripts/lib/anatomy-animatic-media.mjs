@@ -26,5 +26,25 @@ export function inspectAnatomyAnimaticDraft(file){
   const sha256=digestFile(file),after=statSync(file);
   if(before.ino!==after.ino||before.size!==after.size||before.mtimeMs!==after.mtimeMs||before.ctimeMs!==after.ctimeMs)
     throw new Error('draft changed while it was inspected; wait for its export to finish');
-  return {sha256,videoFrames,fps,hasAudio:streams.some(s=>s.codec_type==='audio')};
+  const audioStreams=streams.filter(s=>s.codec_type==='audio').length;
+  return {sha256,videoFrames,fps,hasAudio:audioStreams>0,width:v.width,height:v.height,
+    audioStreams,streamCount:streams.length,nominalFps:fraction(v.r_frame_rate)};
+}
+
+/** For the ordered route, verify the media used for the phone review, not the review form's claims. */
+export function orderedAnimaticMediaProblems(register,timeline,draft){
+  if(register?.productionFlowVersion!==1)return [];
+  const issues=[];
+  if(draft?.width!==360||draft?.height!==640)issues.push('phone animatic must be an actual 360×640 vertical MP4');
+  if(draft?.nominalFps!==timeline?.fps)issues.push('phone animatic nominal frame rate must match the timeline');
+  const audioCount=timeline?.hasAudio===true?1:timeline?.hasAudio===false?0:null;
+  if(audioCount===null||draft?.audioStreams!==audioCount||draft?.streamCount!==1+audioCount)
+    issues.push('phone animatic must have one picture and exactly the audio tracks planned (one mix or none)');
+  return issues;
+}
+
+export function animaticReceiptMatchesMedia(register,record,actual){
+  const fields=['videoFrames','fps','hasAudio'];
+  if(register?.productionFlowVersion===1)fields.push('width','height','nominalFps','audioStreams','streamCount');
+  return fields.every(key=>record?.[key]===actual[key]);
 }

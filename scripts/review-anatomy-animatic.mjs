@@ -2,7 +2,7 @@
 import {createHash} from 'node:crypto';
 import {createReadStream,existsSync,mkdirSync,readFileSync,realpathSync,writeFileSync} from 'node:fs';
 import {dirname,resolve} from 'node:path';
-import {inspectAnatomyAnimaticDraft} from './lib/anatomy-animatic-media.mjs';
+import {inspectAnatomyAnimaticDraft,orderedAnimaticMediaProblems,animaticReceiptMatchesMedia} from './lib/anatomy-animatic-media.mjs';
 export {inspectAnatomyAnimaticDraft};
 import {argOf,topicFrom} from './lib/topic.mjs';
 import {anatomyAnimaticPlanFingerprint,checkAnatomyAnimatic,describeAnatomyAnimaticPlan} from './lib/anatomy-animatic.mjs';
@@ -55,6 +55,8 @@ async function main(argv){
   const protectedPaths=[draftFile,timeline,register],draft=await inspectAnatomyAnimaticDraft(draftFile);
   if(draft.videoFrames!==plan.totalFrames||Math.abs(draft.fps-plan.fps)>.001||(!draft.hasAudio&&plan.mode==='voiced'))
     throw new Error('MP4 frame count/fps or voiced audio presence disagrees with the timed plan');
+  const mediaProblems=orderedAnimaticMediaProblems(reg,tl,draft);
+  if(mediaProblems.length)throw new Error(mediaProblems.join('\n'));
   if(template){
     write(template,templateFrom(reg,tl,plan,draft),{protect:protectedPaths,fresh:true});
     console.log(JSON.stringify({status:'pending',draft,template,explanation:'No playback evidence was supplied; the animatic is not approved.'}));
@@ -67,7 +69,7 @@ async function main(argv){
   const finalSha256=finalFile?await checksum(finalFile):undefined;
   const report=readJson(observations),problems=[];
   checkAnatomyAnimatic(reg,tl,report,(_,m)=>problems.push(m),{draftSha256:draft.sha256,finalSha256});
-  if(report?.draft?.videoFrames!==draft.videoFrames||report?.draft?.fps!==draft.fps||report?.draft?.hasAudio!==draft.hasAudio)
+  if(!animaticReceiptMatchesMedia(reg,report?.draft,draft))
     problems.push('anatomy animatic: observed media description differs from ffprobe; do not relabel old notes');
   const result={...report,status:problems.length?'blocked':'pass',problems};
   delete result.guide;

@@ -10,6 +10,7 @@ import {anatomyAnimaticPlanFingerprint} from './lib/anatomy-animatic.mjs';
 import {digestFile} from './lib/frame-determinism.mjs';
 import {verifyAppearance} from './lib/appearance-preflight.mjs';
 import {renderReleaseCover} from './lib/cover-release.mjs';
+import {finalReviewEvidence} from './lib/final-review-evidence.mjs';
 import {handoffFile} from './lib/release-handoff.mjs';
 import {proposeTopicScope,approveTopicScope,makeScopeReceipt} from './lib/topic-intake.mjs';
 const tmp=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'wasat-production-flow-')));
@@ -67,13 +68,13 @@ const state=()=>{
  return JSON.parse(child.stdout);
 };
 const check=(id,re)=>{
- const status=state(); assert.equal(status.firstBlocked.id,id,JSON.stringify(status.firstBlocked));
+ const status=state(); assert.equal(status.firstBlocked?.id,id,JSON.stringify(status.firstBlocked));
  if(re)assert.match(status.firstBlocked.detail,re);
  const i=status.stages.findIndex(row=>row.id===id);
  assert.ok(status.stages.slice(0,i).every(s=>s.status==='pass'));
  assert.ok(status.stages.slice(i+1).every(s=>s.status==='waiting'));
 };
-const render=(file,src,r)=>execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i',src+'=s=360x640:r='+r+':d=3.5','-c:v','libx264','-threads','1',path.join(tmp,file)],{stdio:'pipe'});
+const render=(file,src,r,size='360x640')=>execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i',src+'=s='+size+':r='+r+':d=3.5','-c:v','libx264','-threads','1',path.join(tmp,file)],{stdio:'pipe'});
 try{
  const originalDate=Date;globalThis.Date=class extends Date{constructor(...a){super(...(a.length?a:[now]));}static now(){return originalDate.parse(now);}};
  const proposal=proposeTopicScope({topic:'Когда загорается метка',target:'youtube-shorts',analysis:{audience:'зритель без подготовки',question:'Почему точка светится?',answer:'Её состояние зависит от переключателя.',
@@ -112,7 +113,15 @@ try{
   scenes:[{id:'one',beats:[{id:'cue',visual:'state-change',observed:'The point visibly changed from dark to bright.',actionFrame:25,resultFrame:60,resultThrough:180}]}]};
  const animaticReceipt=content+'/reviews/anatomy-animatic.json';
  put(animaticReceipt,{...animatic,draft:{...draft,sha256:'f'.repeat(64)}});check('animatic',/SHA-256/);
- put(animaticReceipt,animatic);check('appearance',/frames.json/);
+ render(animaticPath,'testsrc',60,'640x360');
+ put(animaticReceipt,{...animatic,draft:inspectAnatomyAnimaticDraft(path.join(tmp,animaticPath))});
+ check('animatic',/360.640/);
+ execFileSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','testsrc=s=360x640:r=60:d=3.5','-f','lavfi',
+   '-i','sine=f=440:r=48000:d=3.5','-c:v','libx264','-threads','1','-c:a','aac',path.join(tmp,animaticPath)],{stdio:'pipe'});
+ put(animaticReceipt,{...animatic,draft:inspectAnatomyAnimaticDraft(path.join(tmp,animaticPath))});
+ check('animatic',/exactly the audio tracks planned/);
+ render(animaticPath,'testsrc',60);
+ put(animaticReceipt,{...animatic,draft:inspectAnatomyAnimaticDraft(path.join(tmp,animaticPath))});check('appearance',/frames.json/);
  assert.equal(inspectProductionReadiness(tmp,slug).stages.at(-1).id,'animatic');
  const views=content+'/reviews/appearance-frames';
  put(views+'/frames.json',{version:1,author:'Fixture artist',styleReference:'AnatomyUniversal-2.png',frames:[{scene:'one',frame:81,file:'result.png'}]});
@@ -134,20 +143,34 @@ try{
  const readiness=verifyAppearance(tmp,slug);
  const checks=['release inputs','required editorial checks','whole script mapped to visual beats','topic audit','early animatic','visible motion',
    'video stream','frame rate','frame count','audio stream','streams','faststart','motion','visual release','cover','unchanged export','promotion',
-   'approved learning scope','separately authored production scenes','hardest scene pilot','Anatomy appearance','frame determinism','defect evidence','phone speaker mix'];
+   'approved learning scope','separately authored production scenes','hardest scene pilot','Anatomy appearance','frame determinism','defect evidence','phone speaker mix','current final review evidence'];
  render('out/'+slug+'/final.mp4','smptebars',60);
  const info={sha256:digestFile(finalPath),bytes:fs.statSync(finalPath).size};
  const coverPath=path.join(tmp,'out',slug,'cover.png');
  const cover=renderReleaseCover({root:tmp,topic:slug,file:coverPath,render:target=>execFileSync('ffmpeg',
    ['-v','error','-f','lavfi','-i','testsrc2=s=1080x1920','-frames:v','1','-c:v','png','-threads:v','1',target],{stdio:'pipe'})});
+ const finalReview=content+'/reviews/anatomy-style.json';
+ const approvedReview={status:'pass',sha256:info.sha256};
+ for(const leaf of ['anatomy-style','construction-detail','defect-evidence'])put(content+'/reviews/'+leaf+'.json',approvedReview);
+ put(content+'/sound-map.json',{});put('out/'+slug+'/frame-determinism.json',approvedReview);
+ const finalEvidence=finalReviewEvidence({root:tmp,topic:slug,register,finalDirectory:path.dirname(finalPath),hasAudio:false});
  const master={version:2,topic:slug,composition:'LightTestMain',disposition:'passed',audioMode:'silent',hasAudio:false,
    productionScope:{fingerprint:scope.fingerprint},checks:Object.fromEntries(checks.map(k=>[k,{ok:true}])),
-   files:{final:info,candidate:info,cover},appearancePreflight:readiness};
+   files:{final:info,candidate:info,cover},appearancePreflight:readiness,finalReviewEvidence:finalEvidence};
  put(masterPath,{...master,appearancePreflight:{...readiness,predecessorsSha256:'c'.repeat(64)}});check('handoff',/current appearance receipt/);
  const omitted=structuredClone(master);delete omitted.checks['phone speaker mix'];
  put(masterPath,omitted);check('handoff',/incomplete/);
  put(masterPath,{...master,files:{final:info,candidate:info}});check('handoff',/SHA-256 of the approved cover/);
+ put(masterPath,{...master,finalReviewEvidence:undefined});check('handoff',/complete current final review evidence/);
+ put(masterPath,{...master,productionScope:{fingerprint:'f'.repeat(64)}});check('handoff',/approved scope disagrees/);
  put(masterPath,master);assert.equal(state().firstBlocked,null);
+ put(finalReview,{status:'blocked',sha256:info.sha256});check('handoff',/final review evidence changed: Anatomy visual review/);
+ put(finalReview,approvedReview);
+ const newNotes=put(content+'/reviews/notes.json',[{severity:'blocker'}]);
+ check('handoff',/final review evidence changed: development notes/);fs.unlinkSync(newNotes);
+ const frameRecord=path.join(tmp,'out',slug,'frame-determinism.json');fs.unlinkSync(frameRecord);
+ check('handoff',/missing current final review evidence: frame reproducibility/);
+ put('out/'+slug+'/frame-determinism.json',approvedReview);assert.equal(state().firstBlocked,null);
  assert.deepEqual(await handoffFile(tmp,coverPath),{version:1,role:'cover',sha256:cover.sha256});
  const coverBytes=fs.readFileSync(coverPath);
  fs.appendFileSync(coverPath,'Different cover bytes');check('handoff',/complete 1080×1920 PNG/);

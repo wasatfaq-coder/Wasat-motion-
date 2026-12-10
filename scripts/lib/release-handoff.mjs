@@ -4,6 +4,7 @@ import {createReadStream} from 'node:fs';
 import {open, readFile, realpath, stat} from 'node:fs/promises';
 import {basename, dirname, extname, isAbsolute, relative, resolve, sep} from 'node:path';
 
+import {finalReviewEvidence,verifyFinalReviewEvidence} from './final-review-evidence.mjs';
 import {orderedFinalChecks,productionFlowPolicy} from './production-readiness.mjs';
 import {verifyReleaseCover} from './cover-release.mjs';
 import {appearancePolicy,canonicalAppearanceTopic,previewTopic,verifyAppearance,verifyPreviewAppearance} from './appearance-preflight.mjs';
@@ -67,12 +68,17 @@ export async function videoHandoff(file,{reportPath,root=process.cwd(),topic}={}
   }
   problems(!topic||!report.topic||topic===report.topic,'topic disagrees with master report');
   const scoped=scopedArtifact(root,resolve(root,file),absolute,topic??report.topic);
-  const register=scoped?canonicalAppearanceTopic(root,scoped).register:null;
+  const project=scoped?canonicalAppearanceTopic(root,scoped):null;
+  const register=project?.register;
   const strictAppearance=appearancePolicy(register);
   let cover;
   if(productionFlowPolicy(register)){
     problems(report.productionScope&&report.topic===scoped,'master receipt lacks the approved production scope');
-    required.push('approved learning scope','separately authored production scenes','hardest scene pilot',...Object.values(orderedFinalChecks));
+    const timeline=await readJson(project.timelinePath);
+    const scope=await readJson(resolve(project.content,'scope-approval.json'));
+    problems(report.productionScope.fingerprint===scope.fingerprint&&report.audioMode===timeline.audioMode&&report.hasAudio===timeline.hasAudio,
+      'master receipt audio mode or approved scope disagrees with the current timeline');
+    required.push('approved learning scope','separately authored production scenes','hardest scene pilot','current final review evidence',...Object.values(orderedFinalChecks));
     problems(hashPattern.test(report.files?.cover?.sha256),'strict master lacks the SHA-256 of the approved cover');
     cover=verifyReleaseCover({root,topic:scoped,file:resolve(dirname(absolute),'cover.png'),expected:report.files.cover});
   }
@@ -87,6 +93,8 @@ export async function videoHandoff(file,{reportPath,root=process.cwd(),topic}={}
   }
   if(report.hasAudio===true)required.push('loudness','true peak');
   problems(required.every(k=>report.checks?.[k]?.ok===true)&&Object.values(report.checks).every(c=>c?.ok===true),'master receipt is incomplete or includes a failed check');
+  if(productionFlowPolicy(register))verifyFinalReviewEvidence(report.finalReviewEvidence,finalReviewEvidence({
+    root,topic:scoped,register,finalDirectory:dirname(absolute),hasAudio:report.hasAudio}));
   problems(hashPattern.test(expected?.sha256)&&expected.sha256===report.files?.candidate?.sha256,'reviewed final and checked candidate must have the same SHA-256');
   problems(expected.bytes===(await stat(absolute)).size&&expected.sha256===await fileSha256(absolute),'file changed after the strict master review');
   return {version:1,role:'final',sha256:expected.sha256,bytes:expected.bytes,...(cover?{coverSha256:cover.sha256}:{})};

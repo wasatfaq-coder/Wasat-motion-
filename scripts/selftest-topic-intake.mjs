@@ -88,6 +88,7 @@ try {
     assert.match(fs.readFileSync(path.join(dir,'brief.yaml'),'utf8'),/platform_target: both/);
     const reg=JSON.parse(fs.readFileSync(path.join(dir,'visual-register.json'),'utf8'));
     assert.equal(reg.scopePolicyVersion,1);
+    assert.equal(reg.eventDirection.demonstrations.liveSectionContinuity,'return-v1');
     assert.equal(reg.series,'scales');
     assert.equal(JSON.parse(fs.readFileSync(path.join(dir,'scope-approval.json'),'utf8')).episodeIndex,index);
   }

@@ -40,4 +40,38 @@ assert.equal(check(checkDemonstrationReview,review,()=>{}),'');
 assert.match(check(checkDemonstrationReview,review,x=>x.phoneMute.audio=true),/without audio/);
 assert.match(check(checkDemonstrationReview,review,x=>x.scenes[0].phoneMute.because=''),/what changed/);
 assert.match(check(checkDemonstrationReview,review,x=>x.scenes[0].demonstrations[0].frame=350),/result frame/);
-console.log('Anatomy demonstrations: SVG components use shared geometry/state; control and blind phone-review gates pass');
+// New topics require a closed overview → interior → overview sequence for a live section.
+const newer=structuredClone(reg), newerReview=structuredClone(review);
+newer.eventDirection.demonstrations.liveSectionContinuity='return-v1';
+const section=newer.eventDirection.scenes.one.demonstrations[1];
+function validate(fn,input, report){
+  const messages=[];
+  if(fn===checkDemonstrations)fn(input,tl,(_,m)=>messages.push(m));
+  else fn(input,tl,report,(_,m)=>messages.push(m));
+  return messages.join(' ');
+}
+assert.match(validate(checkDemonstrations,newer),/return to the same landmark/);
+section.returnSection={wideIn:2,inside:12,wideBack:49,readUntil:91,recognizableBy:'contact with a notch beside it',wideResult:'the same contact now pulses',
+  timeChanges:[{frame:52,through:81,label:'День 4'}]};
+assert.equal(validate(checkDemonstrations,newer),'');
+const badCut=edit=>{const reg=structuredClone(newer);edit(reg.eventDirection.scenes.one.demonstrations[1].returnSection);return validate(checkDemonstrations,reg);};
+assert.match(badCut(r=>r.inside=18+1),/ordered overview/);
+assert.match(badCut(r=>r.wideBack=35),/readable changed outcome/);
+assert.match(badCut(r=>r.readUntil=58),/readable changed outcome/);
+assert.match(badCut(r=>delete r.timeChanges),/declare time skips/);
+assert.match(badCut(r=>r.timeChanges[0].through=59),/readable on-screen time label/);
+assert.match(badCut(r=>r.timeChanges[0].label='wow'),/time label/);
+assert.equal(badCut(r=>r.timeChanges=[]),'');
+const tr=newerReview.scenes[0].demonstrations[1];
+assert.match(validate(checkDemonstrationReview,newer,newerReview),/same-landmark recognition/);
+tr.returnSection={landmark:'die',wideIn:422,inside:432,wideBack:469,recognizedBy:'same notch beside the contact',
+  observedWideResult:'contact now lights up',timeLabelsComplete:true,timeLabels:[{frame:485,read:'День 4'}]};
+assert.equal(validate(checkDemonstrationReview,newer,newerReview),'');
+const badReview=edit=>{const report=structuredClone(newerReview);edit(report.scenes[0].demonstrations[1]);return validate(checkDemonstrationReview,newer,report);};
+assert.match(badReview(t=>t.returnSection.landmark='different-part'),/same-landmark recognition/);
+assert.match(badReview(t=>t.returnSection.wideBack=460),/same-landmark recognition/);
+assert.match(badReview(t=>t.frame=450),/outcome on return/);
+assert.match(badReview(t=>t.returnSection.timeLabels[0].read='День 5'),/viewer to read each time label/);
+assert.match(badReview(t=>t.returnSection.timeLabels[0].frame=451),/viewer to read each time label/);
+assert.match(badReview(t=>t.returnSection.timeLabelsComplete=false),/unmarked jumps/);
+console.log('Anatomy demonstrations: SVG components use shared geometry/state; controls, old formats, same-landmark return and blind phone-review gates pass');

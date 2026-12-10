@@ -29,13 +29,47 @@ if(process.argv.includes('--selftest')){
  assert.match(productionStagingProblems({...trial,scenes:[a]},opts).join(),/не все сцены/);
  const kept={...b,hero:a.hero,reuse:{from:'open',kind:'verification',shows:'Створка возвращается для сверки с исходным видом'}};
  assert.deepEqual(productionStagingProblems({version:1,scenes:[a,kept]},opts),[]);
- console.log('Production scenes: passes distinct scene actions and a deliberate callback; catches missing coverage, repetition, camera-only and unbound handoffs.');
+ assert.match(productionStagingProblems(trial,{...opts,explanationSelectionRequired:true}).join(),/версии 2/);
+ const choice={
+  question:'Почему глаз сначала не виден?',
+  why:'Положение одной створки даёт ответ без новых правил.',
+  choice:'literal',
+  options:{
+   literal:{idea:'Сдвинуть настоящую створку',verdict:'visible',action:a.action.what,result:a.result,newConcepts:[]},
+   comparison:{idea:'Поставить два вида окна рядом',verdict:'visible',action:'Сопоставить открытое и закрытое окно',result:'Глаз виден только в открытом окне',newConcepts:[]},
+   metaphor:{idea:'Заменить створку откидной крышкой',verdict:'visible',action:'Крышка коробки поворачивается',result:'Внутри коробки обнаруживается глаз',newConcepts:['петля коробки'],
+    mapping:[{image:'Крышка от коробки',meaning:'Перекрывающая окно створка'}],limit:'Форма и ось коробки не объясняют устройство настоящей створки.'},
+  },
+ };
+ const judge=({edit=()=>{},scene=a}={})=>{
+  const explanation=structuredClone(choice);edit(explanation);
+  return productionStagingProblems({version:2,scenes:[{...scene,explanation}]},{explanationSelectionRequired:true}).join('; ');
+ };
+ assert.equal(judge(),'');
+ assert.match(judge({edit:p=>{delete p.options.comparison;}}),/сравнение/);
+ assert.match(judge({edit:p=>{p.options.metaphor.idea=p.options.literal.idea;}}),/повторяет/);
+ assert.match(judge({edit:p=>{delete p.options.metaphor.limit;}}),/аналогия перестаёт/);
+ assert.match(judge({edit:p=>{p.options.metaphor.mapping.push({...p.options.metaphor.mapping[0]});}}),/деталь что означает/);
+ assert.match(judge({edit:p=>{p.options.literal={...p.options.literal,verdict:'needs-narration',why:'Причину может сообщить только диктор.'};}}),/не объясняет.*без озвучки/);
+ assert.match(judge({edit:p=>{p.choice='metaphor';}}),/самый простой.*прямой показ/);
+ assert.match(judge({edit:p=>{p.choice='comparison';}}),/самый простой.*прямой показ/);
+ assert.match(judge({scene:{...a,result:'Окно остаётся полностью закрытым'}}),/совпасть с постановочной/);
+ assert.match(judge({edit:p=>{p.options.literal.verdict='misleading';}}),/почему вариант не подходит/);
+ const m=choice.options.metaphor;
+ assert.equal(judge({scene:{...a,action:{...a.action,what:m.action},result:m.result},edit:p=>{
+  p.choice='metaphor';
+  p.options.literal={idea:'Показать невидимый объект напрямую',verdict:'not-applicable',why:'Настоящий процесс нельзя увидеть в этом масштабе.'};
+  p.options.comparison={idea:'Сопоставить два одинаковых вида',verdict:'needs-narration',why:'Разница существует только в словах.'};
+ }}),'');
+ console.log('Production scenes: passes distinct scene actions and a deliberate callback; catches missing coverage, repetition, camera-only, unbound handoffs and unclear or overcomplicated metaphors.');
 }else{
  const t=requireTopic('stage:check');
  const load=p=>fs.existsSync(p)?read(p):null;
  const scope=releaseScope(load(path.join(t.content,'scope-approval.json')),{slug:t.slug});
  const timeline=process.argv.includes('--timeline-check')?read(t.timeline):undefined;
- const result=productionStagingProblems(load(path.join(t.content,'production-scenes.json')),{scope,timeline});
+ const register=load(path.join(t.content,'visual-register.json'));
+ const result=productionStagingProblems(load(path.join(t.content,'production-scenes.json')),{
+  scope,timeline,explanationSelectionRequired:register?.explanationSelection?.required===true});
  if(result.length){console.error(result.join('\n'));process.exit(1);}
  console.log('Production scene plan passed its structural checks. Pixels, narration and independent visual approval are separate.');
 }

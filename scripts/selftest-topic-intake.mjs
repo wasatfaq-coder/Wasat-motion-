@@ -65,7 +65,7 @@ try {
   // Real CLI integrational fixture, with time fixed to the recorded snapshot only inside this test process.
   for(const file of ['scripts/topic-intake.mjs','scripts/new-topic.mjs','scripts/master.mjs','scripts/lib/topic.mjs','scripts/lib/topic-intake.mjs',
     'scripts/lib/topic-episode-planner.mjs','scripts/lib/short-platforms.mjs','scripts/lib/export-motion.mjs','scripts/lib/release-inputs.mjs',
-    'scripts/check-reference-release.mjs','docs/short-platform-profiles.json','src/Root.tsx']){
+    'scripts/check-reference-release.mjs','scripts/check-production-scenes.mjs','docs/short-platform-profiles.json','src/Root.tsx']){
     fs.mkdirSync(path.dirname(path.join(tmp,file)),{recursive:true});fs.copyFileSync(file,path.join(tmp,file));
   }
   // Master imports through a broad read-only graph.
@@ -88,6 +88,30 @@ try {
     assert.match(fs.readFileSync(path.join(dir,'brief.yaml'),'utf8'),/platform_target: both/);
     const reg=JSON.parse(fs.readFileSync(path.join(dir,'visual-register.json'),'utf8'));
     assert.equal(reg.scopePolicyVersion,1);
+    assert.equal(reg.explanationSelection.required,true);
+    const stageFile=path.join(dir,'production-scenes.json');
+    assert.deepEqual(JSON.parse(fs.readFileSync(stageFile,'utf8')),{version:2,scenes:[]});
+    const unit=releaseScope(JSON.parse(fs.readFileSync(path.join(dir,'scope-approval.json'),'utf8')),{slug:result.topic,now}).episode.unitIds[0];
+    const scene={id:'first',unit,hero:'scale',heroDescription:'Один и тот же столбец на шкале',
+      before:'Обе шкалы одинаковые',action:{kind:'compare',what:'Ось слева начинают выше'},
+      result:'Тот же столбец кажется больше',witness:'Цифра на столбце не изменилась'};
+    const stage=manifest=>{
+      fs.writeFileSync(stageFile,JSON.stringify(manifest));
+      return cmd('scripts/check-production-scenes.mjs','--topic',result.topic);
+    };
+    assert.match(stage({version:1,scenes:[scene]}).stderr,/версии 2/);
+    assert.match(stage({version:2,scenes:[scene]}).stderr,/до постановки/);
+    scene.explanation={question:'Как начало шкалы влияет на вид столбца?',
+      choice:'literal',why:'Достаточно одного столбца без дополнительных правил.',
+      options:{
+        literal:{idea:'Показать тот же столбец на смещённой оси',verdict:'visible',action:scene.action.what,result:scene.result,newConcepts:[]},
+        comparison:{idea:'Сопоставить два способа нарисовать те же данные',verdict:'visible',action:'Два графика кладут рядом на стол',result:'Одинаковое значение выглядит по-разному',newConcepts:[]},
+        metaphor:{idea:'Поднять предмет в игрушечном лифте',verdict:'misleading',why:'Предмет действительно поднялся бы, а данные не менялись.'}
+      }};
+    const stageResult=stage({version:2,scenes:[scene]});
+    assert.equal(stageResult.status,0,stageResult.stderr);
+    fs.writeFileSync(stageFile,JSON.stringify({version:2,scenes:[]}));
+
     assert.equal(reg.eventDirection.demonstrations.liveSectionContinuity,'return-v1');
     assert.equal(reg.series,'scales');
     assert.equal(JSON.parse(fs.readFileSync(path.join(dir,'scope-approval.json'),'utf8')).episodeIndex,index);

@@ -1,3 +1,5 @@
+import {explanationChoiceProblems} from './anatomy-explanation-choice.mjs';
+
 const key=x=>typeof x==='string'&&/^[a-z0-9][a-z0-9_-]*$/.test(x);
 const text=x=>typeof x==='string'&&x.trim().length>=8;
 const norm=x=>String(x??'').normalize('NFKC').toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -5,9 +7,11 @@ const kinds=new Set(['reveal','assemble','transfer','transform','measure','actua
 const reuseKinds=new Set(['carry','before-after','verification']);
 const isCamera=a=>/^(?:only camera|camera|zoom|pan |crop |ракурс|зум|камера|сдвиг камеры|смена крупности|титр)/iu.test(a.trim());
 
-export function productionStagingProblems(manifest,{scope,timeline}={}){
- if(manifest?.version!==1||!Array.isArray(manifest.scenes)||!manifest.scenes.length)
+export function productionStagingProblems(manifest,{scope,timeline,explanationSelectionRequired=false}={}){
+ if(![1,2].includes(manifest?.version)||!Array.isArray(manifest.scenes)||!manifest.scenes.length)
   return ['пустой постановочный план: добавьте отдельные сцены в production-scenes.json'];
+ if(explanationSelectionRequired&&manifest.version!==2)
+  return ['новая тема требует production-scenes.json версии 2 с отбором вариантов объяснения'];
  const issues=[],seen=new Set(),results=new Set(),firstUse=new Map(),approvedUnits=new Set(scope?.episode?.unitIds??[]),used=new Set();
  const actual=timeline?.scenes?.map(x=>x.id);
  let last=null;
@@ -26,6 +30,7 @@ export function productionStagingProblems(manifest,{scope,timeline}={}){
   if(!text(c?.before)||!text(c?.action?.what)||!text(c?.result)||!kinds.has(c?.action?.kind)||
     (text(c?.action?.what)&&isCamera(c.action.what))||norm(c?.before)===norm(c?.result)||norm(c?.action?.what)===norm(c?.result))
    issue('опишите разные видимые состояния до и после и действие; смена ракурса или титра не считается');
+  if(manifest.version===2)for(const message of explanationChoiceProblems(c))issue(message);
   if(!text(c?.witness))issue('укажите деталь, по которой результат виден без озвучки');
   if(results.has(norm(c?.result))&&text(c?.result))issue('тот же результат уже показан: план-дубль не считается сценой');
   if(text(c?.result))results.add(norm(c.result));

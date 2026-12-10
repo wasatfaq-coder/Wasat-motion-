@@ -105,7 +105,8 @@ check('whole script mapped to visual beats',speechProblems.length === 0,speechPr
 if (scope) {
   const coverage = scopeCoverageProblems(scope,referenceRegister,tl);
   check('approved learning scope',coverage.length===0,coverage.join('; ')||'each approved block has a timed visible result');
-  const staging=productionStagingProblems(readOptional(path.join(TOPIC.content,'production-scenes.json')),{scope,timeline:tl});
+  const staging=productionStagingProblems(readOptional(path.join(TOPIC.content,'production-scenes.json')),{scope,timeline:tl,
+    explanationSelectionRequired:referenceRegister.explanationSelection?.required===true});
   check('separately authored production scenes',staging.length===0,staging.join('; ')||'a distinct action and handoff are declared for every scene');
 }
 const runGate = (name, args) => {

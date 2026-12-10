@@ -1,3 +1,4 @@
+import {FrontalCaption, SvgLabel} from '../../components/SvgCopy';
 import {useCurrentFrame,useVideoConfig} from 'remotion';
 import {AnatomyStage,Kit} from '../../lib/anatomy';
 import {Point3,K} from '../../lib/assembly';
@@ -17,7 +18,7 @@ type P=[number,number];
 const path=(a:readonly XY[],close=false)=>K.pathOf(a.map(([x,y]):P=>[x,y]),close);
 const mixPt=(a:XY,b:XY,q:number):P=>[m(a[0],b[0],q),m(a[1],b[1],q)];
 const renderShadow=(x:number,y:number,rx:number,ry:number)=><ellipse cx={x} cy={y} rx={rx} ry={ry} fill="url(#lh-shadow)"/>;
-const sub=(x:number,y:number,label:string)=><text x={x} y={y} textAnchor="middle" fill={C.inkSoft} fontWeight="680" fontFamily={FONT} fontSize="33">{label}</text>;
+const sub=(x:number,y:number,label:string)=><FrontalCaption x={x} y={y} textAnchor="middle" fill={C.inkSoft} fontWeight="680" fontFamily={FONT} fontSize="33">{label}</FrontalCaption>;
 const line=(points:readonly XY[],alpha=1)=> <path d={path(points)} stroke={C.inkSoft} strokeWidth="4" strokeDasharray="9 10" opacity={alpha} fill="none" strokeLinecap="round"/>;
 const tileOutline=(x:number,y:number,w:number,h:number,opacity=1)=><rect x={x} y={y} width={w} height={h} rx="4" fill="none" stroke={C.accent} strokeWidth="5" opacity={opacity}/>;
 const TONE=[C.fillLight,C.wallLeft,C.fillDark,C.inkSoft];
@@ -351,7 +352,7 @@ export const GpuLighthouse=()=>{
    <rect width="1080" height="1920" fill={C.bg}/>
    <rect x="39" y="324" width="1002" height="1448" rx="37" fill="url(#lh-paper)"/>
    <path d="M69 176H1011" stroke={C.inkSoft} strokeWidth="2.2" opacity=".48"/>
-   <text x="69" y="145" fontFamily={FONT} fill={C.inkSoft} fontWeight="760" fontSize="31" letterSpacing="3">{shot.kicker}</text>
+   <SvgLabel purpose="chapter-mark" x="69" y="145" fontFamily={FONT} fill={C.inkSoft} fontWeight="760" fontSize="31" letterSpacing="3">{shot.kicker}</SvgLabel>
    <Art t={seconds}/>
   </svg>
   <div style={{position:'absolute',top:205,left:69,right:69,fontFamily:FONT,fontSize:61,lineHeight:1.04,letterSpacing:-1.6,

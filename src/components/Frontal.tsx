@@ -1,3 +1,4 @@
+import {SvgLabel} from './SvgCopy';
 import React from 'react';
 import {COLORS, STROKE, TYPE, TYPE_FLOOR} from '../theme/tokens';
 import {fontFamily} from '../theme/font';
@@ -48,9 +49,9 @@ export const Plate: React.FC<PlateProps> = ({at, text, to, size = TYPE.label, ac
       <g transform={`translate(${x} ${y}) scale(${s})`}>
         <rect x={-w / 2 + 5} y={-h / 2 + 5} width={w} height={h} rx={h * 0.28} fill={COLORS.fillDark} />
         <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h * 0.28} fill={COLORS.fillLight} stroke={COLORS.ink} strokeWidth={STROKE.main} />
-        <text y={size * 0.36} textAnchor="middle" fontFamily={fontFamily} fontWeight={TYPE.weightBold} fontSize={size} fill={accent ? COLORS.accent : COLORS.ink}>
+        <SvgLabel purpose="callout" y={size * 0.36} textAnchor="middle" fontFamily={fontFamily} fontWeight={TYPE.weightBold} fontSize={size} fill={accent ? COLORS.accent : COLORS.ink}>
           {text}
-        </text>
+        </SvgLabel>
       </g>
     </g>
   );
@@ -109,13 +110,13 @@ export const FrontalChart: React.FC<ChartProps> = ({x, y, w, h, kind, data, unit
       <rect x={x + 6} y={y + 6} width={w} height={h} rx={22} fill={COLORS.fillDark} />
       <rect x={x} y={y} width={w} height={h} rx={22} fill={COLORS.fillLight} stroke={COLORS.ink} strokeWidth={STROKE.main} />
       {title ? (
-        <text x={x + pad} y={y + 46} fontSize={34} fill={COLORS.ink} {...font}>
+        <SvgLabel purpose="chart-label" x={x + pad} y={y + 46} fontSize={34} fill={COLORS.ink} {...font}>
           {title}
-        </text>
+        </SvgLabel>
       ) : null}
-      <text x={x + w - pad} y={y + (title ? 46 : 40)} textAnchor="end" fontSize={TYPE_FLOOR.auxiliary} fill={COLORS.inkSoft} {...font}>
+      <SvgLabel purpose="chart-label" x={x + w - pad} y={y + (title ? 46 : 40)} textAnchor="end" fontSize={TYPE_FLOOR.auxiliary} fill={COLORS.inkSoft} {...font}>
         {unit}
-      </text>
+      </SvgLabel>
       {/* zero baseline: the axis starts at 0 */}
       <line x1={px0 - 8} y1={py0} x2={px1} y2={py0} stroke={COLORS.ink} strokeWidth={STROKE.main} strokeLinecap="round" />
       {kind === 'line' ? <path d={drawn} fill="none" stroke={COLORS.ink} strokeWidth={STROKE.main} strokeLinejoin="round" strokeLinecap="round" /> : null}
@@ -130,13 +131,13 @@ export const FrontalChart: React.FC<ChartProps> = ({x, y, w, h, kind, data, unit
             ) : null}
             {kind === 'line' && g > 0 ? <circle cx={cx} cy={vy(d.value)} r={9} fill={on ? COLORS.accent : COLORS.fillLight} stroke={COLORS.ink} strokeWidth={STROKE.secondary} /> : null}
             {values && g >= 1 ? (
-              <text x={cx} y={vy(d.value) - 16} textAnchor="middle" fontSize={valueSize} fill={on ? COLORS.accent : COLORS.ink} {...font}>
+              <SvgLabel purpose="chart-value" x={cx} y={vy(d.value) - 16} textAnchor="middle" fontSize={valueSize} fill={on ? COLORS.accent : COLORS.ink} {...font}>
                 {format(d.value)}
-              </text>
+              </SvgLabel>
             ) : null}
-            <text x={cx} y={py0 + 38} textAnchor="middle" fontSize={labelSize} fill={COLORS.inkSoft} {...font}>
+            <SvgLabel purpose="chart-label" x={cx} y={py0 + 38} textAnchor="middle" fontSize={labelSize} fill={COLORS.inkSoft} {...font}>
               {d.label}
-            </text>
+            </SvgLabel>
           </g>
         );
       })}
@@ -147,9 +148,9 @@ export const FrontalChart: React.FC<ChartProps> = ({x, y, w, h, kind, data, unit
 
 /** The source and date under a plate, ≥ 26 px (regulation v3.0, section 10). */
 export const SourceLine: React.FC<{x: number; y: number; text: string; dark?: boolean}> = ({x, y, text, dark}) => (
-  <text x={x} y={y} fontFamily={fontFamily} fontWeight={TYPE.weightMedium} fontSize={TYPE_FLOOR.auxiliary} fill={dark ? COLORS.fillMid : COLORS.inkSoft}>
+  <SvgLabel purpose="chart-label" x={x} y={y} fontFamily={fontFamily} fontWeight={TYPE.weightMedium} fontSize={TYPE_FLOOR.auxiliary} fill={dark ? COLORS.fillMid : COLORS.inkSoft}>
     {text}
-  </text>
+  </SvgLabel>
 );
 
 /** A counter value at progress t (0..1): fast at first, a strong slow-down, landing exactly on `to` at t = 1, the
@@ -177,12 +178,12 @@ export const CounterPlate: React.FC<{x: number; y: number; t: number; to: number
   return (
     <g>
       {plateBox(x, y, w, h, dark)}
-      <text x={x + 32} y={y + 82} fontFamily={fontFamily} fontWeight={TYPE.weightBold} fontSize={size} fill={accent ? COLORS.accent : ink} style={{fontVariantNumeric: 'tabular-nums'}}>
+      <SvgLabel purpose="chart-value" x={x + 32} y={y + 82} fontFamily={fontFamily} fontWeight={TYPE.weightBold} fontSize={size} fill={accent ? COLORS.accent : ink} style={{fontVariantNumeric: 'tabular-nums'}}>
         {text}
-      </text>
-      <text x={x + 32} y={y + 128} fontFamily={fontFamily} fontWeight={TYPE.weightMedium} fontSize={TYPE_FLOOR.figure} fill={dark ? COLORS.fillMid : COLORS.inkSoft}>
+      </SvgLabel>
+      <SvgLabel purpose="chart-label" x={x + 32} y={y + 128} fontFamily={fontFamily} fontWeight={TYPE.weightMedium} fontSize={TYPE_FLOOR.figure} fill={dark ? COLORS.fillMid : COLORS.inkSoft}>
         {unit}
-      </text>
+      </SvgLabel>
       {source ? <SourceLine x={x + 8} y={y + h + 34} text={source} dark={dark} /> : null}
     </g>
   );
@@ -200,22 +201,22 @@ export const ListPlate: React.FC<{x: number; y: number; w: number; rows: [string
     <g>
       {plateBox(x, y, w, h, dark)}
       {title ? (
-        <text x={x + 28} y={y + 42} fontSize={34} fill={ink} {...font}>
+        <SvgLabel purpose="chart-label" x={x + 28} y={y + 42} fontSize={34} fill={ink} {...font}>
           {title}
-        </text>
+        </SvgLabel>
       ) : null}
       {rows.map(([a, b], i) => {
         const k = clamp01(show * rows.length - i);
         const on = highlight === i;
         return (
           <g key={i} opacity={k}>
-            <text x={x + 28} y={y + head + rowH * (i + 0.7)} fontSize={36} fill={on ? COLORS.accent : ink} {...font}>
+            <SvgLabel purpose="chart-label" x={x + 28} y={y + head + rowH * (i + 0.7)} fontSize={36} fill={on ? COLORS.accent : ink} {...font}>
               {a}
-            </text>
+            </SvgLabel>
             {b ? (
-              <text x={x + w - 28} y={y + head + rowH * (i + 0.7)} textAnchor="end" fontSize={36} fill={on ? COLORS.accent : ink} {...font} style={{fontVariantNumeric: 'tabular-nums'}}>
+              <SvgLabel purpose="chart-value" x={x + w - 28} y={y + head + rowH * (i + 0.7)} textAnchor="end" fontSize={36} fill={on ? COLORS.accent : ink} {...font} style={{fontVariantNumeric: 'tabular-nums'}}>
                 {b}
-              </text>
+              </SvgLabel>
             ) : null}
           </g>
         );

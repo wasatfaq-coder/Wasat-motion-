@@ -1,3 +1,4 @@
+import {SvgLabel} from '../../components/SvgCopy';
 import {anatomyProjection, Kit} from '../../lib/anatomy';
 import {Assembly,K,Point3} from '../../lib/assembly';
 import {COLORS} from '../../theme/tokens';
@@ -37,8 +38,8 @@ const view=(focus:Point3,loc:P2,scale:number,proj:K.Projection=PROJ)=>{
   }};
 };
 const Word=({x,y,text,hot=false,size=35}: {x:number;y:number;text:string;hot?:boolean;size?:number})=>
-  <text x={x} y={y} textAnchor="middle" fontFamily={FONT} fontSize={size} fontWeight="700"
-    fill={hot?COLORS.accent:COLORS.ink} paintOrder="stroke" stroke={COLORS.bg} strokeWidth="7">{text}</text>;
+  <SvgLabel purpose="callout" x={x} y={y} textAnchor="middle" fontFamily={FONT} fontSize={size} fontWeight="700"
+    fill={hot?COLORS.accent:COLORS.ink} paintOrder="stroke" stroke={COLORS.bg} strokeWidth="7">{text}</SvgLabel>;
 const Leader=({p,to,text,hot=false,alpha=1}:{p:P2;to:P2;text:string;hot?:boolean;alpha?:number})=>{
   const col=hot?COLORS.accent:COLORS.inkSoft;
   const half=text.length*9;

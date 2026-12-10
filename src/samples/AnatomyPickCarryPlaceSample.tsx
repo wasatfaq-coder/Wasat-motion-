@@ -1,3 +1,4 @@
+import {FrontalCaption, SvgLabel} from '../components/SvgCopy';
 import {useCurrentFrame,useVideoConfig} from 'remotion';
 import * as K from '../vendor/anatomy/iso-kit';
 import {AnatomyStage} from '../lib/anatomy';
@@ -60,9 +61,9 @@ function Stage({close}:{close:boolean}){
       aria-label={`Манекен: ${title[sample.phase]}. ${clear}`}>
       <defs><clipPath id="pick-carry-view"><rect x="34" y="338" width="1012" height="1284" rx="28"/></clipPath></defs>
       <rect width="1080" height="1920" fill={C.bg}/>
-      <text x="74" y="119" fill={C.inkSoft} fontFamily={captions} fontWeight={650} fontSize={34}>{clear}</text>
+      <SvgLabel purpose="chapter-mark" x="74" y="119" fill={C.inkSoft} fontFamily={captions} fontWeight={650} fontSize={34}>{clear}</SvgLabel>
       <path d="M75 154H1005" stroke={C.inkSoft} strokeWidth="2"/>
-      <text x="70" y="255" fill={C.ink} fontFamily={captions} fontWeight={760} fontSize={72}>{title[sample.phase]}</text>
+      <FrontalCaption x="70" y="255" fill={C.ink} fontFamily={captions} fontWeight={760} fontSize={72}>{title[sample.phase]}</FrontalCaption>
       <g clipPath="url(#pick-carry-view)">
         <g transform={profile.transform}>
           <path d={plate(-10,62,-17,18,-.045,P)} fill={C.wallLeft} opacity=".58" stroke={C.inkSoft} strokeWidth="2"/>
@@ -75,7 +76,7 @@ function Stage({close}:{close:boolean}){
       <path d="M74 1676H1005" stroke={C.inkSoft} strokeWidth="2" opacity=".65"/>
       {ticks.map(([label,mark],i)=><g key={label} transform={`translate(${88+i*185} 1757)`}>
         <circle cy="-40" r="7" fill={time>=mark?C.ink:C.inkSoft} opacity={time>=mark?1:.46}/>
-        <text fill={time>=mark?C.ink:C.inkSoft} fontSize="27" fontFamily={captions} fontWeight={time>=mark?700:500}>{label}</text>
+        <SvgLabel purpose="ui-label" fill={time>=mark?C.ink:C.inkSoft} fontSize="27" fontFamily={captions} fontWeight={time>=mark?700:500}>{label}</SvgLabel>
       </g>)}
     </svg>
   </AnatomyStage>;

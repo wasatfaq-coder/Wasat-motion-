@@ -1,3 +1,4 @@
+import {SvgLabel} from '../../components/SvgCopy';
 import {Kit} from '../../lib/anatomy';
 import {K,Point3} from '../../lib/assembly';
 import {COLORS} from '../../theme/tokens';
@@ -34,8 +35,8 @@ export const anchor=(projection:Project,p:Point3,location:P2,s:number)=>{
 const shadow=(cx:number,cy:number,rx:number,ry:number)=><ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#event-ground)"/>;
 export const Outline=({p,size,glow=1}:{p:P2;size:number;glow?:number})=>
   <circle cx={p[0]} cy={p[1]} r={size} fill="none" stroke={C.accent} strokeWidth="4" opacity={glow}/>;
-export const Tag=({x,y,children}:{x:number;y:number;children:string})=><text x={x} y={y} fill={C.ink} fontFamily={FONT} fontSize="39" fontWeight="730" textAnchor="middle"
-  paintOrder="stroke" stroke={C.bg} strokeWidth="7" strokeLinejoin="round">{children}</text>;
+export const Tag=({x,y,children}:{x:number;y:number;children:string})=><SvgLabel purpose="callout" x={x} y={y} fill={C.ink} fontFamily={FONT} fontSize="39" fontWeight="730" textAnchor="middle"
+  paintOrder="stroke" stroke={C.bg} strokeWidth="7" strokeLinejoin="round">{children}</SvgLabel>;
 export const Lead=({from,to,label,alpha=1}:{from:P2;to:P2;label:string;alpha?:number})=><g opacity={alpha}>
   <path d={`M${from[0]} ${from[1]}L${(from[0]+to[0])/2} ${to[1]-15}H${to[0]}`} stroke={C.inkSoft} strokeWidth="3" fill="none"/>
   <circle cx={from[0]} cy={from[1]} r="5" fill={C.fillLight} stroke={C.inkSoft} strokeWidth="2"/>

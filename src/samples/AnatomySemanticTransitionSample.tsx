@@ -1,3 +1,4 @@
+import {FrontalCaption, SvgLabel} from '../components/SvgCopy';
 import {useCurrentFrame, useVideoConfig} from 'remotion';
 import {AnatomySemanticTransition} from '../components/AnatomySemanticTransition';
 import {AnatomyStage} from '../lib/anatomy';
@@ -23,7 +24,7 @@ export function AnatomySemanticTransitionSample() {
   return <AnatomyStage><svg viewBox="0 0 1080 1920" width="100%" height="100%" role="img" fontFamily={fontFamily}
     aria-label="Добавляем один ряд из восьми клеток. 8 × 3 = 24 превращается в 8 × 4 = 32.">
     <rect width="1080" height="1920" fill={C.bg}/>
-    <text x="88" y="466" fontSize="57" fontWeight={750} fill={C.ink}>Добавим один ряд</text>
+    <FrontalCaption x="88" y="466" fontSize="57" fontWeight={750} fill={C.ink}>Добавим один ряд</FrontalCaption>
     <AnatomySemanticTransition plan={plan} seconds={seconds} labelHeight={94}/>
     {Array.from({length: 32}, (_, i) => {
       const x=160+i%8*98,y=1000+Math.floor(i/8)*92;
@@ -33,8 +34,8 @@ export function AnatomySemanticTransitionSample() {
         {row>0&&<rect x={x} y={y+(1-row)*66} width="74" height="68" rx="8" fill={C.accent} stroke={C.inkSoft} strokeWidth="4" opacity={row}/>}
       </g>;
     })}
-    <text x="540" y="1485" textAnchor="middle" fontSize="44" fontWeight={700} fill={C.ink}>
+    <SvgLabel purpose="chart-value" x="540" y="1485" textAnchor="middle" fontSize="44" fontWeight={700} fill={C.ink}>
       {seconds < plan.end ? 'В каждом ряду по 8 клеток' : 'На 8 клеток больше'}
-    </text>
+    </SvgLabel>
   </svg></AnatomyStage>;
 }

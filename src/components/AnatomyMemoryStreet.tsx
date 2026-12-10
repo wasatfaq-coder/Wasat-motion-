@@ -1,3 +1,4 @@
+import {SvgLabel} from './SvgCopy';
 import {useId} from 'react';
 import * as K from '../vendor/anatomy/iso-kit';
 import {Kit} from '../lib/anatomy';
@@ -114,7 +115,7 @@ function BakerySign(){
   <W x={sign.x} y={sign.y} w={sign.w} d={sign.depth} z={z} h={sign.h} r={.32} light/>
   <g transform={isoX(sign.x,sign.y+sign.depth+.02,z+sign.h)} fill={C.ink} fontFamily="Rubik, system-ui, sans-serif">
    <circle cx="2.2" cy="5" r=".45"/><circle cx={sign.w-2.2} cy="5" r=".45"/>
-   <text x={sign.w/2} y="7.45" textAnchor="middle" fontSize="6.75" fontWeight="760" letterSpacing=".50">ПЕКАРНЯ</text>
+   <SvgLabel purpose="object-marking" x={sign.w/2} y="7.45" textAnchor="middle" fontSize="6.75" fontWeight="760" letterSpacing=".50">ПЕКАРНЯ</SvgLabel>
   </g>
  </g>;
 }

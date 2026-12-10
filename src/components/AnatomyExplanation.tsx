@@ -1,3 +1,4 @@
+import {FrontalCaption, SvgLabel} from './SvgCopy';
 import {useId,type ReactNode} from 'react';
 import {AnatomyStage} from '../lib/anatomy';
 import {COLORS as C} from '../theme/tokens';
@@ -29,9 +30,9 @@ export function AnatomyExplanation({sample,kicker,children,instrument}:{
    </defs>
    <rect width="1080" height="1920" fill={C.bg}/>
    <path d="M66 268h45" stroke={C.accent} strokeWidth="5" strokeLinecap="round"/>
-   <text x="128" y="279" fontWeight="650" fontSize="27" letterSpacing="2.1" fill={C.inkSoft}>{kicker}</text>
-   <text x="63" y="365" fontWeight="750" fontSize="65" fill={C.ink}>{sample.caption[0]}</text>
-   {sample.caption[1]&&<text x="66" y="416" fontSize="31" fontWeight="520" fill={C.inkSoft}>{sample.caption[1]}</text>}
+   <SvgLabel purpose="chapter-mark" x="128" y="279" fontWeight="650" fontSize="27" letterSpacing="2.1" fill={C.inkSoft}>{kicker}</SvgLabel>
+   <FrontalCaption x="63" y="365" fontWeight="750" fontSize="65" fill={C.ink}>{sample.caption[0]}</FrontalCaption>
+   {sample.caption[1]&&<FrontalCaption x="66" y="416" fontSize="31" fontWeight="520" fill={C.inkSoft}>{sample.caption[1]}</FrontalCaption>}
    <g mask={'url(#'+uid+'field)'}><g transform={'translate('+x+' '+y+') scale('+scale+')'}>{children}</g></g>
    {instrument}
   </svg>

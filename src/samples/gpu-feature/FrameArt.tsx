@@ -1,3 +1,4 @@
+import {SvgLabel} from '../../components/SvgCopy';
 import {COLORS, TYPE} from '../../theme/tokens';
 import {MOUNTAIN} from './FrameWorld';
 
@@ -12,7 +13,7 @@ export const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 export const ease=(n:number)=>{const a=clamp(n);return a*a*(3-2*a);};
 export const cue=(t:number,a:number,b:number)=>ease((t-a)/(b-a));
 export const morph=(a:number,b:number,p:number)=>mix(a,b,ease(p));
-const write=(label:string,x:number,y:number,hot=false)=><text x={x} y={y} fill={hot?COLORS.accent:COLORS.ink} fontFamily={FONT} fontSize={34} fontWeight={700} textAnchor="middle">{label}</text>;
+const write=(label:string,x:number,y:number,hot=false)=><SvgLabel purpose="callout" x={x} y={y} fill={hot?COLORS.accent:COLORS.ink} fontFamily={FONT} fontSize={34} fontWeight={700} textAnchor="middle">{label}</SvgLabel>;
 
 export const MeshArt=({p}:{p:number})=><g transform="translate(52 560)">
   <rect x="0" y="0" width="975" height="602" rx="26" fill={COLORS.fillMid} stroke={COLORS.fillDark} strokeWidth="2.5"/>

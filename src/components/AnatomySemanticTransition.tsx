@@ -1,3 +1,4 @@
+import {SvgLabel} from './SvgCopy';
 import type {ReactNode} from 'react';
 import {semanticTransitionAt, type SemanticState, type SemanticTransitionPlan} from '../lib/anatomy-semantic-transition';
 import {COLORS} from '../theme/tokens';
@@ -24,9 +25,9 @@ export function AnatomySemanticTransition({plan, seconds, labelHeight = 58, draw
         {term.layers.map((layer) => (
           <g key={layer.key} opacity={layer.opacity} transform={`translate(0 ${layer.lift * labelHeight})`}>
             {draw ? draw(layer.value, {term, layer, labelHeight}) :
-              <text y={labelHeight * 0.31} fontSize={labelHeight} fontWeight={750} textAnchor="middle" fill={COLORS.ink}>
+              <SvgLabel purpose="chart-label" y={labelHeight * 0.31} fontSize={labelHeight} fontWeight={750} textAnchor="middle" fill={COLORS.ink}>
                 {layer.value}
-              </text>}
+              </SvgLabel>}
           </g>
         ))}
         {term.emphasis > 0 && (marker ? marker(term, labelHeight) :

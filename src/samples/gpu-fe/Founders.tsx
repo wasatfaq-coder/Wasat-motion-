@@ -1,3 +1,4 @@
+import {FrontalCaption, SvgLabel} from '../../components/SvgCopy';
 import React from 'react';
 import {interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 import {AnatomyStage, Kit} from '../../lib/anatomy';
@@ -34,7 +35,7 @@ const Mark = ({dot, to, label, hot=false, n=1}: {dot:Flat;to:Flat;label:string;h
     <path d={leader} fill="none" stroke={COLORS.bg} strokeWidth="5.6"/>
     <path d={leader} fill="none" stroke={color} strokeWidth="2.8"/>
     <circle cx={dot[0]} cy={dot[1]} r="7" fill={color} stroke={COLORS.bg} strokeWidth="2.5"/>
-    <text {...note} x={tx} y={to[1]-16} textAnchor="middle" paintOrder="stroke" stroke={COLORS.bg} strokeWidth="8">{label}</text>
+    <SvgLabel purpose="callout" {...note} x={tx} y={to[1]-16} textAnchor="middle" paintOrder="stroke" stroke={COLORS.bg} strokeWidth="8">{label}</SvgLabel>
   </g>;
 };
 
@@ -106,9 +107,9 @@ export const FoundersPilot: React.FC = () => {
       <rect x="53" y="544" width="974" height="792" rx="34" fill="url(#fe-paper-dots)"/>
       <ellipse cx="535" cy={isCut?1081:stage===4?860:1120} rx="465" ry="118" fill="url(#fe-shadow)"/>
       <path d="M65 190H1015" fill="none" stroke={COLORS.inkSoft} strokeWidth="2" opacity=".57"/>
-      {sectionName && <text x="66" y="160" {...note} fontSize="30" letterSpacing="2.6">{sectionName}</text>}
-      <text x="63" y="318" {...note} fontSize="104" fontWeight="800">{labels[stage][0]}</text>
-      <text x="63" y="428" {...note} fontSize="104" fontWeight="800">{labels[stage][1]}</text>
+      {sectionName && <SvgLabel purpose="chapter-mark" x="66" y="160" {...note} fontSize="30" letterSpacing="2.6">{sectionName}</SvgLabel>}
+      <FrontalCaption x="63" y="318" {...note} fontSize="104" fontWeight="800">{labels[stage][0]}</FrontalCaption>
+      <FrontalCaption x="63" y="428" {...note} fontSize="104" fontWeight="800">{labels[stage][1]}</FrontalCaption>
       {isCard && <>
         {renderOpen && <Kit transform={card.transform} svg={renderOpen}/>}
         {renderLid && <Kit transform={card.transform} svg={renderLid} opacity={coverFade}/>}

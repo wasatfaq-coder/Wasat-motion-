@@ -3,6 +3,7 @@ import {Composition} from 'remotion';
 import {FORMAT} from './theme/format';
 import {MandelaEffectMain, MandelaEffectSelected} from './projects/mandela-effect/Main';
 import {MandelaEffectCover} from './projects/mandela-effect/Cover';
+import {MandelaWordStudy} from './projects/mandela-effect/WordStudy';
 import {MandelaEffectAnimatic, MANDELA_DRAFT_FRAMES} from './projects/mandela-effect/Animatic';
 import {episodeSchema} from './components/Episode';
 import {AnatomyStyleSample} from './samples/AnatomyStyleSample';
@@ -74,6 +75,7 @@ export const RemotionRoot: React.FC = () => (
     calculateMetadata={({props}) => ({durationInFrames: Math.max(1, MandelaEffectSelected(props.onlyScenes).reduce((a, s) => a + s.durationInFrames, 0))})}
   />
   <Composition id="MandelaEffectCover" component={MandelaEffectCover} schema={anatomyCoverSchema} width={FORMAT.width} height={FORMAT.height} fps={FORMAT.fps} durationInFrames={1} defaultProps={{variant: 'a' as const}} />
+  <Composition id="MandelaWordStudy" component={MandelaWordStudy} {...FORMAT} durationInFrames={26*FORMAT.fps}/>
   <Composition id="MandelaEffectAnimatic" component={MandelaEffectAnimatic} {...FORMAT} durationInFrames={MANDELA_DRAFT_FRAMES}/>
   {/* topic compositions: scripts/new-topic.mjs inserts new topics above this line */}
   </>

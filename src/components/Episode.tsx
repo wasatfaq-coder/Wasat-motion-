@@ -17,9 +17,18 @@ export const episodeSchema = z.object({
 export type EpisodeProps = z.infer<typeof episodeSchema>;
 export type SceneMap = Record<string, React.FC<{scene: SceneData}>>;
 
-/** Scenes included in a render: all implemented ones, or the subset passed in props. */
-export const selectScenes = (timeline: Timeline, scenes: SceneMap, only: string[]) =>
-  timeline.scenes.filter((s) => scenes[s.id] && (only.length === 0 || only.includes(s.id)));
+/** An explicit subset is a preview. A requested scene must have artwork. */
+export const selectScenes = (timeline: Timeline, scenes: SceneMap, only: string[]) => {
+  const requested = only.length ? only : timeline.scenes.map(s => s.id);
+  const known = new Set(timeline.scenes.map(s => s.id));
+  for (const id of requested) {
+    if (!known.has(id) || !Object.prototype.hasOwnProperty.call(scenes, id)) {
+      throw new Error(`Missing timed scene or artwork: ${id}`);
+    }
+  }
+  const selected = new Set(requested);
+  return timeline.scenes.filter(s => selected.has(s.id));
+};
 
 export const Episode: React.FC<EpisodeProps & {timeline: Timeline; scenes: SceneMap; captionsFrom?: (scene: SceneData) => number}> = ({
   muteVoice,

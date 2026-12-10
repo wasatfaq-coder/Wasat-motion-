@@ -1,0 +1,51 @@
+import {useCurrentFrame} from 'remotion';
+import {AnatomyExplanation, EXPLANATION_FIELD} from '../../components/AnatomyExplanation';
+import {compileExplanationScore} from '../../lib/anatomy-explanation-score';
+import {FORMAT} from '../../theme/format';
+import {COLORS} from '../../theme/tokens';
+
+// Replace the drawing and action with the first observable claim of your topic.
+// The study has its own Studio composition. It contributes no frames to Main.
+const score = compileExplanationScore({
+  fps: FORMAT.fps,
+  viewport: EXPLANATION_FIELD,
+  initial: {position: 0, separation: 0},
+  beats: [{
+    id: 'place',
+    until: 4,
+    caption: ['Куда идёт запрос?'],
+    view: {field: [0, 0, 800, 900], visible: [{part: 'piece', box: [80, 330, 710, 530]}]},
+    visibleResult: ['piece'],
+    changes: [{channel: 'position', to: 1, timing: {start: 0.8, end: 2.8}}],
+  }, {
+    id: 'reveal',
+    until: 8,
+    caption: ['Что внутри сервера?'],
+    handoff: {kind: 'cut', answerTo: 'place'},
+    view: {field: [0, 0, 800, 900], visible: [{part: 'layers', box: [505, 165, 735, 535]}]},
+    visibleResult: ['layers'],
+    changes: [{channel: 'separation', to: 1, timing: {start: 4.4, end: 6.7}}],
+  }],
+});
+
+export const studyFrames = score.totalFrames;
+export function ActionStudy() {
+  const sample = score.sample(useCurrentFrame());
+  const x = 140 + 480 * sample.state.position;
+  return <AnatomyExplanation sample={sample} kicker="Черновик действия">
+    <path d="M75 515H710" fill="none" stroke={COLORS.inkSoft} strokeWidth={5}/>
+    {[0, 1, 2].map(layer => {
+      const y = 480 - layer * (19 + 103 * sample.state.separation);
+      return <g key={layer} transform={`translate(0 ${y})`}>
+        <path d="M512 0l38 -25h179l-38 25Z" fill={COLORS.fillLight} stroke={COLORS.ink} strokeWidth={4}/>
+        <path d="M512 0h179v17H512Zm179 0 38 -25v17l-38 25Z" fill={COLORS.fillDark} stroke={COLORS.ink} strokeWidth={4}/>
+        {layer === 1 && <path d="M550 -5l15 -10h67l-15 10Z" fill={COLORS.inkSoft}/>}
+        {layer === 0 && <circle cx={655} cy={8} r={5} fill={sample.state.position === 1 ? COLORS.accent : COLORS.inkSoft}/>}
+      </g>;
+    })}
+    {sample.state.position < 1 && <g transform={`translate(${x} 508)`}>
+      <rect x={-33} y={-21} width={66} height={38} rx={4} fill={COLORS.fillLight} stroke={COLORS.accent} strokeWidth={4}/>
+      <path d="M-31 -18L0 2l31 -20" fill="none" stroke={COLORS.accent} strokeWidth={4}/>
+    </g>}
+  </AnatomyExplanation>;
+}

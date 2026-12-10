@@ -2,9 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import {compareAppearancePreview} from './appearance-preview-match.mjs';
 import {checkAnatomyStyle} from './anatomy-style.mjs';
 import {digestFile,fingerprintFrameSource} from './frame-determinism.mjs';
 import {checkReferenceFidelity,checkReferenceFidelityReview} from './reference-fidelity.mjs';
+import {inspectProductionReadiness,productionFlowPolicy} from './production-readiness.mjs';
 import {pascalOf} from './topic.mjs';
 
 const read=file=>JSON.parse(fs.readFileSync(file,'utf8'));
@@ -36,7 +38,7 @@ function pngDigest(file){
  return {sha256:digestFile(file),pixelSha256:createHash('sha256').update(p).digest('hex')};
 }
 export function appearancePolicy(register){
- return register?.appearancePolicyVersion!==undefined || register?.appearancePreflight?.required===true;
+ return productionFlowPolicy(register) || register?.appearancePolicyVersion!==undefined || register?.appearancePreflight?.required===true;
 }
 export function canonicalAppearanceTopic(root,slug){
  reject(key(slug),'a valid project topic is required');
@@ -44,11 +46,17 @@ export function canonicalAppearanceTopic(root,slug){
  return {slug,content,register:read(path.join(content,'visual-register.json')),
   timelinePath:path.resolve(root,'src','projects',slug,'data','timeline.json')};
 }
-export function verifyAppearance(root,slug,{identityOnly=false}={}){
+export function verifyAppearance(root,slug,{identityOnly=false,includeWitnesses=false}={}){
  const t=canonicalAppearanceTopic(root,slug),reg=t.register;
  if(!identityOnly&&!appearancePolicy(reg))return null;
  reject(reg.appearancePolicyVersion===1&&reg.appearancePreflight?.required===true&&reg.appearancePreflight?.version===1,'new topic policy must stay enabled (version 1)');
  reject(reg.referenceFidelity?.required===true&&reg.anatomyStyle?.required===true,'real-object references and style inventories must remain enabled');
+ let predecessorsSha256;
+ if(productionFlowPolicy(reg)){
+  const readiness=inspectProductionReadiness(root,slug), blocked=readiness.stages.find(s=>s.status==='blocked');
+  reject(!blocked&&readiness.predecessorsSha256,blocked?blocked.id+': '+blocked.detail:'production predecessors are unverified');
+  predecessorsSha256=readiness.predecessorsSha256;
+ }
  const tl=read(t.timelinePath), plan=read(path.join(t.content,'production-scenes.json'));
  const views=path.join(t.content,'reviews','appearance-frames');
  const selection=read(path.join(views,'frames.json'));
@@ -97,10 +105,11 @@ export function verifyAppearance(root,slug,{identityOnly=false}={}){
  const composition=pascalOf(slug)+'Main';
  const sourceSha256=sha([fingerprintFrameSource({root,composition,timeline:tl,witnesses:[]}),reg,plan]);
  const evidenceSha256=sha([slug,author,selection.styleReference,digestFile(style),frames]);
- const identity={version:1,topic:slug,sourceSha256,evidenceSha256};
+ const identity={version:1,topic:slug,sourceSha256,evidenceSha256,...(predecessorsSha256?{predecessorsSha256}:{})};
  if(identityOnly)return {...identity,frames};
  const review=read(path.join(t.content,'reviews','appearance.json'));
  reject(review?.version===1&&review.status==='pass'&&review.topic===slug&&review.sourceSha256===sourceSha256&&review.evidenceSha256===evidenceSha256,'review is missing or stale; check the current source, style reference and exact rendered stills');
+ reject(!predecessorsSha256||review.predecessorsSha256===predecessorsSha256,'upstream evidence changed; review appearance against the current verified pilot and early animatic');
  reject(reviewer(review.reviewer)&&name(review.reviewer.name)!==name(author),'the reviewer must be named and different from the author');
  reject(Array.isArray(review.openFindings)&&review.openFindings.length===0,'resolve open appearance findings before rendering');
  const seen=new Set();
@@ -126,7 +135,7 @@ export function verifyAppearance(root,slug,{identityOnly=false}={}){
  for(const c of checks)reject(frames.some(f=>f.scene===c?.scene&&f.frame===c.frame),'a real-object landmark requires an exact witness still');
  checkReferenceFidelityReview(reg,{...review,sha256:evidenceSha256,checks},evidenceSha256,add,tl);
  reject(!violations.length,violations.join('; '));
- return {...identity,reviewSha256:sha(review),author};
+ return {...identity,reviewSha256:sha(review),author,...(includeWitnesses?{frames,fps:tl.fps,totalFrames:tl.totalFrames}:{})};
 }
 
 export function previewTopic(root,absolute,claimed){
@@ -141,22 +150,24 @@ export function verifyPreviewAppearance(root,absolute,review,artifactSha256){
   reject(!absolute.endsWith('.preview.mp4'),'video previews require an explicit project topic or their canonical out/<topic> directory');
   return null;
  }
- const current=verifyAppearance(root,topic);
+ const video=absolute.endsWith('.preview.mp4');
+ const current=verifyAppearance(root,topic,{includeWitnesses:video});
  if(!current){
   reject(!review?.appearance,'the topic no longer declares the previously reviewed appearance policy');
   reject(!absolute.endsWith('.preview.mp4')||previewTopic(root,absolute)===topic,'legacy video previews must stay under their canonical out/<topic> directory');
   return {topic};
- }
- if(absolute.endsWith('.preview.mp4')){
-  let f;
-  try {f=JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=width,height:format=format_name','-of','json',absolute],{timeout:15000,maxBuffer:16384}));} catch {}
-  const v=f?.streams?.[0];
-  reject(f?.format?.format_name?.split(',').includes('mp4')&&v?.width>0&&v?.height>v?.width,'preview must be a readable vertical MP4');
  }
  const x=review?.appearance;
  reject(x?.artifactSha256===artifactSha256&&x.sourceSha256===current.sourceSha256&&x.reviewSha256===current.reviewSha256,
   'compare the appearance again on this exact preview and bind it to the current preflight');
  reject(reviewer(review.reviewer)&&name(review.reviewer.name)!==name(current.author)&&x.matchesApprovedAppearance===true&&concrete(x.observation),
   'the preview still needs a separate visual comparison with the approved appearance');
+ if(video){
+  const views=path.join(root,'projects',topic,'content','reviews','appearance-frames');
+  try {
+   compareAppearancePreview({file:absolute,fps:current.fps,totalFrames:current.totalFrames,
+    witnesses:current.frames.map(w=>({...w,file:own(views,w.file)}))});
+  } catch(e){ reject(false,e.message); }
+ }
  return {topic,appearance:x};
 }

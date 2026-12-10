@@ -109,6 +109,20 @@ const reordered=JSON.parse(JSON.stringify(base,(k,v)=>v&&typeof v==='object'&&!A
   ?Object.fromEntries(Object.entries(v).reverse()):v));
 assert.equal(anatomyAnimaticPlanFingerprint(reordered,tl),a);
 assert.equal(describeAnatomyAnimaticPlan(base,tl).scenes[1].beats[0].from,120);
+// New ordered workflows bind the independent playback to the actual voice bytes,
+// not just the script and frame windows. Existing topics retain their hashes.
+const oldVoice=structuredClone(tl),newVoice=structuredClone(tl);
+oldVoice.scenes[0].audio=newVoice.scenes[0].audio='light-test/audio/vo/one.mp3';
+oldVoice.scenes[0].inputAudioSha256='a'.repeat(64);
+newVoice.scenes[0].inputAudioSha256='b'.repeat(64);
+assert.equal(anatomyAnimaticPlanFingerprint(base,oldVoice),anatomyAnimaticPlanFingerprint(base,newVoice));
+const ordered={...base,productionFlowVersion:1},voicedReview=createTestReport(ordered),voiceErrors=[];
+voicedReview.planSha256=anatomyAnimaticPlanFingerprint(ordered,oldVoice);
+checkAnatomyAnimatic(ordered,oldVoice,voicedReview,(_,msg)=>voiceErrors.push(msg));
+assert.deepEqual(voiceErrors,[]);
+checkAnatomyAnimatic(ordered,newVoice,voicedReview,(_,msg)=>voiceErrors.push(msg));
+assert.match(voiceErrors.join(' '),/stale draft-plan fingerprint/);
+
 
 const available=bin=>spawnSync(bin,['-version'],{stdio:'ignore'}).status===0;
 if(available('ffmpeg')&&available('ffprobe')){

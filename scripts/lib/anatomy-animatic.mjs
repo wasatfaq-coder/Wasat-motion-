@@ -41,6 +41,7 @@ export function anatomyAnimaticPlanFingerprint(reg,tl){
       const sc=direction.scenes?.[s?.id];
       return {
         id:s?.id,from:s?.from,durationInFrames:s?.durationInFrames,
+        ...(reg?.productionFlowVersion===1?{narration:{asset:s?.audio??null,sha256:s?.inputAudioSha256??null}}:{}),
         bridge:sc?.bridge,events:sc?.events,referenceBeats:sc?.referenceBeats,speechCues:sc?.speechCues,
         ...(requiresFirstLook(direction)?{firstLook:{subject:sc?.focalSubject,event:sc?.directorCard?.event}}:{}),
       };

@@ -4,6 +4,8 @@ import {createReadStream} from 'node:fs';
 import {open, readFile, realpath, stat} from 'node:fs/promises';
 import {basename, dirname, extname, isAbsolute, relative, resolve, sep} from 'node:path';
 
+import {orderedFinalChecks,productionFlowPolicy} from './production-readiness.mjs';
+import {verifyReleaseCover} from './cover-release.mjs';
 import {appearancePolicy,canonicalAppearanceTopic,previewTopic,verifyAppearance,verifyPreviewAppearance} from './appearance-preflight.mjs';
 
 const hashPattern=/^[0-9a-f]{64}$/;
@@ -65,12 +67,21 @@ export async function videoHandoff(file,{reportPath,root=process.cwd(),topic}={}
   }
   problems(!topic||!report.topic||topic===report.topic,'topic disagrees with master report');
   const scoped=scopedArtifact(root,resolve(root,file),absolute,topic??report.topic);
-  const strictAppearance=scoped&&appearancePolicy(canonicalAppearanceTopic(root,scoped).register);
+  const register=scoped?canonicalAppearanceTopic(root,scoped).register:null;
+  const strictAppearance=appearancePolicy(register);
+  let cover;
+  if(productionFlowPolicy(register)){
+    problems(report.productionScope&&report.topic===scoped,'master receipt lacks the approved production scope');
+    required.push('approved learning scope','separately authored production scenes','hardest scene pilot',...Object.values(orderedFinalChecks));
+    problems(hashPattern.test(report.files?.cover?.sha256),'strict master lacks the SHA-256 of the approved cover');
+    cover=verifyReleaseCover({root,topic:scoped,file:resolve(dirname(absolute),'cover.png'),expected:report.files.cover});
+  }
   if(report.appearancePreflight||required.includes('Anatomy appearance'))
     problems(strictAppearance,'master topic no longer declares its appearance policy');
   if(strictAppearance){
     const current=verifyAppearance(root,scoped);
-    problems(report.appearancePreflight?.sourceSha256===current.sourceSha256&&report.appearancePreflight?.reviewSha256===current.reviewSha256,
+    problems(report.appearancePreflight?.sourceSha256===current.sourceSha256&&report.appearancePreflight?.reviewSha256===current.reviewSha256&&
+      report.appearancePreflight?.predecessorsSha256===current.predecessorsSha256,
       'master was not approved against the current appearance receipt');
     if(!required.includes('Anatomy appearance'))required.push('Anatomy appearance');
   }
@@ -78,7 +89,7 @@ export async function videoHandoff(file,{reportPath,root=process.cwd(),topic}={}
   problems(required.every(k=>report.checks?.[k]?.ok===true)&&Object.values(report.checks).every(c=>c?.ok===true),'master receipt is incomplete or includes a failed check');
   problems(hashPattern.test(expected?.sha256)&&expected.sha256===report.files?.candidate?.sha256,'reviewed final and checked candidate must have the same SHA-256');
   problems(expected.bytes===(await stat(absolute)).size&&expected.sha256===await fileSha256(absolute),'file changed after the strict master review');
-  return {version:1,role:'final',sha256:expected.sha256,bytes:expected.bytes};
+  return {version:1,role:'final',sha256:expected.sha256,bytes:expected.bytes,...(cover?{coverSha256:cover.sha256}:{})};
 }
 
 export async function approvedPreview(file,review,{root=process.cwd()}={}){
@@ -106,6 +117,12 @@ export async function handoffFile(root,file,{reportPath,previewReview,topic}={})
   if(isSketch&&!scope&&stillExt.has(extname(actual).toLowerCase()))return {version:1,role:'sketch',sha256:await fileSha256(actual)};
   if(basename(full)==='final.mp4'||(videoExt.has(extname(full).toLowerCase())&&!full.endsWith('.preview.mp4')))
     return videoHandoff(full,{reportPath,root,topic});
+  if(scope&&basename(full)==='cover.png'&&productionFlowPolicy(canonicalAppearanceTopic(root,scope).register)){
+    problems(actual===full,'approved cover must not be handed off through a symbolic link');
+    const master=await videoHandoff(resolve(dirname(full),'final.mp4'),{reportPath,root,topic:scope});
+    problems(master.coverSha256===await fileSha256(actual),'cover changed after the strict master review');
+    return {version:1,role:'cover',sha256:master.coverSha256};
+  }
   if(previewReview){
     problems(!topic||!previewReview.topic||topic===previewReview.topic,'topic disagrees with preview review');
     return approvedPreview(full,{...previewReview,topic:topic??previewReview.topic},{root});

@@ -1,4 +1,4 @@
-# Static checks on every push and PR (no rendering): the FULL level (decision 7). MASTER_PROMPT_FINAL v3.0, «Проверки».
+# Full static checks plus a tiny real-render smoke on every push and PR (no project render). MASTER_PROMPT_FINAL v3.0, «Проверки».
 name: audit
 on:
   push:
@@ -23,6 +23,8 @@ jobs:
           ffprobe -version
       - name: shared Anatomy regressions (story, voice, contacts, exact release, MP4)
         run: npm run test:regressions
+      - name: live local Chromium render and frame decoding smoke
+        run: npm run doctor:wasat -- --smoke
       - run: node scripts/audit.mjs
       - name: audit every topic in projects/
         run: |

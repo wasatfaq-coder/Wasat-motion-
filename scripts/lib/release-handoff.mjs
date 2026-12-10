@@ -1,8 +1,10 @@
 // Exact-file and receipt checks shared by the Claude hook and other handoff surfaces.
 import {createHash} from 'node:crypto';
 import {createReadStream} from 'node:fs';
-import {readFile, realpath, stat} from 'node:fs/promises';
+import {open, readFile, realpath, stat} from 'node:fs/promises';
 import {basename, dirname, extname, isAbsolute, relative, resolve, sep} from 'node:path';
+
+import {appearancePolicy,canonicalAppearanceTopic,previewTopic,verifyAppearance,verifyPreviewAppearance} from './appearance-preflight.mjs';
 
 const hashPattern=/^[0-9a-f]{64}$/;
 const stillExt=new Set(['.png','.jpg','.jpeg','.gif','.webp']);
@@ -12,7 +14,7 @@ const finalChecks=[
   'early animatic','visible motion','video stream','frame rate','frame count','audio stream','streams',
   'faststart','motion','visual release','cover','unchanged export','promotion',
 ];
-const supportedAdditionalChecks=new Set(['hardest scene pilot','frame determinism','defect evidence','phone speaker mix']);
+const supportedAdditionalChecks=new Set(['hardest scene pilot','frame determinism','defect evidence','phone speaker mix','Anatomy appearance']);
 const problems=(condition,msg)=>{if(!condition)throw new Error(msg);};
 export const isHandoffMedia=file=>typeof file==='string'&&[stillExt,videoExt].some(k=>k.has(extname(file).toLowerCase()));
 export async function fileSha256(file){
@@ -21,7 +23,27 @@ export async function fileSha256(file){
   return h.digest('hex');
 }
 export const readJson=async file=>JSON.parse(await readFile(file,'utf8'));
-export async function videoHandoff(file,{reportPath}={}){
+// Determine the scope from both the requested path and the actual file. A
+// symbolic link or a changed extension must not change the release policy.
+function scopedArtifact(root,requested,actual,claimed){
+  problems(extname(requested).toLowerCase()===extname(actual).toLowerCase(),'artifact extension disagrees with its resolved file');
+  const scope=previewTopic(root,requested,claimed);
+  return previewTopic(root,actual,scope);
+}
+
+async function checkStill(file){
+  const kind=extname(file).toLowerCase();
+  if(!stillExt.has(kind))return;
+  const header=Buffer.alloc(16), handle=await open(file,'r');
+  try{await handle.read(header,0,header.length,0);}finally{await handle.close();}
+  const valid=kind==='.png'?header.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))&&header.toString('ascii',12,16)==='IHDR'
+    : kind==='.gif'?['GIF87a','GIF89a'].includes(header.toString('ascii',0,6))
+    : kind==='.webp'?header.toString('ascii',0,4)==='RIFF'&&header.toString('ascii',8,12)==='WEBP'
+    : header[0]===0xff&&header[1]===0xd8&&header[2]===0xff;
+  problems(valid,'image extension must match the artwork bytes; a video cannot be delivered as a still or sketch');
+}
+
+export async function videoHandoff(file,{reportPath,root=process.cwd(),topic}={}){
   const absolute=await realpath(file);
   const report=await readJson(reportPath??resolve(dirname(absolute),'master-report.json'));
   const expected=report?.files?.final;
@@ -41,6 +63,17 @@ export async function videoHandoff(file,{reportPath}={}){
       'invalid additional release checks in master receipt');
     required.push(...checks);
   }
+  problems(!topic||!report.topic||topic===report.topic,'topic disagrees with master report');
+  const scoped=scopedArtifact(root,resolve(root,file),absolute,topic??report.topic);
+  const strictAppearance=scoped&&appearancePolicy(canonicalAppearanceTopic(root,scoped).register);
+  if(report.appearancePreflight||required.includes('Anatomy appearance'))
+    problems(strictAppearance,'master topic no longer declares its appearance policy');
+  if(strictAppearance){
+    const current=verifyAppearance(root,scoped);
+    problems(report.appearancePreflight?.sourceSha256===current.sourceSha256&&report.appearancePreflight?.reviewSha256===current.reviewSha256,
+      'master was not approved against the current appearance receipt');
+    if(!required.includes('Anatomy appearance'))required.push('Anatomy appearance');
+  }
   if(report.hasAudio===true)required.push('loudness','true peak');
   problems(required.every(k=>report.checks?.[k]?.ok===true)&&Object.values(report.checks).every(c=>c?.ok===true),'master receipt is incomplete or includes a failed check');
   problems(hashPattern.test(expected?.sha256)&&expected.sha256===report.files?.candidate?.sha256,'reviewed final and checked candidate must have the same SHA-256');
@@ -48,30 +81,40 @@ export async function videoHandoff(file,{reportPath}={}){
   return {version:1,role:'final',sha256:expected.sha256,bytes:expected.bytes};
 }
 
-export async function approvedPreview(file,review){
+export async function approvedPreview(file,review,{root=process.cwd()}={}){
   problems(review?.version===1&&review?.role==='preview'&&review?.status==='pass'&&review?.reviewer?.independent===true&&
     ['human','model'].includes(review?.reviewer?.kind)&&typeof review.reviewer.name==='string'&&review.reviewer.name.trim(),
     'preview needs a structured passing independent review, not a free-text verdict');
   const kind=extname(file).toLowerCase();
   problems(stillExt.has(kind)||file.endsWith('.preview.mp4'),'video previews must be named *.preview.mp4 and cannot be stamped as final');
-  const sha256=await fileSha256(file);
+  const actual=await realpath(file), topic=scopedArtifact(root,resolve(root,file),actual,review.topic);
+  await checkStill(actual);
+  const sha256=await fileSha256(actual);
   problems(Array.isArray(review.artifacts)&&review.artifacts.some(a=>a?.sha256===sha256),'review does not include these exact preview bytes');
-  return {version:2,role:'preview',reviewer:review.reviewer,sha256};
+  const appearance=verifyPreviewAppearance(root,actual,{...review,topic},sha256);
+  return {version:2,role:'preview',reviewer:review.reviewer,sha256,...appearance};
 }
 
-export async function handoffFile(root,file,{reportPath,previewReview}={}){
+export async function handoffFile(root,file,{reportPath,previewReview,topic}={}){
   const full=resolve(root,file);
   const actual=await realpath(full);
+  const scope=scopedArtifact(root,full,actual,topic);
+  await checkStill(actual);
   const sketchBase=resolve(root,'out','sketch');
   const within=relative(sketchBase,actual);
   const isSketch=within&&!isAbsolute(within)&&!within.startsWith('..'+sep)&&!within.includes(sep)&&/^eskiz-/i.test(within);
-  if(isSketch)return {version:1,role:'sketch',sha256:await fileSha256(actual)};
+  if(isSketch&&!scope&&stillExt.has(extname(actual).toLowerCase()))return {version:1,role:'sketch',sha256:await fileSha256(actual)};
   if(basename(full)==='final.mp4'||(videoExt.has(extname(full).toLowerCase())&&!full.endsWith('.preview.mp4')))
-    return videoHandoff(full,{reportPath});
-  if(previewReview)return approvedPreview(full,previewReview);
+    return videoHandoff(full,{reportPath,root,topic});
+  if(previewReview){
+    problems(!topic||!previewReview.topic||topic===previewReview.topic,'topic disagrees with preview review');
+    return approvedPreview(full,{...previewReview,topic:topic??previewReview.topic},{root});
+  }
   const db=await readJson(resolve(root,'.claude','gate-pass.json'));
   const sha256=await fileSha256(actual),entry=db?.[sha256];
   problems(entry?.version===2&&entry?.role==='preview'&&entry.sha256===sha256&&entry.reviewer?.independent===true,
     'unstamped or obsolete preview approval; review and stamp the exact preview');
+  problems(!topic||!entry.topic||topic===entry.topic,'topic disagrees with stamped preview');
+  verifyPreviewAppearance(root,actual,{...entry,topic:scopedArtifact(root,full,actual,topic??entry.topic)},sha256);
   return {version:1,role:'preview',sha256};
 }

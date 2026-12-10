@@ -21,6 +21,7 @@ import {runMotionAutoReview} from './lib/anatomy-motion-auto-review.mjs';
 import {hashDecodedAudioSha256} from './lib/audio-provenance.mjs';
 import {releaseScope,scopeCoverageProblems} from './lib/topic-intake.mjs';
 import {productionStagingProblems} from './lib/production-staging.mjs';
+import {appearancePolicy,verifyAppearance} from './lib/appearance-preflight.mjs';
 import {checkConstructionDetailPlan} from './lib/anatomy-construction-detail.mjs';
 import {anatomyReleaseProofProblems,anatomyReleaseSpeechProblems,promoteReviewedExport} from './lib/anatomy-release-proof.mjs';
 
@@ -84,11 +85,12 @@ const t0 = Date.now();
 const log = (m) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)} s] ${m}`);
 const additionalRequiredChecks = [
   ['hardest scene pilot',referenceRegister.productionPilot],
+  ['Anatomy appearance', {required: appearancePolicy(referenceRegister)||appearancePolicy(canonicalRegister)}],
   ['frame determinism',referenceRegister.frameDeterminism],
   ['defect evidence',referenceRegister.defectEvidence],
   ['phone speaker mix',referenceRegister.phoneAudioReview],
 ].filter(([,policy])=>policy?.required===true).map(([name])=>name);
-const report = {version:2,composition: COMP, timeline: TIMELINE, audioMode:tl.audioMode, hasAudio, disposition:'candidate', checks: {}, loudness: {}, files: {},
+const report = {version:2,topic:TOPIC.slug,composition: COMP, timeline: TIMELINE, audioMode:tl.audioMode, hasAudio, disposition:'candidate', checks: {}, loudness: {}, files: {},
   additionalRequiredChecks,
   ...(scope ? {productionScope:{target:scope.target,episodeId:scope.episode.id,
     approvedLimitSeconds:scope.episode.approvedLimitSeconds, fingerprint:scope.approval}} : {})};
@@ -126,6 +128,12 @@ function writeReport() {
   fs.writeFileSync(temp,JSON.stringify(report,null,2)+'\n',{flag:'wx'});
   fs.renameSync(temp,dest);
   log('report: '+dest);
+}
+if(appearancePolicy(canonicalRegister)||appearancePolicy(referenceRegister)){
+  try{
+    report.appearancePreflight=verifyAppearance(process.cwd(),TOPIC.slug);
+    check('Anatomy appearance',!!report.appearancePreflight,'current sources and independently reviewed stills');
+  }catch(error){check('Anatomy appearance',false,error.message);}
 }
 if(referenceRegister.productionPilot?.required===true)
   runGate('hardest scene pilot',['scripts/check-production-pilot.mjs','--topic',TOPIC.slug,

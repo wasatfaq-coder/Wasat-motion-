@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Self-test of the topic scaffold (root cause of a past miss: scripts/new-topic.mjs lagged behind the cover and
 // style rules, so a fresh topic did not even compile). Creates a throw-away topic, then checks that it type-checks,
-// lints, passes its own audit and cover-check with ERRORS = 0 (placeholders are warnings), refuses a scene animated
+// lints, checks its covers, and rejects an empty production timeline as its only full-audit error.
+// It also refuses a scene animated
 // the old way (camOn, lerpCam, state outside a *.motion.ts), a solid past Assembly, a sample imported without consent,
 // a repeated defect fixed without a guard, the rules of the visual register (mechanism cards, causal links per
 // chapter, the light/dark field per chapter, the image journal, sensitive topics) and removes it again.
@@ -20,7 +21,20 @@ try {
   sh('npx', ['tsc', '--noEmit']);
   sh('npx', ['eslint', 'src', '--max-warnings', '0']);
   sh('node', ['scripts/cover-check.mjs', '--quiet', `src/projects/${slug}/covers.ts`]);
-  sh('node', ['scripts/audit.mjs', '--topic', slug]);
+  // A fresh scaffold must be valid editing input but must not pass a release
+  // audit until it has actual timed scenes. Do not waive unrelated errors.
+  sh('node', ['scripts/audit.mjs', '--quick', '--topic', slug]);
+  let scaffoldErrors;
+  try {
+    sh('node', ['scripts/audit.mjs', '--topic', slug]);
+    scaffoldErrors = [];
+  } catch (e) {
+    if (e.status !== 1) throw e;
+    scaffoldErrors = String(e.stdout || '').split(/\r?\n/).filter(line => /^ERROR /.test(line));
+  }
+  const emptyTimelineError = 'ERROR timeline: scoped topic has no authored timed scenes; motion, captions and release are not verified';
+  if (scaffoldErrors.length !== 1 || scaffoldErrors[0] !== emptyTimelineError)
+    throw new Error(`expected only the empty-production-timeline blocker:\n${scaffoldErrors.join('\n')}`);
   if (!fs.readFileSync('src/Root.tsx', 'utf8').includes(`id="${pascal}Cover"`)) throw new Error('the scaffold did not register the cover composition');
   if (!fs.existsSync(`src/projects/${slug}/scenes.motion.ts`)) throw new Error('the scaffold did not create scenes.motion.ts');
   // the old way of animating (root cause of the motor-stand reel defects) must fail the topic audit
@@ -67,7 +81,7 @@ try {
   // the visual register: mechanism cards and causal links, the field per chapter, the old metaphor registry
   const regFile = `projects/${slug}/content/visual-register.json`;
   const base = JSON.parse(fs.readFileSync(regFile, 'utf8'));
-  if (!base.codeOnlyVisuals?.required || !base.mechanismCraft?.required || !base.objectBuild?.required || !base.screenCopy?.noMetaLabels || !base.referenceFidelity?.required || !base.anatomyStyle?.required || !base.facelessQA?.required || !base.poseContactQA?.required || !base.eventDirection?.storySeries?.enabled || !base.eventDirection?.animatic?.required || !base.eventDirection?.required || !base.eventDirection?.verticalStaging || !base.eventDirection?.demonstrations?.enabled || !base.eventDirection?.trackSync?.enabled || !base.eventDirection?.presentation?.enabled || !base.eventDirection?.referenceGate?.enabled || !base.eventDirection?.questionChain?.required) throw new Error('new topics must enable code-only visuals and craft validation');
+  if (!base.constructionDetail?.required || !base.codeOnlyVisuals?.required || !base.mechanismCraft?.required || !base.objectBuild?.required || !base.screenCopy?.noMetaLabels || !base.referenceFidelity?.required || !base.anatomyStyle?.required || !base.facelessQA?.required || !base.poseContactQA?.required || !base.eventDirection?.storySeries?.enabled || !base.eventDirection?.animatic?.required || !base.eventDirection?.required || !base.eventDirection?.verticalStaging || !base.eventDirection?.demonstrations?.enabled || !base.eventDirection?.trackSync?.enabled || !base.eventDirection?.presentation?.enabled || !base.eventDirection?.referenceGate?.enabled || !base.eventDirection?.questionChain?.required) throw new Error('new topics must enable code-only visuals and craft validation');
   fs.writeFileSync(`src/projects/${slug}/scenes/Picture.tsx`, "export const P = () => <image href='hero.jpg'/>;");
   expectError('an imported background image', /code-only visuals: .*Picture.tsx/);
   fs.rmSync(`src/projects/${slug}/scenes/Picture.tsx`);
@@ -160,4 +174,4 @@ try {
 if (failed) {
   console.log(`selftest-new-topic FAILED:\n${failed.slice(-1500)}`);
   process.exitCode = 1;
-} else console.log('selftest-new-topic ok: a fresh topic compiles, lints, audits and checks its covers with 0 errors');
+} else console.log('selftest-new-topic ok: a fresh topic compiles, lints and checks its covers; its empty timeline still blocks full release');

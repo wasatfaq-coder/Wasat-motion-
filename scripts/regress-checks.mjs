@@ -78,7 +78,7 @@ for (const [id, row] of Object.entries(JSON.parse(fs.readFileSync('src/lib/symbo
 // the gate hook blocks an image the shorts-quality-gate has not passed, and lets it through once stamped
 {
   const img = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gate-')), 'frame.png');
-  fs.writeFileSync(img, Buffer.from(`not-a-real-png-${Date.now()}`));
+  fs.copyFileSync('styles/anatomy/refs/AnatomyUniversal-2.png', img);
   const hook = (env) => spawnSync(process.execPath, ['.claude/hooks/require-gate.mjs'], {input: JSON.stringify({tool_input: {files: [img]}}), encoding: 'utf8', env: {...process.env, ...env}});
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-root-'));
   fs.mkdirSync(path.join(tmpRoot, '.claude'));

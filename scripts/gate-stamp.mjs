@@ -10,7 +10,7 @@ try {
     throw new Error('usage: node scripts/gate-stamp.mjs --review <preview-review.json> <file>...');
   const root=process.env.CLAUDE_PROJECT_DIR??process.cwd();
   const review=await readJson(resolve(root,args[1]));
-  const records=await Promise.all(args.slice(2).map(f=>approvedPreview(resolve(root,f),review)));
+  const records=await Promise.all(args.slice(2).map(f=>approvedPreview(resolve(root,f),review,{root})));
   const dir=resolve(root,'.claude'),store=resolve(dir,'gate-pass.json');
   await mkdir(dir,{recursive:true});
   let db={};

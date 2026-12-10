@@ -9,6 +9,6 @@ const args=process.argv.slice(2),get=name=>{
 try{
   const file=get('--file'),reportPath=get('--report'),reviewPath=get('--preview-review');
   if(!isHandoffMedia(file))throw new Error('use --file <final.mp4 or an explicitly reviewed preview>');
-  const result=await handoffFile(process.cwd(),file,{reportPath,previewReview:reviewPath?await readJson(reviewPath):undefined});
+  const result=await handoffFile(process.cwd(),file,{reportPath,topic:get('--topic'),previewReview:reviewPath?await readJson(reviewPath):undefined});
   console.log(JSON.stringify(result));
 }catch(error){console.error('handoff: '+error.message);process.exitCode=1;}

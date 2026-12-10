@@ -120,6 +120,9 @@ function writeReport() {
   fs.renameSync(temp,dest);
   log('report: '+dest);
 }
+if(referenceRegister.productionPilot?.required===true)
+  runGate('hardest scene pilot',['scripts/check-production-pilot.mjs','--topic',TOPIC.slug,
+    '--content',TOPIC.content,'--timeline',TIMELINE,'--file',arg('pilot',path.join(OUT,'pilot.mp4'))]);
 runGate('topic audit',['scripts/audit.mjs',...(scoped?[]:['--quick']),'--topic',TOPIC.slug,'--content',TOPIC.content,'--scenes',TOPIC.scenes,'--timeline',TIMELINE]);
 if (voiced) runGate('voice coverage',['scripts/vo-check.mjs','--topic',TOPIC.slug,'--content',TOPIC.content,'--timeline',TIMELINE]);
 {

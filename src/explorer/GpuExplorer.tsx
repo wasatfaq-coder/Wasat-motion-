@@ -1,3 +1,4 @@
+import {SvgLabel} from '../components/SvgCopy';
 import {Kit} from '../lib/anatomy';
 import {K, type Point3} from '../lib/assembly';
 import {COLORS as C} from '../theme/tokens';
@@ -27,7 +28,7 @@ function Label({at, to, copy}: {at: P; to: P; copy: string}) {
   return <g fontSize="23" fontWeight="680" fill={C.ink}>
     <path d={K.pathOf([at,[to[0],to[1]+13]])} fill="none" stroke={C.inkSoft} strokeWidth="2"/>
     <circle cx={at[0]} cy={at[1]} r="6" fill={C.accent} stroke={C.fillLight} strokeWidth="2"/>
-    <text x={to[0]} y={to[1]} textAnchor="middle">{copy}</text>
+    <SvgLabel purpose="callout" x={to[0]} y={to[1]} textAnchor="middle">{copy}</SvgLabel>
   </g>;
 }
 function Case({open}: {open: boolean}) {
@@ -62,7 +63,7 @@ function Path({progress}: {progress: number}) {
   const pulse = along(progress);
   const phase = progress === 0 ? 'Путь начинается у PCIe' : progress === 1 ? 'Отмечен кристалл GPU' : 'Условный пакет движется к кристаллу';
   return <Plate label={phase}>
-    <text x="32" y="46" fontSize="23" fontWeight="680" fill={C.inkSoft}>PCIe → кристалл</text>
+    <SvgLabel purpose="ui-label" x="32" y="46" fontSize="23" fontWeight="680" fill={C.inkSoft}>PCIe → кристалл</SvgLabel>
     <Kit transform={onBoard.tr} svg={bare}/>
     <Kit transform={onBoard.tr} svg={pads}/>
     <path d={K.pathOf(route)} fill="none" stroke={C.fillLight} strokeWidth="9" strokeLinejoin="round"/>
@@ -80,8 +81,8 @@ function Light({step}: {step: number}) {
   const lit = lightAt(t);
   const facet = facetPose(tilt(t)).top.map(optics.f);
   return <Plate label="Угол грани слева и те же девять пикселей справа">
-    <text x="45" y="68" fontSize="23" fontWeight="680" fill={C.ink}>Грань и свет</text>
-    <text x="386" y="68" fontSize="23" fontWeight="680" fill={C.ink}>Те же пиксели</text>
+    <SvgLabel purpose="ui-label" x="45" y="68" fontSize="23" fontWeight="680" fill={C.ink}>Грань и свет</SvgLabel>
+    <SvgLabel purpose="ui-label" x="386" y="68" fontSize="23" fontWeight="680" fill={C.ink}>Те же пиксели</SvgLabel>
     <path d="M37 110l115 55m-98-44 98 55m-116-44 116 55" stroke={C.inkSoft} strokeWidth="2.5" strokeDasharray="5 6" fill="none"/>
     <path d={K.pathOf(facet,true)} fill={tint(C.inkSoft,track[4].color,lit)} stroke={C.ink} strokeWidth="3"/>
     <path d="M287 186h58m-15-10 15 10-15 10" stroke={C.inkSoft} strokeWidth="3" fill="none"/>

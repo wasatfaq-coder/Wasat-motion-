@@ -1,3 +1,4 @@
+import {SvgLabel} from '../../components/SvgCopy';
 import React from 'react';
 import {useCurrentFrame,useVideoConfig} from 'remotion';
 import {AnatomyStage} from '../../lib/anatomy';
@@ -28,7 +29,7 @@ const Story:React.FC<{vertical?:boolean;causal?:boolean}>=({vertical=false,causa
       <rect width="1080" height="1920" fill={COLORS.bg}/>
       <rect x="38" y={vertical?325:456} width="1004" height={vertical?1433:1151} rx="42" fill="url(#event-papergrain)"/>
       <path d={vertical?"M69 177H1011":"M69 211H1011"} stroke={COLORS.inkSoft} strokeWidth="2.2" opacity=".48"/>
-      <text x="69" y={vertical?144:173} fontFamily={FONT} fill={COLORS.inkSoft} fontWeight="760" fontSize="31" letterSpacing="3">{section.label}</text>
+      <SvgLabel purpose="chapter-mark" x="69" y={vertical?144:173} fontFamily={FONT} fill={COLORS.inkSoft} fontWeight="760" fontSize="31" letterSpacing="3">{section.label}</SvgLabel>
       {causal&&section.id==='case'?<VerticalCase t={mediaSeconds} causal/>:
         causal&&section.id==='geometry'?<VerticalGeometry t={mediaSeconds} causal/>:<Art t={mediaSeconds}/>}
       {causal&&<CarryGem t={mediaSeconds}/>}

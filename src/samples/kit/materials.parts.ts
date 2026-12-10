@@ -1,4 +1,4 @@
-import {Assembly, G} from '../../lib/assembly';
+import {Assembly, G, K} from '../../lib/assembly';
 import {UNI_P as P} from './projection';
 import {grain, mat, Material, MATERIALS} from '../../theme/materials';
 import KEYS from './materials.parts.keys.json';
@@ -15,7 +15,15 @@ names.forEach((m, i) => {
   const y = Math.floor(i / cols) * 16;
   board.slab(`tile${i}`, {x: x + 1, y: y + 1, w: 12, d: 12, r: 0.8}, 2, 0.8, {tone: 'mid', bevel: 0.3});
   const plan = {x: x + 2.5, y: y + 2.5, w: 9, d: 9, r: Math.min(1.6, MATERIALS[m].bevel + 0.4)};
-  board.slab(`swatch.${m}`, plan, 2.8, 3, {...mat(m), over: grain(m, plan, 5.8, P, i + 1)});
+  const z = 2.8, thickness = 3;
+  const marks = grain(m, plan, z + thickness, P, i + 1);
+  // These finite strokes describe the finish (brush marks, ruling, grain/glints); they neither
+  // connect components nor point to them. Mark just the surface strokes as intentional ends and
+  // clip them to the owning slab's projected top, including around the round corners.
+  const clip = `material-swatch-${m}-top`;
+  const over = marks && `<defs><clipPath id="${clip}"><path d="${K.planOutline(plan, z + thickness, P)}"/></clipPath></defs>` +
+    `<g clip-path="url(#${clip})">${marks.replace(/<path class="iso-line"(?=\s)/g, '<path class="iso-line" data-free=""')}</g>`;
+  board.slab(`swatch.${m}`, plan, z, thickness, {...mat(m), over});
   // a label tab on the tile's front edge (the material's name goes on a frontal plate pinned to it)
   board.slab(`tab${i}`, {x: x + 4, y: y + 11.6, w: 6, d: 1.2, r: 0.3}, 2.8, 0.4, {tone: 'hi', bevel: 0.1});
   board.turned(`peg${i}`, [[0, 0.5], [0.4, 0.5], [0.6, 0.0001]], G.frameAlong([x + 1.8, y + 1.8, 2.8], [0, 0, 1]), {tone: 'hi'});

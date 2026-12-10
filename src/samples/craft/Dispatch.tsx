@@ -1,3 +1,4 @@
+import {FrontalCaption, SvgLabel} from '../../components/SvgCopy';
 import React from 'react';
 import {interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 import {AnatomyStage, Kit} from '../../lib/anatomy';
@@ -41,11 +42,11 @@ export const Dispatch: React.FC = () => {
       <rect x="44" y="575" width="992" height="765" rx="28" fill="url(#craftGrid)"/>
       <ellipse cx="535" cy="1145" rx="470" ry="153" fill="url(#craftGround)"/>
       <path d="M66 183H1014" stroke={COLORS.inkSoft} strokeWidth="2" opacity=".54"/>
-      <text x="66" y="157" {...note} fontSize="35" letterSpacing="3">ANATOMY / ДЕТАЛЬ 01</text>
-      <g opacity={Math.max(.15,entry)} transform={`translate(0 ${12*(1-entry)})`}>
-        <text x="66" y="305" {...note} fontSize="99" fontWeight="800">{card.headline[0]}</text>
-        <text x="66" y="411" {...note} fontSize="99" fontWeight="800">{card.headline[1]}</text>
-        <text x="69" y="512" {...note} fontSize="43" fill={COLORS.inkSoft}>{card.tag}</text>
+      <SvgLabel purpose="chapter-mark" x="66" y="157" {...note} fontSize="35" letterSpacing="3">ANATOMY / ДЕТАЛЬ 01</SvgLabel>
+      <g opacity={Math.max(.15,entry)}>
+        <FrontalCaption x="66" y="305" {...note} fontSize="99" fontWeight="800">{card.headline[0]}</FrontalCaption>
+        <FrontalCaption x="66" y="411" {...note} fontSize="99" fontWeight="800">{card.headline[1]}</FrontalCaption>
+        <FrontalCaption x="69" y="512" {...note} fontSize="43" fill={COLORS.inkSoft}>{card.tag}</FrontalCaption>
       </g>
       <g transform={`translate(${cx} ${cy}) scale(${viewScale})`}>
         <Kit svg={DISPATCH.svg(state)}/>
@@ -66,7 +67,7 @@ export const Dispatch: React.FC = () => {
           <path d={`M${x1} ${y1} l${dx*.52} ${dy} h${dx*.48}`} fill="none" stroke={color} strokeWidth="2.5"/>
           <circle cx={x1} cy={y1} r="5" fill={color}/>
           <circle cx={x1+dx} cy={y1+dy} r="23" fill={COLORS.bg} stroke={color} strokeWidth="2.5"/>
-          <text x={x1+dx} y={y1+dy+9} textAnchor="middle" {...note} fontSize="28">{i+1}</text>
+          <SvgLabel purpose="callout" x={x1+dx} y={y1+dy+9} textAnchor="middle" {...note} fontSize="28">{i+1}</SvgLabel>
         </g>;
       })}
     </svg>

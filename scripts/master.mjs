@@ -21,6 +21,9 @@ import {runMotionAutoReview} from './lib/anatomy-motion-auto-review.mjs';
 import {hashDecodedAudioSha256} from './lib/audio-provenance.mjs';
 import {releaseScope,scopeCoverageProblems} from './lib/topic-intake.mjs';
 import {productionStagingProblems} from './lib/production-staging.mjs';
+import {productionFlowPolicy} from './lib/production-readiness.mjs';
+import {renderReleaseCover,verifyReleaseCover} from './lib/cover-release.mjs';
+import {finalReviewEvidence,verifyFinalReviewEvidence} from './lib/final-review-evidence.mjs';
 import {appearancePolicy,verifyAppearance} from './lib/appearance-preflight.mjs';
 import {checkConstructionDetailPlan} from './lib/anatomy-construction-detail.mjs';
 import {anatomyReleaseProofProblems,anatomyReleaseSpeechProblems,promoteReviewedExport} from './lib/anatomy-release-proof.mjs';
@@ -41,20 +44,28 @@ if (!referenceRegister) throw new Error('topic visual register is missing; stop 
 const receipt = readOptional(path.join(TOPIC.content,'scope-approval.json'));
 const canonicalContent = path.join('projects',TOPIC.slug,'content');
 const canonicalRegister = readOptional(path.join(canonicalContent,'visual-register.json'));
-const scoped = referenceRegister.scopePolicyVersion === 1 || canonicalRegister?.scopePolicyVersion === 1 || !!receipt;
+const orderedProduction=productionFlowPolicy(canonicalRegister)||productionFlowPolicy(referenceRegister);
+const scoped = orderedProduction || referenceRegister.scopePolicyVersion === 1 || canonicalRegister?.scopePolicyVersion === 1 || !!receipt;
 if (scoped && (TOPIC.comp !== `${pascalOf(TOPIC.slug)}Main` ||
     path.resolve(TOPIC.content) !== path.resolve(canonicalContent) ||
     path.resolve(TIMELINE) !== path.resolve('src','projects',TOPIC.slug,'data','timeline.json')))
   throw new Error('approved scope must use the canonical topic composition, content and timeline; input overrides are for legacy review only');
+if(orderedProduction&&(path.resolve(TOPIC.scenes)!==path.resolve('src','projects',TOPIC.slug,'scenes')||TOPIC.prefix!==TOPIC.slug))
+  throw new Error('ordered production requires canonical scene sources and public audio prefix');
 const tl = JSON.parse(fs.readFileSync(TIMELINE, 'utf8'));
 const scope = scoped ? releaseScope(receipt,{slug:TOPIC.slug,timeline:tl}) : null;
 const hasAudio = tl.hasAudio !== false;
 const voiced = tl.audioMode !== 'silent';
 if (voiced && !hasAudio) throw new Error('voiced timeline cannot declare hasAudio:false');
 const coverFile = path.join(TOPIC.content, 'cover.json');
-const coverChoice = coverFile && fs.existsSync(coverFile) ? JSON.parse(fs.readFileSync(coverFile, 'utf8')) : null;
+const coverChoice = !orderedProduction && fs.existsSync(coverFile) ? JSON.parse(fs.readFileSync(coverFile, 'utf8')) : null;
+if(orderedProduction&&process.argv.includes('--cover-props'))throw new Error('ordered production requires the approved cover variant in cover.json; --cover-props cannot override it');
 const COVER_PROPS = arg('cover-props', JSON.stringify({variant: coverChoice?.variant ?? 'a'}));
 const OUT = arg('out', path.join('out', TOPIC.slug));
+const canonicalFrameReport=path.join(OUT,'frame-determinism.json');
+const frameReport=arg('frame-report',canonicalFrameReport);
+if(orderedProduction&&(!frameReport||path.resolve(frameReport)!==path.resolve(canonicalFrameReport)))
+  throw new Error('ordered production requires frame-determinism.json beside the master');
 const CONC = arg('concurrency', String(Math.max(1, os.cpus().length - 1)));
 const VERIFY = process.argv.includes('--verify-existing');
 const SKIP = process.argv.includes('--skip-render') || VERIFY;
@@ -70,7 +81,9 @@ const final = path.join(OUT, 'final.mp4');
 const candidate = path.join(OUT, 'candidate.mp4');
 const subject = VERIFY ? FILE ?? (fs.existsSync(candidate) ? candidate : final) : candidate;
 const cover = path.join(OUT, 'cover.png');
-const animatic=arg('animatic',path.join(OUT,'animatic.mp4'));
+const animatic=orderedProduction?path.join('out',TOPIC.slug,'animatic.mp4'):arg('animatic',path.join(OUT,'animatic.mp4'));
+if(orderedProduction&&(process.argv.includes('--pilot')||process.argv.includes('--animatic')))
+  throw new Error('ordered production requires canonical out/<topic>/pilot.mp4 and animatic.mp4');
 const sh = (cmd, args, opts = {}) => execFileSync(cmd, args, {encoding: 'utf8', maxBuffer: 1 << 26, ...opts});
 // ffmpeg prints the loudnorm JSON on stderr
 const loudnorm = (input, filter) => {
@@ -135,23 +148,31 @@ if(appearancePolicy(canonicalRegister)||appearancePolicy(referenceRegister)){
     check('Anatomy appearance',!!report.appearancePreflight,'current sources and independently reviewed stills');
   }catch(error){check('Anatomy appearance',false,error.message);}
 }
-if(referenceRegister.productionPilot?.required===true)
-  runGate('hardest scene pilot',['scripts/check-production-pilot.mjs','--topic',TOPIC.slug,
-    '--content',TOPIC.content,'--timeline',TIMELINE,'--file',arg('pilot',path.join(OUT,'pilot.mp4'))]);
-runGate('topic audit',['scripts/audit.mjs',...(scoped?[]:['--quick']),'--topic',TOPIC.slug,'--content',TOPIC.content,'--scenes',TOPIC.scenes,'--timeline',TIMELINE]);
-if (voiced) runGate('voice coverage',['scripts/vo-check.mjs','--topic',TOPIC.slug,'--content',TOPIC.content,'--timeline',TIMELINE]);
-{
-  const issues=[];
-  try{
-    if(referenceRegister.eventDirection?.animatic?.required!==true)issues.push('strict master needs an early animatic');
-    else{
-      const draftReview=readOptional(path.join(TOPIC.content,'reviews','anatomy-animatic.json'));
-      if(!fs.existsSync(animatic))issues.push('review the exact early animatic before full production');
-      else checkAnatomyAnimatic(referenceRegister,tl,draftReview,(_,msg)=>issues.push(msg),{draftSha256:await renderHash(animatic)});
-    }
-  }catch(error){issues.push(error.message);}
-  check('early animatic',issues.length===0,issues.join('; ')||'review for the exact early draft is valid');
+if(orderedProduction&&report.appearancePreflight){
+  // The flow-aware appearance gate already validated these exact canonical predecessors.
+  check('hardest scene pilot',true,'verified predecessor of current appearance');
+  if (voiced) check('voice coverage',true,'verified predecessor of current appearance');
+  check('early animatic',true,'verified predecessor of current appearance');
+}else if(!orderedProduction){
+  if(referenceRegister.productionPilot?.required===true)
+    runGate('hardest scene pilot',['scripts/check-production-pilot.mjs','--topic',TOPIC.slug,
+      '--content',TOPIC.content,'--timeline',TIMELINE,'--file',arg('pilot',path.join(OUT,'pilot.mp4'))]);
+  if (voiced) runGate('voice coverage',['scripts/vo-check.mjs','--topic',TOPIC.slug,'--content',TOPIC.content,'--timeline',TIMELINE]);
+  {
+    const issues=[];
+    try{
+      if(referenceRegister.eventDirection?.animatic?.required!==true)issues.push('strict master needs an early animatic');
+      else{
+        const draftReview=readOptional(path.join(TOPIC.content,'reviews','anatomy-animatic.json'));
+        if(!fs.existsSync(animatic))issues.push('review the exact early animatic before full production');
+        else checkAnatomyAnimatic(referenceRegister,tl,draftReview,(_,msg)=>issues.push(msg),{draftSha256:await renderHash(animatic)});
+      }
+    }catch(error){issues.push(error.message);}
+    check('early animatic',issues.length===0,issues.join('; ')||'review for the exact early draft is valid');
+  }
 }
+if(!orderedProduction||report.appearancePreflight)
+  runGate('topic audit',['scripts/audit.mjs',...(scoped?[]:['--quick']),'--topic',TOPIC.slug,'--content',TOPIC.content,'--scenes',TOPIC.scenes,'--timeline',TIMELINE]);
 if (Object.values(report.checks).some(c=>!c.ok)) {
   report.disposition = 'candidate-not-approved';
   writeReport();
@@ -226,6 +247,12 @@ if (VERIFY) {
   sh('ffmpeg',['-y','-hide_banner','-loglevel','error','-i',video,'-map','0:v:0','-c:v','copy','-an','-sn','-dn','-movflags','+faststart',subject]);
 }
 const checkedSha = verificationSha ?? await renderHash(subject);
+const readFinalEvidence=()=>finalReviewEvidence({root:process.cwd(),topic:TOPIC.slug,register:referenceRegister,finalDirectory:OUT,hasAudio});
+let finalEvidence;
+if(orderedProduction&&VERIFY){
+  try{finalEvidence=readFinalEvidence();}
+  catch(error){check('current final review evidence',false,error.message);}
+}
 const cadence = await inspectExportMotion(subject);
 report.cadence = cadence;
 check('visible motion', !cadence.problem, cadence.problem ?? `${cadence.visibleChanges} visible transitions in ${cadence.frames} decoded frames`);
@@ -271,7 +298,6 @@ if(!VERIFY){
 if(referenceRegister.frameDeterminism?.required===true){
   const browser=arg('frame-browser',arg('cache-browser',process.env.WASAT_CHROME));
   const stats=report.sceneCache;
-  const frameReport=arg('frame-report',path.join(OUT,'frame-determinism.json'));
   runGate('frame determinism',['scripts/check-frame-determinism.mjs','--topic',TOPIC.slug,
     '--content',TOPIC.content,'--timeline',TIMELINE,'--file',subject,'--report',frameReport,
     ...(VERIFY ? ['--verify-report'] : []),...(browser ? ['--browser',browser] : []),
@@ -284,26 +310,47 @@ if(referenceRegister.defectEvidence?.required===true)
   runGate('defect evidence',['scripts/check-defect-evidence.mjs','--topic',TOPIC.slug,'--content',TOPIC.content,'--file',subject]);
 
 // Review identifies the exact encoded file. A generated candidate can be viewed but is not approved before opening it independently.
-runGate('visual release',['scripts/check-reference-release.mjs','--require-anatomy','--topic',TOPIC.slug,'--content',TOPIC.content,'--timeline',TIMELINE,'--file',subject,'--animatic',arg('animatic',path.join(OUT,'animatic.mp4'))]);
+runGate('visual release',['scripts/check-reference-release.mjs','--require-anatomy','--topic',TOPIC.slug,'--content',TOPIC.content,'--timeline',TIMELINE,'--file',subject,'--animatic',animatic]);
 
 // 4) cover
-if (!VERIFY) {
-  log('render cover');
-  sh('npx', ['remotion', 'still', 'src/index.ts', COVER, cover, `--props=${COVER_PROPS}`, '--image-format=png', '--log=error']);
-}
-if (fs.existsSync(cover)) report.files.cover = {path: cover, bytes: fs.statSync(cover).size};
-check('cover', fs.existsSync(cover), cover);
-if (coverChoice && !coverChoice.chosen) {
-  report.warnings = [...(report.warnings ?? []), `cover variant ${coverChoice.variant} rendered, but ${coverFile} says the user has not chosen it yet (§19.5)`];
-  log(`WARN cover: the user has not chosen a variant yet (${coverFile})`);
+if(orderedProduction){
+  try{
+    const options={root:process.cwd(),topic:TOPIC.slug,file:cover};
+    const verified=VERIFY?verifyReleaseCover({...options,checkDesign:true}):renderReleaseCover({...options,render:(dest,composition,props)=>{
+      log('render approved cover');
+      sh('npx',['remotion','still','src/index.ts',composition,dest,`--props=${JSON.stringify(props)}`,'--image-format=png','--log=error']);
+    }});
+    report.files.cover={path:cover,...verified};
+    check('cover',true,`approved ${verified.variant}, decoded PNG ${verified.sha256}`);
+  }catch(error){check('cover',false,error.message);}
+}else{
+  if (!VERIFY) {
+    log('render cover');
+    sh('npx', ['remotion', 'still', 'src/index.ts', COVER, cover, `--props=${COVER_PROPS}`, '--image-format=png', '--log=error']);
+  }
+  if (fs.existsSync(cover)) report.files.cover = {path: cover, bytes: fs.statSync(cover).size};
+  check('cover', fs.existsSync(cover), cover);
+  if (coverChoice && !coverChoice.chosen) {
+    report.warnings = [...(report.warnings ?? []), `cover variant ${coverChoice.variant} rendered, but ${coverFile} says the user has not chosen it yet (§19.5)`];
+    log(`WARN cover: the user has not chosen a variant yet (${coverFile})`);
+  }
 }
 
 if(referenceRegister.phoneAudioReview?.required===true)
   runGate('phone speaker mix',['scripts/check-phone-audio-review.mjs','--topic',TOPIC.slug,'--content',TOPIC.content,'--timeline',TIMELINE,'--file',subject]);
 
 check('unchanged export',checkedSha === await renderHash(subject),'SHA-256 of bytes checked');
+if(orderedProduction){
+  if(!VERIFY)check('current final review evidence',false,'candidate only; use release:anatomy after independent review');
+  else if(finalEvidence)try{
+    verifyFinalReviewEvidence(finalEvidence,readFinalEvidence());
+    report.finalReviewEvidence=finalEvidence;
+    check('current final review evidence',true,'current verification receipts are bound to this master');
+  }catch(error){check('current final review evidence',false,error.message);}
+}
 if (Object.values(report.checks).every(c=>c.ok)) {
   try {
+    if(orderedProduction)verifyReleaseCover({root:process.cwd(),topic:TOPIC.slug,file:cover,expected:report.files.cover});
     await promoteReviewedExport(subject,final,checkedSha,renderHash);
     report.files.final = {...report.files.candidate,path:final};
     check('promotion',true,final);

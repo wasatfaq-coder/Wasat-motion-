@@ -28,6 +28,7 @@ import {craftGeometryProblems, craftProblems} from './lib/mechanism-craft.mjs';
 import {checkCodeOnlyVisuals} from './lib/code-only-visuals.mjs';
 import {checkReferenceFidelity} from './lib/reference-fidelity.mjs';
 import {checkScreenCopy} from './lib/screen-copy.mjs';
+import {svgCopyProblems,svgCopySeverity} from './lib/svg-copy-audit.mjs';
 import {checkAnatomyStyle,physicalBrandText} from './lib/anatomy-style.mjs';
 import {checkEventDirection} from './lib/event-direction.mjs';
 import {checkCausalPayoff} from './lib/causal-payoff.mjs';
@@ -163,11 +164,21 @@ for (const f of srcFiles.filter((f) => !f.includes(`${path.sep}theme${path.sep}`
   });
 }
 
-// 3) on-screen text: everything except captions, the preview title and labelled plates must be reviewed (§19.1)
-const TEXT_OK = /(components[\\/](Captions|Thesis|Frontal|Atlas)\.tsx|Cover\.tsx)$/;
-for (const f of srcFiles.filter((f) => f.endsWith('.tsx') && !TEXT_OK.test(f))) {
-  const n = (fs.readFileSync(f, 'utf8').match(/<text\b/g) ?? []).length;
-  if (n) add('warn', `text in frame: ${f} draws ${n} <text> node(s); allowed only as labels on frontal plates or data values (§19.1, §20.4)`);
+// 3) on-screen text is classified by role, not by source filename (§10, §19.1, §20.4).
+const orderedTextTopic=(slug)=>{
+  const register=path.join('projects',slug,'content','visual-register.json');
+  if(!fs.existsSync(register))return false;
+  try{return readJson(register)?.productionFlowVersion!==undefined;}
+  catch{return true;} // a damaged policy file must not downgrade its text check
+};
+const orderedFlag=new Map();
+for (const f of srcFiles) {
+  const part=f.split(path.sep);
+  const own=part[0]==='src'&&part[1]==='projects'&&part.length>3;
+  const slug=own?part[2]:null;
+  if(slug&&!orderedFlag.has(slug))orderedFlag.set(slug,orderedTextTopic(slug));
+  for (const {line,message} of svgCopyProblems(fs.readFileSync(f, 'utf8'), f))
+    add(svgCopySeverity(own,orderedFlag.get(slug)), `text in frame: ${f}:${line} ${message}`);
 }
 
 // 2b) house-style objects (§22): geometry audit of every Assembly in *.parts.ts (collisions, floating parts, paint
@@ -178,18 +189,20 @@ if (!quick) {
   if (parts.length) runCached(`object-audit (${parts.length} file${parts.length === 1 ? '' : 's'})`, `node scripts/object-audit.mjs --quiet ${parts.map((f) => JSON.stringify(f)).join(' ')}`, [...parts, ...parts.map((f) => f.replace(/\.ts$/, '.keys.json')), 'src/lib/assembly.ts', 'src/lib/anatomy.tsx', 'src/vendor/anatomy', 'scripts/object-audit.mjs']);
   // A layered sample uses the same normal geometry checks on the two actual paint passes.
   if (!TOPIC) runCached('founders pilot geometry', 'node scripts/check-gpu-founders-pilot.mjs', ['src/samples/gpu-fe', 'src/lib/assembly.ts', 'src/lib/anatomy.tsx', 'src/vendor/anatomy', 'scripts/check-gpu-founders-pilot.mjs']);
-  // §22.2 line ends. Warnings only: existing scenes must not fail CI. --strict on the script itself fails.
+  // Every unanchored line is a core/ordered-topic blocker. Legacy topics retain their old warning policy.
   if (parts.length) {
+    const registerPath = contentDir ? path.join(contentDir, 'visual-register.json') : null;
+    const strictLines = !TOPIC || (registerPath && fs.existsSync(registerPath) && readJson(registerPath)?.productionFlowVersion === 1);
     let buf = '';
-    const cmd = `node scripts/lines-check.mjs --quiet ${parts.map((f) => JSON.stringify(f)).join(' ')}`;
+    const cmd = `node scripts/lines-check.mjs --quiet ${strictLines ? '--strict' : ''} ${parts.map((f) => JSON.stringify(f)).join(' ')}`;
     try {
       buf = execSync(cmd, {encoding: 'utf8'});
       add('ok', `lines-check (${parts.length} file${parts.length === 1 ? '' : 's'})`);
     } catch (e) {
       buf = `${e.stdout || ''}${e.stderr || ''}`;
-      add('error', `lines-check: ${buf}`.trim().slice(0, 800));
+      add('error', `lines-check: ${buf}`.trim().slice(-800));
     }
-    for (const l of buf.split('\n')) if (l.startsWith('WARN ')) add('warn', `lines: ${l.slice(5)}`);
+    if (!strictLines) for (const l of buf.split('\n')) if (l.startsWith('WARN ')) add('warn', `lines: ${l.slice(5)}`);
   }
 }
 

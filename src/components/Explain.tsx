@@ -1,3 +1,4 @@
+import {SvgLabel} from './SvgCopy';
 import React from 'react';
 import {COLORS, STROKE, TYPE, TYPE_FLOOR} from '../theme/tokens';
 import {fontFamily} from '../theme/font';
@@ -29,9 +30,9 @@ export const HonestyTag: React.FC<{x: number; y: number; kind: HonestyKind; note
   return (
     <g opacity={k}>
       <rect x={x} y={y} width={w} height={46} rx={10} fill={dark ? COLORS.plateDark : COLORS.fillLight} stroke={ink} strokeWidth={STROKE.secondary} strokeDasharray="10 7" />
-      <text x={x + 18} y={y + 32} fontFamily={fontFamily} fontWeight={TYPE.weightBold} fontSize={TYPE_FLOOR.auxiliary} letterSpacing={2} fill={ink}>
+      <SvgLabel purpose="chart-label" x={x + 18} y={y + 32} fontFamily={fontFamily} fontWeight={TYPE.weightBold} fontSize={TYPE_FLOOR.auxiliary} letterSpacing={2} fill={ink}>
         {text}
-      </text>
+      </SvgLabel>
     </g>
   );
 };
@@ -43,12 +44,12 @@ export const UnknownCard: React.FC<{x: number; y: number; w?: number; title: str
     <g>
       <rect x={x + 6} y={y + 6} width={w} height={150} rx={22} fill={dark ? COLORS.ink : COLORS.fillDark} opacity={dark ? 0.6 : 1} />
       <rect x={x} y={y} width={w} height={150} rx={22} fill={dark ? COLORS.plateDark : COLORS.fillLight} stroke={dark ? COLORS.inkSoft : COLORS.ink} strokeWidth={STROKE.main} />
-      <text x={x + 28} y={y + 46} fontFamily={fontFamily} fontWeight={TYPE.weightMedium} fontSize={TYPE_FLOOR.figure} fill={dark ? COLORS.fillMid : COLORS.inkSoft}>
+      <SvgLabel purpose="chart-label" x={x + 28} y={y + 46} fontFamily={fontFamily} fontWeight={TYPE.weightMedium} fontSize={TYPE_FLOOR.figure} fill={dark ? COLORS.fillMid : COLORS.inkSoft}>
         {title}
-      </text>
-      <text x={x + 28} y={y + 102} fontFamily={fontFamily} fontWeight={TYPE.weightBold} fontSize={52} fill={ink}>
+      </SvgLabel>
+      <SvgLabel purpose="chart-label" x={x + 28} y={y + 102} fontFamily={fontFamily} fontWeight={TYPE.weightBold} fontSize={52} fill={ink}>
         не известно
-      </text>
+      </SvgLabel>
       <SourceLine x={x + 28} y={y + 136} text={source} dark={dark} />
     </g>
   );
@@ -72,14 +73,14 @@ export const DeriveChain: React.FC<{x: number; y: number; w?: number; steps: Der
         const last = i === steps.length - 1;
         return (
           <g key={i} opacity={k} transform={`translate(0 ${(1 - k) * 10})`}>
-            <text x={x + 28} y={y + 28 + rowH * (i + 0.72)} fill={last ? COLORS.accent : ink} {...font}>
+            <SvgLabel purpose="chart-label" x={x + 28} y={y + 28 + rowH * (i + 0.72)} fill={last ? COLORS.accent : ink} {...font}>
               {last ? '= ' : i ? `${s.op ?? '×'} ` : ''}
               {s.text}
-            </text>
+            </SvgLabel>
             {s.value ? (
-              <text x={x + w - 28} y={y + 28 + rowH * (i + 0.72)} textAnchor="end" fill={last ? COLORS.accent : ink} {...font} style={{fontVariantNumeric: 'tabular-nums'}}>
+              <SvgLabel purpose="chart-value" x={x + w - 28} y={y + 28 + rowH * (i + 0.72)} textAnchor="end" fill={last ? COLORS.accent : ink} {...font} style={{fontVariantNumeric: 'tabular-nums'}}>
                 {s.value}
-              </text>
+              </SvgLabel>
             ) : null}
           </g>
         );
@@ -108,15 +109,15 @@ export const TriSync: React.FC<{x: number; y: number; w?: number; t: number; tot
     <g>
       <rect x={x + 6} y={y + 6} width={w} height={h} rx={22} fill={dark ? COLORS.ink : COLORS.fillDark} opacity={dark ? 0.6 : 1} />
       <rect x={x} y={y} width={w} height={h} rx={22} fill={dark ? COLORS.plateDark : COLORS.fillLight} stroke={dark ? COLORS.inkSoft : COLORS.ink} strokeWidth={STROKE.main} />
-      <text x={x + 28} y={y + 78} fontFamily={fontFamily} fontWeight={TYPE.weightBold} fontSize={72} fill={COLORS.accent} style={{fontVariantNumeric: 'tabular-nums'}}>
+      <SvgLabel purpose="chart-value" x={x + 28} y={y + 78} fontFamily={fontFamily} fontWeight={TYPE.weightBold} fontSize={72} fill={COLORS.accent} style={{fontVariantNumeric: 'tabular-nums'}}>
         {Math.round(total * k).toLocaleString('ru-RU')}
-      </text>
-      <text x={x + 28} y={y + 126} fontFamily={fontFamily} fontWeight={TYPE.weightMedium} fontSize={TYPE_FLOOR.figure} fill={dark ? COLORS.fillMid : COLORS.inkSoft}>
+      </SvgLabel>
+      <SvgLabel purpose="chart-label" x={x + 28} y={y + 126} fontFamily={fontFamily} fontWeight={TYPE.weightMedium} fontSize={TYPE_FLOOR.figure} fill={dark ? COLORS.fillMid : COLORS.inkSoft}>
         {unit}
-      </text>
-      <text x={x + w - 28} y={y + 126} textAnchor="end" fontFamily={fontFamily} fontWeight={TYPE.weightMedium} fontSize={TYPE_FLOOR.auxiliary} fill={dark ? COLORS.fillMid : COLORS.inkSoft}>
+      </SvgLabel>
+      <SvgLabel purpose="chart-label" x={x + w - 28} y={y + 126} textAnchor="end" fontFamily={fontFamily} fontWeight={TYPE.weightMedium} fontSize={TYPE_FLOOR.auxiliary} fill={dark ? COLORS.fillMid : COLORS.inkSoft}>
         {yUnit}
-      </text>
+      </SvgLabel>
       <line x1={px0 - 8} y1={py0} x2={px1} y2={py0} stroke={ink} strokeWidth={STROKE.main} strokeLinecap="round" />
       <path d={path} fill="none" stroke={ink} strokeWidth={STROKE.main} strokeLinejoin="round" />
       <line x1={vx(k)} y1={py0} x2={vx(k)} y2={vy(at(k))} stroke={COLORS.accent} strokeWidth={STROKE.secondary} strokeDasharray="6 6" />

@@ -18,8 +18,10 @@ Before rendering, define separately authored scenes and pass the production scen
 
 For every revision, log the timecoded defect and its cause, then reopen the affected stage (fact, script, geometry, appearance or timing). Batch fixes, rerender and review the exact changed shots, and rerun dependent checks if their inputs changed. Review the complete new export before handoff; old approvals cannot transfer to different bytes.
 
+Use [the ordered handoff map](../../../docs/anatomy-pipeline-map.md) and `npm run stage:status -- --topic SLUG` to identify the first blocker instead of jumping to another step. A tool/agent not available or a reviewer without actual media access leaves the stage pending.
+
 Before sending any project video, run `npm run verify:handoff -- --topic SLUG --file FILE` with the exact preview or master receipt. Do not copy a video to the sketch folder or upload directly to bypass this check.
 
 When the user requests improving the toolkit against a reference, or the same morphology/occlusion/story error appears twice, invoke `anatomy-motion-systems-expert` on the current revision and exact failing MP4. Keep reference assessment separate from rendering or implementation; route the resulting render to a different reviewer.
 
-Every new supported export already queues the independent advisory motion expert automatically, even if no reference was supplied. Inspect `motion-expert.json` first; if the external CLI is unavailable, start the named expert in the current agent session with the generated request. Do not confuse advisory notes with a release approval.
+A supported export can generate a request for the independent advisory motion expert, even if no reference was supplied. Inspect `motion-expert.json` first; if the external CLI is unavailable, start the named expert in the current agent session with the generated request. Do not confuse advisory notes with a release approval.

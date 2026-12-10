@@ -1,3 +1,4 @@
+import {SvgLabel} from '../../components/SvgCopy';
 import {Kit} from '../../lib/anatomy';
 import {K,Point3} from '../../lib/assembly';
 import {COLORS} from '../../theme/tokens';
@@ -6,7 +7,7 @@ import {FONT,cue,ease} from './FrameArt';
 import {WorldFrame,CELLS,FOCUS,Focus,XY,DX,DY,inside,MOUNTAIN,patchCell,patchCenter,tint} from './FrameWorld';
 
 const word=({x,y,text,hot=false,size=35}: {x:number;y:number;text:string;hot?:boolean;size?:number})=>
-  <text x={x} y={y} textAnchor="middle" fontFamily={FONT} fontSize={size} fontWeight={700} fill={hot?COLORS.accent:COLORS.ink} paintOrder="stroke" stroke={COLORS.bg} strokeWidth="6">{text}</text>;
+  <SvgLabel purpose="callout" x={x} y={y} textAnchor="middle" fontFamily={FONT} fontSize={size} fontWeight={700} fill={hot?COLORS.accent:COLORS.ink} paintOrder="stroke" stroke={COLORS.bg} strokeWidth="6">{text}</SvgLabel>;
 const Word=word;
 const dash=(f:Focus)=>f.edges==='0'?undefined:f.edges;
 const trackView=(target:Point3,loc:XY,s:number)=>{
@@ -17,7 +18,7 @@ const trackView=(target:Point3,loc:XY,s:number)=>{
 const Mark=({x,y,w,h,f,width=4,label=false}:{x:number;y:number;w:number;h:number;f:Focus;width?:number;label?:boolean})=><g>
   <rect x={x} y={y} width={w} height={h} rx="3" fill="none" stroke={COLORS.accent} strokeWidth={width} strokeDasharray={dash(f)}/>
   {label&&<g><circle cx={x+w-5} cy={y+4} r={13} fill={COLORS.bg} stroke={COLORS.accent} strokeWidth="2.1"/>
-    <text x={x+w-5} y={y+10} textAnchor="middle" fill={COLORS.ink} fontFamily={FONT} fontSize={18} fontWeight={800}>{f.id}</text></g>}
+    <SvgLabel purpose="chart-value" x={x+w-5} y={y+10} textAnchor="middle" fill={COLORS.ink} fontFamily={FONT} fontSize={18} fontWeight={800}>{f.id}</SvgLabel></g>}
 </g>;
 const focusCells=FOCUS.map(f=>CELLS.filter(c=>patchCell(c.col,c.row,f)));
 const Patch=({f,i,x,y,w,paint=1,textured=1,mark=true,unlit=false}:{f:Focus;i:number;x:number;y:number;w:number;paint?:number;textured?:number;mark?:boolean;unlit?:boolean})=>{
@@ -84,7 +85,7 @@ export const ContinuityLanes=({p}:{p:number})=>{
           <path d={trail([base[0],base[1]+62],moving,i?34:-25)} fill="none" stroke={COLORS.accent} strokeWidth="2.2" strokeDasharray={dash(f)||'0'} opacity=".65"/>
         </g>
         <circle cx={moving[0]} cy={moving[1]} r="16" stroke={COLORS.bg} strokeWidth="2.8" fill={COLORS.ink} opacity={1-cue(share,.98,1)}/>
-        <text x={moving[0]} y={moving[1]+6} textAnchor="middle" fill={COLORS.fillLight} fontFamily={FONT} fontSize="19" fontWeight="800" opacity={1-cue(share,.98,1)}>{f.id}</text>
+        <SvgLabel purpose="chart-value" x={moving[0]} y={moving[1]+6} textAnchor="middle" fill={COLORS.fillLight} fontFamily={FONT} fontSize="19" fontWeight="800" opacity={1-cue(share,.98,1)}>{f.id}</SvgLabel>
         <g opacity={done}>
           <path d={trail(end,[out[0]+61,out[1]],i?47:-18)} fill="none" stroke={COLORS.accent} strokeWidth="2.5" strokeDasharray={dash(f)||'0'} opacity=".73"/>
           <circle cx={end[0]} cy={end[1]} r="10" stroke={COLORS.bg} strokeWidth="2.5" fill={COLORS.accent}/>

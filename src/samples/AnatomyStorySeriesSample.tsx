@@ -1,3 +1,4 @@
+import {FrontalCaption} from '../components/SvgCopy';
 import {useCurrentFrame,useVideoConfig} from 'remotion';
 import {AnatomyStage} from '../lib/anatomy';
 import {compileSceneActionCues} from '../lib/anatomy-cue-graph';
@@ -54,7 +55,7 @@ const TilePicture=({id}:{id:string})=>{
   <path d="M71 83q20-9 40 0t40 0m18 23q20-9 40 0t40 0m-131 19q13-8 26-2t26-2" fill="none" stroke={C.inkSoft} strokeWidth="4" strokeLinecap="round"/>
  </>;
 };
-const tag=(x:number,y:number,words:string)=><text x={x} y={y} textAnchor="middle" fill={C.ink} fontSize="52" fontWeight="750">{words}</text>;
+const tag=(x:number,y:number,words:string)=><FrontalCaption x={x} y={y} textAnchor="middle" fill={C.ink} fontSize="52" fontWeight="750">{words}</FrontalCaption>;
 
 export const AnatomyStorySeriesSample=()=>{
  const t=useCurrentFrame()/useVideoConfig().fps;

@@ -1,3 +1,4 @@
+import {SvgLabel} from '../components/SvgCopy';
 import {useCurrentFrame} from 'remotion';
 import {AnatomyExplanation,EXPLANATION_FIELD} from '../components/AnatomyExplanation';
 import {AnatomyGearbox} from '../components/AnatomyGearbox';
@@ -36,8 +37,8 @@ function Instruments({names,values,amounts}:{names:[string,string];values:[strin
   <rect x="57" y="1336" width="874" height="106" fill={C.bg}/>
   <path d="M66 1424H924" stroke={C.inkSoft} strokeWidth="1.5" opacity=".66"/>
   {[0,1].map(i=><g key={i} transform={'translate('+(66+i*426)+' 1371)'}>
-   <text fontSize="27" fontWeight="550" fill={C.inkSoft}>{names[i]}</text>
-   <text x="390" y="33" fontSize="36" fontWeight="750" textAnchor="end">{values[i]}</text>
+   <SvgLabel purpose="chart-label" fontSize="27" fontWeight="550" fill={C.inkSoft}>{names[i]}</SvgLabel>
+   <SvgLabel purpose="chart-value" x="390" y="33" fontSize="36" fontWeight="750" textAnchor="end">{values[i]}</SvgLabel>
    <path d="M0 49H390" stroke={C.fillDark} strokeWidth="7" strokeLinecap="round"/>
    {amounts[i]>0&&<path d={'M0 49H'+390*amounts[i]} stroke={i===0?C.accent:C.inkSoft} strokeWidth="7" strokeLinecap="round"/>}
   </g>)}

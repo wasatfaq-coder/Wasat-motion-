@@ -1,3 +1,4 @@
+import {SvgLabel} from './SvgCopy';
 import React from 'react';
 import {interpolate, Sequence, staticFile, useCurrentFrame} from 'remotion';
 import {Audio} from '@remotion/media';
@@ -73,13 +74,13 @@ export const Callouts: React.FC<{items: Callout[]; dark?: boolean}> = ({items, d
             <circle cx={c.at[0]} cy={c.at[1]} r={6} fill={ink} />
             <g opacity={ring}>
               <circle cx={c.to[0]} cy={c.to[1]} r={23} fill={bg} stroke={ink} strokeWidth={STROKE.secondary} />
-              <text x={c.to[0]} y={c.to[1] + 10} textAnchor="middle" fontSize={28} fontWeight={TYPE.weightBold} fill={ink}>
+              <SvgLabel purpose="callout" x={c.to[0]} y={c.to[1] + 10} textAnchor="middle" fontSize={28} fontWeight={TYPE.weightBold} fill={ink}>
                 {c.n}
-              </text>
+              </SvgLabel>
               <rect x={right ? c.to[0] - 34 - w : c.to[0] + 30} y={c.to[1] - 26} width={w} height={50} rx={10} fill={bg} opacity={0.92} />
-              <text x={right ? c.to[0] - 42 : c.to[0] + 40} y={c.to[1] + 11} textAnchor={right ? 'end' : 'start'} fontSize={size} fontWeight={TYPE.weightMedium} fill={ink}>
+              <SvgLabel purpose="callout" x={right ? c.to[0] - 42 : c.to[0] + 40} y={c.to[1] + 11} textAnchor={right ? 'end' : 'start'} fontSize={size} fontWeight={TYPE.weightMedium} fill={ink}>
                 {c.label}
-              </text>
+              </SvgLabel>
             </g>
           </g>
         );

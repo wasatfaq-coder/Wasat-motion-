@@ -1,3 +1,4 @@
+import {FrontalCaption, SvgLabel} from '../components/SvgCopy';
 import {useCurrentFrame} from 'remotion';
 import * as K from '../vendor/anatomy/iso-kit';
 import type {GripSolid,GripBar} from '../lib/anatomy-grip-solid';
@@ -62,17 +63,17 @@ function Illustration({P,close}:{P:K.Projection;close:boolean}){
     </defs>
     <rect width="1080" height="1920" fill={C.bg}/>
     <rect x="57" y="350" width="966" height="1345" rx="33" fill={`url(#grip-page-${x})`}/>
-    <text x="74" y="120" fill={C.inkSoft} fontFamily={caption} fontWeight="690" fontSize="33" letterSpacing="2.3">{close?'02 / ДРУГОЙ РАКУРС':'01 / ОБЩИЙ ПЛАН'}</text>
+    <SvgLabel purpose="chapter-mark" x="74" y="120" fill={C.inkSoft} fontFamily={caption} fontWeight="690" fontSize="33" letterSpacing="2.3">{close?'02 / ДРУГОЙ РАКУРС':'01 / ОБЩИЙ ПЛАН'}</SvgLabel>
     <path d="M75 155H1007" stroke={C.inkSoft} strokeWidth="2" opacity=".58"/>
-    <text x="74" y="238" fill={C.ink} fontFamily={caption} fontWeight="775" fontSize="64">{close?'Плечо и предплечье':'Хват за две ручки'}</text>
-    <text x="78" y="299" fill={C.inkSoft} fontFamily={caption} fontWeight="550" fontSize="34">{close?'Тот же манекен и та же поза':'Предмет не проходит сквозь пальцы'}</text>
+    <FrontalCaption x="74" y="238" fill={C.ink} fontFamily={caption} fontWeight="775" fontSize="64">{close?'Плечо и предплечье':'Хват за две ручки'}</FrontalCaption>
+    <FrontalCaption x="78" y="299" fill={C.inkSoft} fontFamily={caption} fontWeight="550" fontSize="34">{close?'Тот же манекен и та же поза':'Предмет не проходит сквозь пальцы'}</FrontalCaption>
     <g clipPath={`url(#grip-close-${x})`}>
       {!close&&<path d={poly} fill={C.wallLeft} stroke={C.inkSoft} strokeWidth="2" opacity=".56"/>}
       <AnatomyFacelessActor projection={P} pivot={pivot} profile={FACELESS_PROFILES.regular} state={scene} gripSolid={ANATOMY_GRIP_CASE}
       outfit={{hat:'hardhat',apron:false,accent:'hat'}} prop={container}/>
     </g>
     <path d="M75 1724H1007" stroke={C.inkSoft} strokeWidth="2" opacity=".45"/>
-    <text x="76" y="1792" fill={C.ink} fontFamily={caption} fontWeight="650" fontSize="34">{close?'Поворот показывает, как рукав выходит из плеча.':'Ручки закреплены на корпусе отдельными скобами.'}</text>
+    <FrontalCaption x="76" y="1792" fill={C.ink} fontFamily={caption} fontWeight="650" fontSize="34">{close?'Поворот показывает, как рукав выходит из плеча.':'Ручки закреплены на корпусе отдельными скобами.'}</FrontalCaption>
    </svg>
  </AnatomyStage>;
 }

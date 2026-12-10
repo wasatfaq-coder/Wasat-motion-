@@ -26,9 +26,12 @@ try {
  const selection={version:1,author:'Author',styleReference:'AnatomyUniversal-2.png',frames:[
    {scene:'physical',frame:4,file:'front.png'},{scene:'physical',frame:19,file:'right.png'},{scene:'diagram',frame:42,file:'grid.png'}]};
  put(proof+'/frames.json',selection);
- for(const [i,w] of selection.frames.entries()) command('ffmpeg',['-v','error','-y','-f','lavfi','-i','color=c=white:s=360x640',
-   '-vf','drawbox=x='+String(20+i*55)+':y=80:w=103:h=210:color=0xc39d91:t=fill','-frames:v','1','-threads','1',path.join(root,proof,w.file)]);
- command('ffmpeg',['-v','error','-y','-f','lavfi','-i','testsrc2=s=360x640:r=60','-t','1','-c:v','libx264','-threads','1',file]);
+ const source="color=c=white:s=360x640:r=60,drawbox=x=20:y=80:w=103:h=210:color=0xc39d91:t=fill:enable='lt(n,10)',drawbox=x=75:y=80:w=103:h=210:color=0xc39d91:t=fill:enable='between(n,10,29)',drawbox=x=130:y=80:w=103:h=210:color=0xc39d91:t=fill:enable='gte(n,30)'";
+ for(const w of selection.frames) command('ffmpeg',['-v','error','-y','-f','lavfi','-i',source,
+   '-vf',`select=eq(n\\,${w.frame})`,'-frames:v','1','-threads','1',path.join(root,proof,w.file)]);
+ const render=(source,frames,out)=>command('ffmpeg',['-v','error','-y','-f','lavfi','-i',source,
+  '-frames:v',String(frames),'-c:v','libx264','-threads','1',out]);
+ render(source,60,file);
  const identity=verifyAppearance(root,slug,{identityOnly:true});
  assert.throws(()=>verifyAppearance(root,slug),/appearance\.json/);
  const caps={matchesStyle:true,detailsReadable:true,supportsVisible:true,noStandIns:true,diagramHonest:true};
@@ -77,6 +80,21 @@ try {
  await assert.rejects(handoffFile(root,file,{previewReview:general}),/exact preview/);
  await assert.rejects(handoffFile(root,file,{previewReview:{...preview,topic:'renamed'}}),/conflicts/);
  assert.equal((await handoffFile(root,file,{previewReview:preview})).sha256,sha256);
+ const alternate=path.join(root,'out/screens/alternate.preview.mp4');
+ const checkAlternate=async pattern=>{
+  const hash=await fileSha256(alternate);
+  await assert.rejects(handoffFile(root,alternate,{previewReview:{...preview,artifacts:[{sha256:hash}],
+   appearance:{...preview.appearance,artifactSha256:hash}}}),pattern);
+ };
+ render('testsrc2=s=360x640:r=60',60,alternate);
+ await checkAlternate(/exact preview disagrees.*physical @ 4.*diagram @ 42/);
+ // Keep the correct pictures and duration but move one picture across the exact scene sample.
+ render(source.replace('gte(n,30)','gte(n,43)'),60,alternate);
+ await checkAlternate(/exact preview disagrees.*diagram @ 42/);
+ render(source,50,alternate); // Every witness still exists, but this is not the whole video.
+ await checkAlternate(/full 60 fps timeline/);
+ render(source.replace('r=60','r=30'),60,alternate);
+ await checkAlternate(/full 60 fps timeline/);
  const moved=path.join(root,'same-bytes.preview.mp4');fs.copyFileSync(file,moved);
  await assert.rejects(handoffFile(root,moved,{previewReview:general}),/explicit project topic/);
  assert.equal((await handoffFile(root,moved,{previewReview:preview})).sha256,sha256);

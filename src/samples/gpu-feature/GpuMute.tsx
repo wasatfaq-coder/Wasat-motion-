@@ -1,3 +1,4 @@
+import {FrontalCaption, SvgLabel} from '../../components/SvgCopy';
 import React from 'react';
 import {useCurrentFrame,useVideoConfig} from 'remotion';
 import {AnatomyStage} from '../../lib/anatomy';
@@ -20,7 +21,7 @@ const ProgressBar=({step}:{step:number})=><g>
     const x=67+317*i,live=i<=step;
     return <g key={s}>
       <rect x={x} y="497" width="294" height="4" rx="2" fill={i===step?COLORS.inkSoft:COLORS.fillDark} opacity={i===step?1:.71}/>
-      <text x={x} y="536" fill={live?COLORS.ink:COLORS.inkSoft} fontFamily={FONT} fontWeight={i===step?800:650} fontSize="33">{s}</text>
+      <SvgLabel purpose="ui-label" x={x} y="536" fill={live?COLORS.ink:COLORS.inkSoft} fontFamily={FONT} fontWeight={i===step?800:650} fontSize="33">{s}</SvgLabel>
     </g>;
   })}
 </g>;
@@ -32,10 +33,10 @@ const PixelSwatch=({light}:{light:number})=><g>
 </g>;
 
 const LightReadout=({light,opacity}:{light:number;opacity:number})=><g opacity={opacity}>
-  <text x="314" y="1460" textAnchor="middle" fill={COLORS.ink} fontFamily={FONT} fontWeight="730" fontSize="37">Без света</text>
+  <SvgLabel purpose="chart-label" x="314" y="1460" textAnchor="middle" fill={COLORS.ink} fontFamily={FONT} fontWeight="730" fontSize="37">Без света</SvgLabel>
   <g transform="translate(248 1492)"><PixelSwatch light={0}/></g>
   <path d="M470 1557h136m-22-17 22 17-22 17" stroke={COLORS.inkSoft} strokeWidth="3.6" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
-  <text x="764" y="1460" textAnchor="middle" fill={COLORS.ink} fontFamily={FONT} fontWeight="730" fontSize="37">С учётом света</text>
+  <SvgLabel purpose="chart-label" x="764" y="1460" textAnchor="middle" fill={COLORS.ink} fontFamily={FONT} fontWeight="730" fontSize="37">С учётом света</SvgLabel>
   <g transform="translate(698 1492)"><PixelSwatch light={light}/></g>
 </g>;
 
@@ -46,8 +47,8 @@ const Target=({zoom,showLabel,alpha=1}:{zoom:number;showLabel:number;alpha?:numb
     <g opacity={showLabel}>
       <path d={`M${TARGET.x+TARGET.w} ${TARGET.y}l${29/zoom} ${-31/zoom}h${20/zoom}`} fill="none" stroke={COLORS.bg} strokeWidth={8/zoom}/>
       <path d={`M${TARGET.x+TARGET.w} ${TARGET.y}l${29/zoom} ${-31/zoom}h${20/zoom}`} fill="none" stroke={COLORS.accent} strokeWidth={3.1/zoom}/>
-      <text x={TARGET.x+TARGET.w+58/zoom} y={TARGET.y-19/zoom} fill={COLORS.ink} paintOrder="stroke" stroke={COLORS.bg} strokeWidth={8/zoom}
-        fontFamily={FONT} fontSize={37/zoom} fontWeight="800">Этот участок</text>
+      <SvgLabel purpose="callout" x={TARGET.x+TARGET.w+58/zoom} y={TARGET.y-19/zoom} fill={COLORS.ink} paintOrder="stroke" stroke={COLORS.bg} strokeWidth={8/zoom}
+        fontFamily={FONT} fontSize={37/zoom} fontWeight="800">Этот участок</SvgLabel>
     </g>
   </g>;
 
@@ -115,7 +116,7 @@ const LandShot=({t}: {t:number})=>{
       <path d={`M126 1398H${126+828*cue(t,40.18,44.08)}`} stroke={COLORS.inkSoft} strokeWidth="4.6" strokeLinecap="round"/>
     </g>}
     {parallel&&<g opacity={cue(t,29.3,31.46)}>
-      <text x="540" y="1502" textAnchor="middle" fill={COLORS.ink} fontFamily={FONT} fontWeight="760" fontSize="39">Соседние клетки меняются вместе</text>
+      <FrontalCaption x="540" y="1502" textAnchor="middle" fill={COLORS.ink} fontFamily={FONT} fontWeight="760" fontSize="39">Соседние клетки меняются вместе</FrontalCaption>
     </g>}
   </>;
 };
@@ -133,7 +134,7 @@ export const GpuMute:React.FC=()=>{
       <rect x="49" y="566" width="982" height="930" rx="24" fill="url(#mute-dots)" opacity={command||memory?1:.55}/>
       {command?<CommandArt quiet p={clamp((t-4)/5.1)}/>:memory?<MemoryArt quiet p={clamp((t-9.1)/5.4)}/>:<LandShot t={t}/>}
       {level>=0&&<ProgressBar step={level}/>}
-      <text x="68" y="168" fill={COLORS.inkSoft} fontFamily={FONT} fontSize="30" fontWeight="800" letterSpacing="2.55">{beat.tag}</text>
+      <SvgLabel purpose="chapter-mark" x="68" y="168" fill={COLORS.inkSoft} fontFamily={FONT} fontSize="30" fontWeight="800" letterSpacing="2.55">{beat.tag}</SvgLabel>
       <path d="M66 207H1016" stroke={COLORS.inkSoft} strokeWidth="2.3" opacity=".52"/>
     </svg>
     <div style={{position:'absolute',top:236,left:66,right:105,fontFamily:FONT,color:COLORS.ink,pointerEvents:'none'}}>

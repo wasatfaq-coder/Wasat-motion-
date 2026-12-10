@@ -1,3 +1,4 @@
+import {FrontalCaption, SvgLabel} from '../../components/SvgCopy';
 import {useCurrentFrame,useVideoConfig} from 'remotion';
 import {AnatomyStage,Kit} from '../../lib/anatomy';
 import {K,Point3} from '../../lib/assembly';
@@ -17,7 +18,7 @@ type P=[number,number];
 const path=(a:P[],closed=false)=>K.pathOf(a,closed);
 const shades=[C.fillLight,C.wallLeft,C.fillDark,C.inkSoft];
 const floor=(x:number,y:number,rx:number,ry:number)=><ellipse cx={x} cy={y} rx={rx} ry={ry} fill="url(#event-ground)"/>;
-const sub=(x:number,y:number,text:string)=><text x={x} y={y} textAnchor="middle" fill={C.inkSoft} fontFamily={FONT} fontSize="33" fontWeight="680">{text}</text>;
+const sub=(x:number,y:number,text:string)=><FrontalCaption x={x} y={y} textAnchor="middle" fill={C.inkSoft} fontFamily={FONT} fontSize="33" fontWeight="680">{text}</FrontalCaption>;
 const arrow=(from:P,to:P,alpha=1)=>{const a=Math.atan2(to[1]-from[1],to[0]-from[0]);const a1:P=[to[0]-17*Math.cos(a-.50),to[1]-17*Math.sin(a-.50)],a2:P=[to[0]-17*Math.cos(a+.50),to[1]-17*Math.sin(a+.50)];return <path d={path([from,to])+path([a1,to,a2])} stroke={C.inkSoft} strokeWidth="3.7" fill="none" opacity={alpha} strokeLinecap="round" strokeLinejoin="round"/>;};
 
 const visibleData=([x,y]:P,alpha=1)=> <g opacity={alpha} transform={`translate(${x} ${y})`}>
@@ -367,7 +368,7 @@ export const GpuRebuilt=()=>{
       <rect width="1080" height="1920" fill={C.bg}/>
       <rect x="37" y="325" width="1006" height="1448" rx="38" fill="url(#event-papergrain)"/>
       <path d="M69 177H1011" stroke={C.inkSoft} strokeWidth="2.2" opacity=".48"/>
-      <text x="69" y="144" fontFamily={FONT} fill={C.inkSoft} fontWeight="760" fontSize="31" letterSpacing="3">{scene.label}</text>
+      <SvgLabel purpose="chapter-mark" x="69" y="144" fontFamily={FONT} fill={C.inkSoft} fontWeight="760" fontSize="31" letterSpacing="3">{scene.label}</SvgLabel>
       <A t={seconds}/>
     </svg>
     <div style={{position:'absolute',top:205,left:69,right:69,fontFamily:FONT,fontSize:61,lineHeight:1.04,letterSpacing:-1.6,

@@ -1,3 +1,4 @@
+import {SvgLabel} from './SvgCopy';
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {z} from 'zod';
@@ -68,13 +69,13 @@ export const AnatomyCover: React.FC<{spec: CoverSpec}> = ({spec}) => {
             </g>
           </g>
           {L.lines.map((line, li) => (
-            <text key={li} x={line.x} y={line.y} textAnchor="middle" fontFamily={fontFamily} fontWeight={TYPE.weightBold} fontSize={L.fontSize} fill={COLORS.ink}>
+            <SvgLabel purpose="cover-title" key={li} x={line.x} y={line.y} textAnchor="middle" fontFamily={fontFamily} fontWeight={TYPE.weightBold} fontSize={L.fontSize} fill={COLORS.ink}>
               {line.words.map((w, wi) => (
                 <tspan key={wi} fill={spec.accent && spec.accent[0] === li && spec.accent[1] === wi ? COLORS.accent : COLORS.ink}>
                   {(wi ? ' ' : '') + w}
                 </tspan>
               ))}
-            </text>
+            </SvgLabel>
           ))}
         </svg>
       </AbsoluteFill>

@@ -90,7 +90,11 @@ write(path.join(content, 'progress.md'), `# Прогресс: ${title}\n\nСоз
 - [ ] СТОП 1: независимый ранний аниматик 360×640, немой пересказ и сверка голоса
 - [ ] Детализация предметов, PNG 360×640 и независимый stage:appearance до полного рендера
 - [ ] Полный черновик; быстрые проверки после правок
-- [ ] pregate (полный уровень) и общий гейт\n- [ ] СТОП 2: полный черновик\n- [ ] Мастер (node scripts/master.mjs --topic ${slug}), запись образов в docs/style/images-log.json\n`);
+- [ ] pregate (полный уровень) и общий гейт\n- [ ] СТОП 2: полный черновик\n- [ ] Мастер (node scripts/master.mjs --topic ${slug}), запись образов в docs/style/images-log.json
+- [ ] Проверка точного финала через verify:handoff
+
+Текущий блокер: npm run stage:status -- --topic ${slug}.
+`);
 write(path.join(content, 'decisions.md'), `# Решения: ${title}\n\n| Дата | Решение | Кто |\n| --- | --- | --- |\n`);
 write(path.join(content, 'sources.md'), `# Источники\n\nКаждый факт: S<n>, ссылка, страница/раздел, границы применимости, уровень доверия (обзор/метаанализ > повторённое исследование > одно исследование > мнение).\n`);
 write(path.join(content, 'storyboard.md'), `# Раскадровка: ${title}\n\n| Сцена | Глава | Мысль | Вход → видимое действие → результат → связь дальше | Режим | Локация | Главный объект | Механизм | Якорное слово | Что говорит голос | Что показывает кадр | Три слоя движения (событие · отклик · жизнь) | Переход | Звук | Ожидаемый пересказ | Ошибочное прочтение |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n\nКадр не противоречит голосу; единица образа = единица утверждения; один образ — один смысл; гипотезы и уровень доверия сказаны в голосе. События по смыслу (1,5–3 с — ориентир), микроинтрига каждые 5–8 с, повторный хук на 40–50 %.\n`);
@@ -105,6 +109,7 @@ write(path.join(content, 'visual-register.json'), json({
   releasePolicyVersion: 1,
   scopePolicyVersion: 1,
   explanationSelection: {required: true},
+  productionFlowVersion: 1,
   productionPilot: {required: true, version: 1},
   appearancePolicyVersion: 1,
   appearancePreflight: {required: true, version: 1},

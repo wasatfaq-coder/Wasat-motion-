@@ -1,3 +1,4 @@
+import {FrontalCaption, SvgLabel} from '../../components/SvgCopy';
 import React from 'react';
 import {AbsoluteFill, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {Audio} from '@remotion/media';
@@ -34,7 +35,7 @@ const Hook=({p}: {p:number})=>{
     <g opacity={cue(p,.39,.61)}>
       <path d="M66 1324H1012" stroke={COLORS.inkSoft} strokeWidth="2" opacity=".54"/>
       <circle cx="87" cy="1401" r="7" fill={COLORS.accent}/>
-      <text x="109" y="1413" fill={COLORS.ink} fontFamily={FONT} fontSize="36" fontWeight="700">Где начинается этот кадр?</text>
+      <FrontalCaption x="109" y="1413" fill={COLORS.ink} fontFamily={FONT} fontSize="36" fontWeight="700">Где начинается этот кадр?</FrontalCaption>
     </g>
   </>;
 };
@@ -80,7 +81,7 @@ export const GpuFull:React.FC=()=>{
       <Art kind={data.id} p={p}/>
       <path d="M64 202H1015" fill="none" stroke={COLORS.inkSoft} strokeWidth="2.2" opacity=".58"/>
       <path d={`M64 202H${progress}`} fill="none" stroke={COLORS.accent} strokeWidth="3.3"/>
-      {setup[data.id]&&<text x="67" y="164" fill={COLORS.inkSoft} fontFamily={FONT} fontSize="29" fontWeight="750" letterSpacing="3">{setup[data.id]}</text>}
+      {setup[data.id]&&<SvgLabel purpose="chapter-mark" x="67" y="164" fill={COLORS.inkSoft} fontFamily={FONT} fontSize="29" fontWeight="750" letterSpacing="3">{setup[data.id]}</SvgLabel>}
     </svg>
     <AbsoluteFill style={{pointerEvents:'none'}}>
       <div style={{position:'absolute',top:254,left:65,right:110,opacity:intro,transform:`translateY(${(1-intro)*87}px)`,

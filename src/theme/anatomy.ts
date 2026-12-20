@@ -6,7 +6,7 @@ import {ISO_CSS} from '../vendor/anatomy/iso-kit';
 // a soft halo) in our palette, with our thick dark contour and ONE coral lit part. Face tones live here; the
 // accent and the inks come from COLORS. The four faces are spread so a side still separates from the top under a
 // 3.5 px contour shrunk to a ~390 px phone. Same warm beige; coral stays the only meaning colour.
-const SHADE = {
+export const SHADE = {
   s0: '#BFA98E', // face turned away from the light
   s1: '#D0BCA4',
   s2: '#E0D0BA',

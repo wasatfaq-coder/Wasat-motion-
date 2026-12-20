@@ -1,3 +1,4 @@
+import {Carrier,TileGrid,transferPose} from '../../components/AnatomyTransfer';
 import {FrontalCaption, SvgLabel} from '../../components/SvgCopy';
 import {useCurrentFrame,useVideoConfig} from 'remotion';
 import {AnatomyStage,Kit} from '../../lib/anatomy';
@@ -6,7 +7,7 @@ import {COLORS as C} from '../../theme/tokens';
 import {FE_MATERIAL_CSS} from '../../theme/fe-materials';
 import {PhoneWitness} from '../../components/AnatomyEvidence';
 import {LiveSection,SameEvent,OneVariable,compareOne} from '../../components/AnatomyDemonstration';
-import {World,ROOF,CELLS,PINCELLS,PIXEL_ANCHOR,PATCH,DX,DY,COLS as FRAME_COLS,ROWS as FRAME_ROWS,inside,sourceColor,XY} from './LighthouseWorld';
+import {World,ROOF,CELLS,PINCELLS,PIXEL_ANCHOR,PATCH,DX,DY,COLS as FRAME_COLS,ROWS as FRAME_ROWS,inside,sampleView,viewAt,XY} from './LighthouseWorld';
 import {DURATION,smooth as e,blend as m,at,cue} from './LighthouseStory';
 import {FONT} from '../gpu-feature/FrameArt';
 import {tint} from '../gpu-feature/FrameWorld';
@@ -21,7 +22,7 @@ const renderShadow=(x:number,y:number,rx:number,ry:number)=><ellipse cx={x} cy={
 const sub=(x:number,y:number,label:string)=><FrontalCaption x={x} y={y} textAnchor="middle" fill={C.inkSoft} fontWeight="680" fontFamily={FONT} fontSize="33">{label}</FrontalCaption>;
 const line=(points:readonly XY[],alpha=1)=> <path d={path(points)} stroke={C.inkSoft} strokeWidth="4" strokeDasharray="9 10" opacity={alpha} fill="none" strokeLinecap="round"/>;
 const tileOutline=(x:number,y:number,w:number,h:number,opacity=1)=><rect x={x} y={y} width={w} height={h} rx="4" fill="none" stroke={C.accent} strokeWidth="5" opacity={opacity}/>;
-const TONE=[C.fillLight,C.wallLeft,C.fillDark,C.inkSoft];
+
 const data=([x,y]:XY,opacity=1,shape:'cmd'|'shape'|'text'='cmd')=><g opacity={opacity} transform={`translate(${x} ${y})`}>
   <rect x="-28" y="-22" width="56" height="44" rx="8" fill={C.accent} stroke={C.bg} strokeWidth="4"/>
   {shape==='cmd'?<path d="M-14 -6h28m-28 12h20" stroke={C.ink} fill="none" strokeWidth="4" strokeLinecap="round"/>:
@@ -54,16 +55,18 @@ const PixelPatch=({x,y,side,light=1,opacity=1,mark=false}:{x:number;y:number;sid
  })}
  {mark&&tileOutline(x,y,side*3,side*3)}
 </g>;
-const pixelFrame=({fill,pan=0}:{fill:number;pan?:number})=><g>
- <rect width="1000" height="600" fill={C.fillLight} rx="13"/>
+const pixelFrame=({fill,pan=0,overlay=false}:{fill:number;pan?:number;overlay?:boolean})=>{
+ const view=viewAt(pan);
+ return <g>
+ {!overlay&&<rect width="1000" height="600" fill={C.fillLight} rx="13"/>}
  {CELLS.map(c=>{
   const wait=(c.col/FRAME_COLS*.53+c.row/FRAME_ROWS*.25);
   const x=e(fill,wait-.09,wait+.19);
   return x>.001?<rect key={c.i} x={c.x} y={c.y} width={DX+.15} height={DY+.15}
-    fill={pan>0?sourceColor(c.x+DX/2,c.y+DY/2,pan):c.fill} opacity={x}/>:null;
+    fill={pan>0?sampleView(view,c.x+DX/2,c.y+DY/2):c.fill} opacity={x}/>:null;
  })}
  <rect width="1000" height="600" fill="none" stroke={C.inkSoft} strokeWidth="3.1" rx="13"/>
-</g>;
+</g>;};
 const Hook=({t}:{t:number})=>{
  const pan=e(t,.11,1.28)*.06*(1-e(t,1.58,2.18)),zoom=e(t,1.54,2.68),lock=e(t,4.59,5.19);
  const spot=mapOn(displayCorners,PIXEL_ANCHOR),tiles=e(t,2.11,4.39)*(1-.57*lock);
@@ -144,12 +147,12 @@ const Card=({t}:{t:number})=>{
     {({transform})=><>
      <Kit transform={transform} svg={section} opacity={1-circuit}/>
      <Kit transform={transform} svg={cardBoard} opacity={circuit}/>
-     <Lead from={cut.f([87,CUT_Y,13])} to={[797,1148]} label="Радиатор" alpha={1-circuit}/>
-     <Lead from={memPoint} to={[792,1128]} label="Видеопамять" alpha={circuit}/>
      {part('shape',f1,e(t,15.15,15.29)*(1-e(t,16.03,16.25)))}
      {part('text',f2,e(t,16.42,16.6)*(1-e(t,17.32,17.56)))}
     </>}
    </LiveSection>
+   <Lead from={circuit<.5?cut.f([87,CUT_Y,13]):memPoint} to={[781,1684]}
+     label={circuit<.5?'Радиатор':'Видеопамять'} alpha={reveal*Math.abs(1-2*circuit)}/>
    <Lead from={chipPoint} to={[269,1684]} label="Графический чип" alpha={reveal}/>
   </g>
   {outline(scaleRoof(mixPt(chipPoint,roofCenter,release),m(.18,1,release)),e(t,16.14,16.41))}
@@ -182,7 +185,7 @@ const Roof=({t}:{t:number})=>{
    <g opacity={explain}>{sub(540,1626,'Следим за одной гранью крыши')}</g>
  </>;
 };
-const Raster=({t}:{t:number})=><OneVariable pair={offset} t={t} start={25.04} end={27.89}
+const Raster=({t,showOutline=true}:{t:number;showOutline?:boolean})=><OneVariable pair={offset} t={t} start={25.04} end={27.89}
  blend={(a,b,p)=>({...a,x:m(a.x,b.x,p)})}>
  {({before,current,move})=>{
  const down=e(t,20.44,21.98),appear=.63+.37*e(t,20.40,21.15),chosen=e(t,22.72,23.04),watch=e(t,22.01,22.50);
@@ -201,7 +204,7 @@ const Raster=({t}:{t:number})=><OneVariable pair={offset} t={t} start={25.04} en
    })}
    <path d={path(prev,true)} fill="none" stroke={C.inkSoft} strokeWidth="3.3" strokeDasharray="8 8" opacity={e(t,25.19,25.65)*.82}/>
   </g>
-  {outline(p)}
+  {showOutline&&outline(p)}
   <g opacity={e(t,25.04,25.41)}>
     <path d="M307 600H784m-20-15 20 15-20 15" fill="none" stroke={C.inkSoft} strokeWidth="4" strokeLinecap="round"/>
     <circle cx={m(309,776,move)} cy="600" r="9" fill={C.accent}/>
@@ -232,13 +235,18 @@ const lampState=(t:number)=>{
 };
 const Light=({t}:{t:number})=><SameEvent t={t} state={lampState}
  mechanism={({ray,l,glow})=>{
- const triangle=[[236,966],[526,669],[857,966]] as const, face=[506,866] as const;
+ const change=e(t,28.55,29.28);
+ const triangle=points(offset.after.x).map((a,i)=>mixPt(a,[[236,966],[526,669],[857,966]][i] as P,change)), face=[506,866] as const;
  return <>
+  {change<1&&<g opacity={1-e(t,28.55,28.85)}><Raster t={28.54} showOutline={false}/></g>}
+  <g opacity={e(t,28.85,29.28)}>
   {renderShadow(541,1056,448,53)}
   {side(133,936,796,67,61,C.wallLeft,C.plateDark)}
   <path d="M253 991H829M292 1010H769" stroke={C.fillLight} strokeWidth="3" opacity=".58"/>
-  <path d={path([[236,966],[526,669],[857,966],[857,985],[236,985]],true)} fill={C.inkSoft} stroke={C.ink} strokeWidth="4.3"/>
-  <path d={path(triangle,true)} fill={tint(C.inkSoft,C.wallLeft,l)} stroke={C.ink} strokeWidth="5.1" strokeLinejoin="round"/>
+  <path opacity={e(t,29.24,29.33)} d={path([[236,966],[857,966],[857,985],[236,985]],true)} fill={C.inkSoft} stroke={C.ink} strokeWidth="4.3"/>
+  </g>
+  <path d={path(triangle,true)} fill={tint(C.inkSoft,C.wallLeft,l)} fillOpacity={change} stroke={tint(C.accent,C.ink,change)} strokeWidth="5.1" strokeLinejoin="round"/>
+  <g opacity={e(t,28.85,29.28)}>
   <path d="M321 922L530 710L772 921m-374-70h267m-338 72h447" fill="none" stroke={C.fillLight} opacity={l*.43} strokeWidth="3.3"/>
   <path d={`M860 953L860 ${ray[1]+13}L${ray[0]} ${ray[1]}`} stroke={C.inkSoft} fill="none" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round"/>
   <path d="M821 955h78l14 20h-102z" fill={C.fillDark} stroke={C.ink} strokeWidth="3.6"/>
@@ -252,54 +260,72 @@ const Light=({t}:{t:number})=><SameEvent t={t} state={lampState}
    {line([[ray[0]-12,ray[1]+30],face])}
    <circle cx={face[0]} cy={face[1]} r="13" fill={C.accent} stroke={C.bg} strokeWidth="3.3"/>
   </g>
+  <g opacity={e(t,29.42,30.23)}>
+   <rect x="461" y="815" width="90" height="90" fill="none" stroke={C.accent} strokeWidth="5"/>
+   <path d="M551 905L817 1100V1192" stroke={C.inkSoft} strokeDasharray="9 10" strokeWidth="4" fill="none"/>
+  </g>
+  </g>
  </>;
  }}
  result={({l,show})=><g opacity={show}>
   <Tag x={267} y={1262}>До света</Tag><Tag x={817} y={1262}>Сейчас</Tag>
   <PixelPatch x={156} y={1310} side={74} light={.22}/>
-  <PixelPatch x={706} y={1310} side={74} light={l} mark={l>.28}/>
+  {t<34.75&&<TileGrid pose={litPose} colors={PINCELLS.map(c=>tint(C.ink,c.fill,l))} marked={l>.28}/>}
   <path d="M436 1420H648m-19-14 19 14-19 14" stroke={C.inkSoft} strokeWidth="4.4" fill="none" strokeLinecap="round"/>
   {sub(540,1625,'Форма не меняется. Меняется оттенок.')}
  </g>}/>;
 
-const jobs=[{x:91,start:34.79,name:'А'},{x:404,start:34.91,name:'Б'},{x:717,start:35.02,name:'В'}];
-const laneState=(t:number)=>({t,q:jobs.map((j,k)=>e(t,j.start+1.57,38.5+k*.15)),levels:jobs.map((j)=>Array.from({length:9},(_,i)=>e(t,j.start+.03+i*.085,j.start+.55+i*.125)))});
-const Parallel=({t}:{t:number})=><SameEvent t={t} state={laneState}
- mechanism={({t,q,levels})=><>
-  {renderShadow(543,956,453,61)}
-  <path d="M97 643L998 643" fill="none" stroke={C.inkSoft} strokeWidth="4" opacity=".58"/>
-  {jobs.map(({x,name},j)=>{const a=x+129,r=q[j];return <g key={name}>
-   {side(x,678,239,222,68,C.wallLeft,C.plateDark)}
-   {side(x+29,703,177,154,9,C.fillLight,C.inkSoft)}
-   {levels[j].map((l,i)=><rect key={i} x={x+42+i%3*49} y={715+Math.floor(i/3)*45} width="38" height="34" rx="4"
-     fill={tint(C.fillLight,j===1?C.accent:C.inkSoft,l*.84)} stroke={C.inkSoft} strokeWidth="2.5"/>)}
-   <Tag x={a} y={612}>{name}</Tag>
-   <path d={`M${a} 961v234`} stroke={C.inkSoft} opacity=".7" strokeWidth="4" strokeDasharray="8 8"/>
-   <g opacity={e(t,35.81,36.16)*(1-e(r,.6,1))}>
-    <rect x={a-36} y={m(980,1180,r)} width="72" height="38" rx="6" fill={j===1?C.accent:C.inkSoft} stroke={C.bg} strokeWidth="3"/>
-    <path d={`M${a-20} ${m(1000,1200,r)}h40`} stroke={C.fillLight} strokeWidth="3"/>
-   </g>
-  </g>;})}
- </>}
- result={({q,levels})=><>
-  <rect x="95" y="1222" width="890" height="291" rx="12" fill={C.fillLight} stroke={C.inkSoft} strokeWidth="3.5"/>
-  {Array.from({length:27},(_,i)=>{
-   const col=i%9,row=Math.floor(i/9),j=Math.floor(col/3),m1=levels[j][row*3+col%3]*e(q[j],.62,.99);
-   const v=PINCELLS[row*3+col%3]?.fill??C.fillDark;
-   return <rect key={i} x={102+col*97.5} y={1230+row*91} width="90" height="85" rx="4.4" fill={tint(C.fillLight,j===1?v:TONE[(row*2+col+j)%4],m1)} stroke={C.inkSoft} strokeWidth="2"/>;
+const poses=[220,540,860].map(x=>({x,y:783,step:49,tilt:1}));
+const litPose={x:817,y:1421,step:74,tilt:0};
+const bufferPose={x:540,y:598,step:44,tilt:0};
+export const neighborhood=poses.map((_,j)=>PINCELLS.map(c=>CELLS[c.i+(j-1)*3].fill));
+export function lanePose(t:number,j:number){
+ const base=poses[j];
+ const out={x:540+282*(j-1),y:1300,step:94,tilt:0};
+ if(t<36.4)return transferPose(j===1?litPose:{...base,y:550},base,t,34.75,35.9);
+ if(t<39)return transferPose(base,out,t,36.4+.09*j,38.55+.08*j);
+ return j===1?transferPose(out,bufferPose,t,39,40.4):out;
+}
+const FrameGrid=({overlay=false}:{overlay?:boolean})=> <g transform={monitorMount(canvasCorners)}>
+ <rect width="1000" height="600" rx="13" fill={overlay?"none":C.fillLight} stroke={C.inkSoft} strokeWidth="4"/>
+ <path d={Array.from({length:FRAME_COLS-1},(_,i)=>`M${(i+1)*DX} 0v600`).join('')+
+   Array.from({length:FRAME_ROWS-1},(_,i)=>`M0 ${(i+1)*DY}h1000`).join('')} stroke={C.inkSoft} strokeWidth="1.8" opacity=".48"/>
+ {tileOutline(PATCH.col*DX,PATCH.row*DY,DX*3,DY*3)}
+</g>;
+const Parallel=({t}:{t:number})=>{
+ const enter=e(t,34.99,35.56), depart=e(t,39.16,39.88);
+ return <>
+  {t<35.05&&<g opacity={1-e(t,34.75,35.05)}><Light t={34.75}/></g>}
+  <g opacity={enter*(1-depart)}>
+   {renderShadow(540,923,474,67)}
+   {poses.map((base,j)=><g key={j}>
+    <Tag x={base.x} y={515}>{['Левый','Наш участок','Правый'][j]}</Tag>
+    <g transform={`translate(${base.x} ${base.y})`}><Carrier pose={base}/></g>
+    {[-1,0,1].map(k=><path key={k} d={`M${base.x+19*k} 872v72l${(1-j)*38} 46v150`} stroke={C.inkSoft} fill="none" strokeWidth="3.4" strokeDasharray={k===0?'9 10':undefined}/>)}
+   </g>)}
+   <rect x="103" y="1143" width="874" height="314" fill={C.fillLight} stroke={C.ink} strokeWidth="4" rx="15"/>
+   <path d="M117 1253H963M117 1347H963M211 1159V1441M305 1159V1441M399 1159V1441M493 1159V1441M587 1159V1441M681 1159V1441M775 1159V1441M869 1159V1441"
+    fill="none" stroke={C.inkSoft} strokeWidth="3" opacity=".35"/>
+   <Tag x={540} y={1550}>Соседние участки кадра</Tag>
+  </g>
+  {depart>0&&<g opacity={depart}><FrameGrid/></g>}
+  {[0,2,1].map(j=>{
+   const pose=lanePose(t,j);
+   const colors=neighborhood[j].map((v,i)=>tint(C.ink,v,j===1?1:e(t,35.05+i*.07,35.93+i*.085)));
+   return <g key={j} opacity={j===1?1:enter*(1-depart)}>
+    <TileGrid pose={pose} colors={colors} marked={j===1}/>
+   </g>;
   })}
-  {tileOutline(391,1227,288,270,e(q[1],.60,.95))}
-  <Tag x={540} y={1592}>Участки одного кадра</Tag>
- </>}/>;
-
+ </>;
+};
 const canvasCorners:P[]=[[74,737],[1006,737],[74,1296]];
-const endState=(t:number)=>({write:e(t,40.80,43.20),show:e(t,43.70,45.68),p:e(t,46.67,48.55),rebuild:e(t,46.82,49.12),carry:e(t,40.44,42.18),land:e(t,42.14,42.43),close:e(t,50.06,50.4)});
+const endState=(t:number)=>({write:e(t,41.28,43.42),show:e(t,43.70,45.68),p:e(t,46.67,48.55),rebuild:e(t,46.82,49.12),carry:e(t,40.44,42.18),land:e(t,42.14,42.43),close:e(t,50.06,50.4)});
 const Buffer=({t}:{t:number})=><SameEvent t={t} state={endState}
  mechanism={({show,p,close})=><>
   <Kit transform={frame.tr} svg={monitorSvg} opacity={show}/>
   <g opacity={e(t,40.40,40.63)*(1-e(t,42.66,43.31))}>
-   <Tag x={540} y={502}>Девять готовых пикселей</Tag>
-   {line([[540,528],[540,691],mapOn(canvasCorners,PIXEL_ANCHOR)])}
+   <Tag x={540} y={487}>Девять готовых пикселей</Tag>
+
   </g>
   <g opacity={e(t,46.67,47.02)*(1-e(t,49.87,50.19))}>
    <path d="M238 1342H839m-19-16 19 16-19 16" stroke={C.inkSoft} strokeWidth="4" fill="none"/>
@@ -324,15 +350,17 @@ const Buffer=({t}:{t:number})=><SameEvent t={t} state={endState}
    return <>
     <g transform={monitorMount(live)}>
      {show<.999&&pixelFrame({fill:write})}
-     {show>.001&&<g opacity={show}><World id="lh-last" pan={p} focus={.95*(1-e(t,46.57,46.90))+.78*e(t,49.11,49.60)}/>
-      <g opacity={panFade}>{pixelFrame({fill:rebuild,pan:p})}</g>
+     {show>.001&&<g opacity={show}><World id="lh-last" pan={p} focus={.95*(1-e(t,46.57,46.90))}/>
+      <g opacity={panFade}>{pixelFrame({fill:rebuild,pan:p,overlay:true})}</g>
      </g>}
      {show<.999&&<g opacity={land*(1-show)}>
       {PINCELLS.map(c=><rect key={c.i} x={c.x} y={c.y} width={DX+.16} height={DY+.16} fill={c.fill}/>)}
       {tileOutline(PATCH.col*DX,PATCH.row*DY,DX*3,DY*3)}
      </g>}
     </g>
-    {land<.999&&<PixelPatch x={x-s*1.5} y={y-s*1.5} side={s} opacity={1-land} mark/>}
+    {t<43.4&&<g opacity={1-e(t,42.25,43.4)}><FrameGrid overlay/></g>}
+    {t<43.31&&line([[540,528],[540,691],mapOn(canvasCorners,PIXEL_ANCHOR)],e(t,40.4,40.63)*(1-e(t,42.66,43.31)))}
+    {land<.999&&<g opacity={1-land}><TileGrid pose={{x,y,step:s,tilt:0}} colors={neighborhood[1]} marked/></g>}
    </>;
  }}/>;
 
@@ -356,7 +384,7 @@ export const GpuLighthouse=()=>{
    <Art t={seconds}/>
   </svg>
   <div style={{position:'absolute',top:205,left:69,right:69,fontFamily:FONT,fontSize:61,lineHeight:1.04,letterSpacing:-1.6,
-   opacity:.86+.14*entry,transform:`translateY(${(1-entry)*6}px)`,pointerEvents:'none'}}>
+   opacity:.94+.06*entry,transform:`translateY(${(1-entry)*6}px)`,pointerEvents:'none'}}>
    {words.map((v,i)=><div key={i} style={{color:i===words.length-1?C.ink:C.inkSoft,fontWeight:i===words.length-1?810:680}}>{v}</div>)}
   </div>
  </AnatomyStage>;

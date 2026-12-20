@@ -1,5 +1,6 @@
 import React from 'react';
-import {interpolate, useCurrentFrame} from 'remotion';
+import {wordReveal, wordStyle} from '../lib/captionTiming';
+import {useCurrentFrame} from 'remotion';
 import {COLORS, TYPE} from '../theme/tokens';
 import {ZONES, SAFE} from '../theme/layout';
 import {fontFamily} from '../theme/font';
@@ -19,9 +20,9 @@ export const keyWordIndex = (page: Page, beats: Beat[]) => {
   return page.words.findIndex((w) => norm(w.text) === target);
 };
 
-/** Reveal of one word from blur: 0 before it is spoken, 1 from its start (over `REVEAL` frames). Pure, per frame. */
-export const REVEAL = 6;
-export const wordReveal = (frame: number, startFrame: number) => interpolate(frame, [startFrame - REVEAL, startFrame], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+/** No preroll. Reserve the complete line so the first word cannot shift. */
+export const REVEAL = 0;
+export {wordReveal};
 
 /** The caption colours on a light or on the one dark scene. The pill is ink with light text (never coral: coral belongs
  *  to the topic's meaning in the picture, decision 12); on the dark scene it inverts. */
@@ -31,7 +32,7 @@ export const captionInk = (dark = false) => ({
   pillText: dark ? COLORS.ink : COLORS.fillLight,
 });
 
-/** One caption line set as words: spoken words sharp, coming words in blur, the key word in the pill. Used by
+/** One caption line set as words: spoken words sharp, future words invisible, the key word in the pill. Used by
  *  Captions and by the showcase (src/samples), so the look is one. */
 export const CaptionLine: React.FC<{words: {text: string; reveal: number}[]; keyIndex: number; dark?: boolean}> = ({words, keyIndex, dark}) => {
   const ink = captionInk(dark);
@@ -47,7 +48,7 @@ export const CaptionLine: React.FC<{words: {text: string; reveal: number}[]; key
             dir="auto"
             style={{
               filter: w.reveal < 1 ? `blur(${((1 - w.reveal) * 9).toFixed(1)}px)` : undefined,
-              opacity: 0.35 + 0.65 * w.reveal,
+              ...wordStyle(w.reveal),
               ...(key ? {background: ink.pill, color: ink.pillText, fontWeight: TYPE.weightKey, padding: '0 18px', borderRadius: 18} : {}),
             }}
           >
@@ -61,7 +62,7 @@ export const CaptionLine: React.FC<{words: {text: string; reveal: number}[]; key
 
 /**
  * Captions ON TOP (regulation v3.0, section 10): the band y 262…450 under the platform UI, left-aligned in the safe
- * column. A page is 2–5 words; its words come out of blur as they are spoken and stay; the page holds until the next
+ * column. A page is 2–5 words; its words appear as they are spoken and stay; the page holds until the next
  * page or the end of the scene. The key word sits in the dark pill.
  */
 export const Captions: React.FC<{scene: SceneData; hideBefore?: number; dark?: boolean}> = ({scene, hideBefore = 0, dark}) => {
@@ -70,7 +71,7 @@ export const Captions: React.FC<{scene: SceneData; hideBefore?: number; dark?: b
   const page = scene.pages.find((p, i) => {
     const next = scene.pages[i + 1];
     const end = next ? next.startFrame : scene.durationInFrames;
-    return frame >= p.startFrame - REVEAL && frame < end;
+    return frame >= p.startFrame && frame < end;
   });
   if (!page) return null;
   return (

@@ -14,6 +14,7 @@ export function productionStagingProblems(manifest,{scope,timeline,explanationSe
   return ['новая тема требует production-scenes.json версии 2 с отбором вариантов объяснения'];
  const issues=[],seen=new Set(),results=new Set(),firstUse=new Map(),approvedUnits=new Set(scope?.episode?.unitIds??[]),used=new Set();
  const actual=timeline?.scenes?.map(x=>x.id);
+ const mappings=new Map(), actions=new Map();
  let last=null;
  for(const [index,c] of manifest.scenes.entries()){
   const id=c?.id??'сцена '+(index+1);
@@ -31,6 +32,25 @@ export function productionStagingProblems(manifest,{scope,timeline,explanationSe
     (text(c?.action?.what)&&isCamera(c.action.what))||norm(c?.before)===norm(c?.result)||norm(c?.action?.what)===norm(c?.result))
    issue('опишите разные видимые состояния до и после и действие; смена ракурса или титра не считается');
   if(manifest.version===2)for(const message of explanationChoiceProblems(c))issue(message);
+  // Detect copied staging even when the title, hero id and result were renamed.
+  const signature=[c?.before,c?.action?.what,c?.witness].map(norm).join('|');
+  if(actions.has(signature)&&!(prior&&c?.reuse))
+   issue('повтор действия, начального состояния и контрольной детали из '+actions.get(signature)+'; укажите новое действие или явный возврат к предмету');
+  else actions.set(signature,id);
+  // Only an explicitly recurring metaphor shares a vocabulary, never unrelated images.
+  const explanation=c?.explanation;
+  const pairs=explanation?.options?.metaphor?.mapping;
+  if(manifest.version===2&&explanation?.choice==='metaphor'&&Array.isArray(pairs)&&key(c?.hero)){
+   const terms=mappings.get(c.hero)??new Map();
+   for(const pair of pairs){
+    if(!text(pair?.image)||!text(pair?.meaning))continue;
+    const image=norm(pair.image),meaning=norm(pair.meaning),previous=terms.get(image);
+    if(previous&&previous.meaning!==meaning)
+     issue('изменён смысл детали «'+pair.image+'» той же метафоры из '+previous.id+'; сохраните соответствие или разделите образы');
+    else if(!previous)terms.set(image,{meaning,id});
+   }
+   mappings.set(c.hero,terms);
+  }
   if(!text(c?.witness))issue('укажите деталь, по которой результат виден без озвучки');
   if(results.has(norm(c?.result))&&text(c?.result))issue('тот же результат уже показан: план-дубль не считается сценой');
   if(text(c?.result))results.add(norm(c.result));

@@ -253,7 +253,7 @@ if(orderedProduction&&VERIFY){
   try{finalEvidence=readFinalEvidence();}
   catch(error){check('current final review evidence',false,error.message);}
 }
-const cadence = await inspectExportMotion(subject);
+const cadence = await inspectExportMotion(subject, orderedProduction ? tl : undefined);
 report.cadence = cadence;
 check('visible motion', !cadence.problem, cadence.problem ?? `${cadence.visibleChanges} visible transitions in ${cadence.frames} decoded frames`);
 

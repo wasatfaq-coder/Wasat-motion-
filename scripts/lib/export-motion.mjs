@@ -88,7 +88,54 @@ export function motionCounter() {
   };
 }
 
-export async function inspectExportMotion(file) {
+// Exclude cuts by resetting both baselines at each scene boundary.
+// A short deliberate hold is diagnostic only. At 60 fps a two-second
+// scene must contain more than a single jump in the artwork band.
+export function sceneMotionCounter(timeline) {
+  const {fps, scenes, totalFrames} = timeline;
+  if (fps !== 60 || !Array.isArray(scenes) || !scenes.length) throw Error('expected a 60 fps scene timeline');
+  let expected = 0;
+  const ids = new Set();
+  for (const scene of scenes) {
+    if (!scene?.id || ids.has(scene.id) || scene.from !== expected ||
+        !Number.isSafeInteger(scene.durationInFrames) || scene.durationInFrames < 1)
+      throw Error('invalid or disjoint scene at frame ' + expected);
+    ids.add(scene.id);
+    expected += scene.durationInFrames;
+  }
+  if (expected !== totalFrames) throw Error('scene duration sum disagrees with timeline');
+  let index = 0, frames = 0, counter = motionCounter();
+  const results = [];
+  return {
+    add(frame) {
+      const scene = scenes[index];
+      frames++;
+      if (!scene) return;
+      counter.add(frame);
+      if (frames !== scene.from + scene.durationInFrames) return;
+      const stats = counter.finish();
+      const quiet = stats.artChanges < 2 && stats.slowChanges < 2;
+      results.push({
+        id: scene.id, from: scene.from, ...stats,
+        holdFrom: scene.from + stats.holdFrom,
+        problem: stats.frames >= 2 * fps && quiet ? 'no sustained central motion inside scene' : null,
+      });
+      index++;
+      counter = motionCounter();
+    },
+    finish() {
+      const failed = results.filter(s => s.problem);
+      return {
+        scenes: results,
+        problem: frames !== expected ? `decoded ${frames} frames, expected ${expected}`
+          : failed.length ? failed.map(s => `${s.id} @ ${s.from}: ${s.problem}`).join('; ') : null,
+      };
+    },
+  };
+}
+
+export async function inspectExportMotion(file, timeline) {
+  const shots = timeline ? sceneMotionCounter(timeline) : null;
   const count = motionCounter();
   const ff = spawn(
     'ffmpeg',
@@ -132,11 +179,18 @@ export async function inspectExportMotion(file) {
   for await (const data of ff.stdout) {
     const buf = rest.length ? Buffer.concat([rest, data]) : data;
     let offset = 0;
-    for (; offset + SIZE <= buf.length; offset += SIZE) count.add(buf.subarray(offset, offset + SIZE));
+    for (; offset + SIZE <= buf.length; offset += SIZE) {
+      const frame = buf.subarray(offset, offset + SIZE);
+      count.add(frame);
+      shots?.add(frame);
+    }
     rest = buf.subarray(offset);
   }
   const status = await done;
   if (status.code !== 0 || rest.length)
     throw new Error('motion decode failed: ' + (status.error || error || 'truncated frame'));
-  return count.finish();
+  const global = count.finish();
+  if (!shots) return global;
+  const local = shots.finish();
+  return {...global, scenes: local.scenes, problem: local.problem ?? global.problem};
 }

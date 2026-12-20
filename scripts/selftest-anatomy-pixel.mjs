@@ -66,3 +66,18 @@ for (const onset of [0, 30, 90]) {
   }
 }
 console.log('Caption onset tests passed.');
+const {keyWordIndex} = await tsImport('../src/lib/captionTiming.ts', import.meta.url);
+const page = {
+  startFrame: 0,
+  endFrame: 64,
+  words: [
+    {text: 'Да,', startFrame: 0, endFrame: 20},
+    {text: 'да!', startFrame: 20, endFrame: 40},
+    {text: 'сейчас', startFrame: 42, endFrame: 60},
+  ],
+};
+assert.equal(keyWordIndex(page, [{frame: 20, word: 'да'}]), 1);
+assert.equal(keyWordIndex(page, [{frame: 19, word: 'да'}]), 0);
+assert.equal(keyWordIndex(page, [{frame: 41, word: 'да'}]), 1);
+assert.equal(keyWordIndex(page, [{frame: 64, word: 'да'}]), -1);
+assert.equal(keyWordIndex(page, [{frame: 43, word: 'другой'}]), -1);

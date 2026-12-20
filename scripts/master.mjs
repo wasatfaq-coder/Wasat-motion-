@@ -253,7 +253,12 @@ if(orderedProduction&&VERIFY){
   try{finalEvidence=readFinalEvidence();}
   catch(error){check('current final review evidence',false,error.message);}
 }
-const cadence = await inspectExportMotion(subject, orderedProduction ? tl : undefined);
+const cadence = await inspectExportMotion(subject, orderedProduction ? tl : undefined, referenceRegister);
+for (const scene of cadence.scenes ?? []) {
+  for (const action of scene.actions) {
+    if (action.warning) (report.warnings ??= []).push(`${scene.id}/${action.event} @ ${action.through}: ${action.warning}`);
+  }
+}
 report.cadence = cadence;
 check('visible motion', !cadence.problem, cadence.problem ?? `${cadence.visibleChanges} visible transitions in ${cadence.frames} decoded frames`);
 

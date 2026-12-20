@@ -44,7 +44,7 @@ export const score = compileExplanationScore({
       until: 8,
       caption: ['Лист несёт оттиск'],
       handoff: {kind: 'follow', part: 'bed', seconds: 0.52},
-      view: {field: [147, 66, 883, 770], visible: [bed, {part: 'print', box: [351, 476, 723, 525]}]},
+      view: {field: [-24, -12, 861, 718], visible: [bed, {part: 'print', box: [351, 476, 723, 525]}]},
       visibleResult: ['print'],
       changes: [{channel: 'exit', to: 1, timing: {start: 6.03, end: 7.46}}],
     },

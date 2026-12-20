@@ -33,7 +33,7 @@ const Plinth = ({x, y, w, h, d}: {x: number; y: number; w: number; h: number; d:
 export const AnatomyPress = ({state}: {state: PressState}) => {
   const {cardX, bottom, marked, stroke} = pressPose(state);
   return (
-    <g stroke={C.ink} strokeWidth="3.6" strokeLinejoin="round" strokeLinecap="round" fill="none">
+    <g stroke={C.ink} strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round" fill="none">
       <ellipse cx="430" cy="608" rx="356" ry="33" fill={C.ink} opacity=".10" stroke="none" />
       {[62, 623].map((x) => (
         <Plinth key={x} x={x} y={578} w={88} h={25} d={46} />
@@ -70,7 +70,7 @@ export const AnatomyPress = ({state}: {state: PressState}) => {
         ry="17"
         stroke="none"
         fill={C.ink}
-        opacity={0.06 + 0.18 * stroke}
+        opacity={0.07 * (1 - stroke)}
       />
       <g transform={`translate(400 ${bottom})`}>
         <rect x="-28" y="-273" width="56" height="218" fill={S.s1} />

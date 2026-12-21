@@ -23,8 +23,10 @@ export function crankStudy(frame: number) {
   const chapter = Math.floor(frame / turn);
   const pose = crankPose(chapter < 2 ? 'rod' : 'yoke', (frame * 2 * Math.PI) / turn);
   const close = smooth((frame / turn - 0.85) * 3) - smooth((frame / turn - 2.85) * 3);
-  const scale = 1.28 + close * 0.32;
-  const focus = 475 + close * (-24 - 34 * Math.cos(pose.angle));
+  // Keep the full stand and its contact shadow inside the illustration.
+  // Reserve a small amount of space for tracking the pin at both extremes.
+  const scale = 1.21 + close * 0.09;
+  const focus = 497 - close * 5 * Math.cos(pose.angle);
   return {chapter, pose, scale, focus};
 }
 export function CrankStudy() {

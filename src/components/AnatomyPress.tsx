@@ -147,13 +147,14 @@ export const AnatomyPress = ({state}: {state: PressState}) => {
         )}
       </g>
       <ellipse
-        cx={pressDrive.axis}
-        cy="501"
-        rx={72 - stroke * 15}
-        ry="17"
+        data-press="shadow"
+        cx={pressDrive.axis + 6 * (1 - stroke)}
+        cy={pressDrive.stop + SHADOW.drop}
+        rx={81 - stroke * 11}
+        ry={19 - stroke * 5}
         stroke="none"
         fill={C.ink}
-        opacity={0.07 * (1 - stroke)}
+        opacity={SHADOW.opacityMin + stroke * (SHADOW.opacityMax - SHADOW.opacityMin)}
       />
       <Ram seats={seats} />
       <g data-press="guide" transform={`translate(${pressDrive.axis} ${pressDrive.guideStart})`}>

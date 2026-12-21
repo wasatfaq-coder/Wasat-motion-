@@ -53,7 +53,9 @@ for (let f = 0; f < crankFrames; f++) {
   }
   const screenY = (v) => 1100 + scale * (v - focus);
   assert.ok(screenY(sliderY - 51) > 470 && screenY(pinY + 59) < 1730, 'joint cropped at ' + f);
-  assert.ok(scale * 190 < 496);
+  // Include the stand, the top stroke, the full footprint and its shadow.
+  assert.ok(screenY(20) > 470 && screenY(972) < 1730, 'stand cropped at ' + f);
+  assert.ok(scale * 329 < 496);
   tracks[kind](contacts(pose));
   if (f % 45 === 0) {
     const svg = renderToStaticMarkup(createElement(AnatomyCrank, {pose}));

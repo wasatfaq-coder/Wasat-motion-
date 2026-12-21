@@ -18,6 +18,21 @@ const sh = (cmd, args) => execFileSync(cmd, args, {stdio: 'pipe', encoding: 'utf
 let failed = null;
 try {
   sh('node', ['scripts/new-topic.mjs', slug, 'Самопроверка шаблона', '--format', 'why']);
+  const {tsImport}=await import('tsx/esm/api');
+  const {score,studyFrames}=await tsImport(`../src/projects/${slug}/ActionStudy.tsx`,import.meta.url);
+  const {pressPose}=await tsImport('../src/components/AnatomyPress.tsx',import.meta.url);
+  let last, contacts=0;
+  for(let f=0;f<studyFrames;f++){
+    const pose=pressPose(score.sample(f).state);
+    if(pose.marked&&!last?.marked){
+      if(pose.bottom!==500||pose.cardX!==400)throw Error('print appears outside contact');
+      contacts++;
+    }
+    if(last&&(last.marked&&!pose.marked||Math.abs(last.cardX-pose.cardX)>8))
+      throw Error('lost impression or discontinuous carrier');
+    last=pose;
+  }
+  if(contacts!==1||last.cardX!==673||last.bottom!==365)throw Error('incomplete action study');
   sh('npx', ['tsc', '--noEmit']);
   sh('npx', ['eslint', 'src', '--max-warnings', '0']);
   sh('node', ['scripts/cover-check.mjs', '--quiet', `src/projects/${slug}/covers.ts`]);

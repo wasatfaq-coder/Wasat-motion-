@@ -1,28 +1,14 @@
 import React from 'react';
-import {wordReveal, wordStyle} from '../lib/captionTiming';
+import {keyWordIndex, wordReveal, wordStyle} from '../lib/captionTiming';
 import {useCurrentFrame} from 'remotion';
 import {COLORS, TYPE} from '../theme/tokens';
 import {ZONES, SAFE} from '../theme/layout';
 import {fontFamily} from '../theme/font';
-import {Beat, Page, SceneData} from '../lib/timeline';
-
-const norm = (s: string) => s.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-
-/** The page's key word is the word the beat inside the page lands on (regulation v3.0, section 10). */
-export const keyWordIndex = (page: Page, beats: Beat[]) => {
-  const beat = beats.find((b) => b.frame !== null && b.frame >= page.startFrame && b.frame < page.endFrame);
-  if (!beat || beat.frame === null) return -1;
-  const at = beat.frame;
-  const target = norm(beat.word);
-  if (!target) return -1;
-  const spoken = page.words.findIndex((w) => w.startFrame <= at && at < w.endFrame + 6);
-  if (spoken >= 0 && norm(page.words[spoken].text) === target) return spoken;
-  return page.words.findIndex((w) => norm(w.text) === target);
-};
+import {SceneData} from '../lib/timeline';
 
 /** No preroll. Reserve the complete line so the first word cannot shift. */
 export const REVEAL = 0;
-export {wordReveal};
+export {keyWordIndex, wordReveal};
 
 /** The caption colours on a light or on the one dark scene. The pill is ink with light text (never coral: coral belongs
  *  to the topic's meaning in the picture, decision 12); on the dark scene it inverts. */

@@ -1,51 +1,62 @@
 import {useCurrentFrame} from 'remotion';
 import {AnatomyExplanation, EXPLANATION_FIELD} from '../../components/AnatomyExplanation';
+import {AnatomyPress} from '../../components/AnatomyPress';
 import {compileExplanationScore} from '../../lib/anatomy-explanation-score';
 import {FORMAT} from '../../theme/format';
-import {COLORS} from '../../theme/tokens';
 
-// Replace the drawing and action with the first observable claim of your topic.
-// The study has its own Studio composition. It contributes no frames to Main.
-const score = compileExplanationScore({
+// Studio study only. Replace the mechanism and question with the topic's own claim.
+// A fixed contact area survives every camera change.
+const bed = {part: 'bed', box: [313, 457, 487, 538] as const};
+export const score = compileExplanationScore({
   fps: FORMAT.fps,
   viewport: EXPLANATION_FIELD,
-  initial: {position: 0, separation: 0},
-  beats: [{
-    id: 'place',
-    until: 4,
-    caption: ['Куда идёт запрос?'],
-    view: {field: [0, 0, 800, 900], visible: [{part: 'piece', box: [80, 330, 710, 530]}]},
-    visibleResult: ['piece'],
-    changes: [{channel: 'position', to: 1, timing: {start: 0.8, end: 2.8}}],
-  }, {
-    id: 'reveal',
-    until: 8,
-    caption: ['Что внутри сервера?'],
-    handoff: {kind: 'cut', answerTo: 'place'},
-    view: {field: [0, 0, 800, 900], visible: [{part: 'layers', box: [505, 165, 735, 535]}]},
-    visibleResult: ['layers'],
-    changes: [{channel: 'separation', to: 1, timing: {start: 4.4, end: 6.7}}],
-  }],
+  initial: {feed: 0, down: 0, lift: 0, exit: 0},
+  beats: [
+    {
+      id: 'feed',
+      until: 2,
+      caption: ['Куда идёт лист?'],
+      view: {field: [-35, -42, 895, 748], visible: [bed, {part: 'paper', box: [-12, 468, 535, 535]}]},
+      visibleResult: ['paper'],
+      changes: [{channel: 'feed', to: 1, timing: {start: 0.08, end: 1.55}}],
+    },
+    {
+      id: 'stamp',
+      until: 4,
+      caption: ['Штамп опускается'],
+      handoff: {kind: 'follow', part: 'bed', seconds: 0.55},
+      view: {field: [174, 175, 626, 639], visible: [bed, {part: 'die', box: [310, 274, 490, 505]}]},
+      visibleResult: ['die', 'bed'],
+      evidenceLinks: [{actionPart: 'die', resultPart: 'bed'}],
+      changes: [{channel: 'down', to: 1, timing: {start: 2.56, end: 3.58}}],
+    },
+    {
+      id: 'uncover',
+      until: 5.5,
+      caption: ['Остаётся оттиск'],
+      handoff: {kind: 'follow', part: 'bed', seconds: 0.15},
+      view: {field: [174, 175, 626, 639], visible: [bed]},
+      visibleResult: ['bed'],
+      changes: [{channel: 'lift', to: 1, timing: {start: 4.15, end: 5.05}}],
+    },
+    {
+      id: 'exit',
+      until: 8,
+      caption: ['Лист несёт оттиск'],
+      handoff: {kind: 'follow', part: 'bed', seconds: 0.52},
+      view: {field: [-24, -12, 861, 718], visible: [bed, {part: 'print', box: [351, 476, 723, 525]}]},
+      visibleResult: ['print'],
+      changes: [{channel: 'exit', to: 1, timing: {start: 6.03, end: 7.46}}],
+    },
+  ],
 });
-
 export const studyFrames = score.totalFrames;
 export function ActionStudy() {
   const sample = score.sample(useCurrentFrame());
-  const x = 140 + 480 * sample.state.position;
-  return <AnatomyExplanation sample={sample} kicker="Черновик действия">
-    <path d="M75 515H710" fill="none" stroke={COLORS.inkSoft} strokeWidth={5}/>
-    {[0, 1, 2].map(layer => {
-      const y = 480 - layer * (19 + 103 * sample.state.separation);
-      return <g key={layer} transform={`translate(0 ${y})`}>
-        <path d="M512 0l38 -25h179l-38 25Z" fill={COLORS.fillLight} stroke={COLORS.ink} strokeWidth={4}/>
-        <path d="M512 0h179v17H512Zm179 0 38 -25v17l-38 25Z" fill={COLORS.fillDark} stroke={COLORS.ink} strokeWidth={4}/>
-        {layer === 1 && <path d="M550 -5l15 -10h67l-15 10Z" fill={COLORS.inkSoft}/>}
-        {layer === 0 && <circle cx={655} cy={8} r={5} fill={sample.state.position === 1 ? COLORS.accent : COLORS.inkSoft}/>}
-      </g>;
-    })}
-    {sample.state.position < 1 && <g transform={`translate(${x} 508)`}>
-      <rect x={-33} y={-21} width={66} height={38} rx={4} fill={COLORS.fillLight} stroke={COLORS.accent} strokeWidth={4}/>
-      <path d="M-31 -18L0 2l31 -20" fill="none" stroke={COLORS.accent} strokeWidth={4}/>
-    </g>}
-  </AnatomyExplanation>;
+  const {feed, down, lift, exit} = sample.state;
+  return (
+    <AnatomyExplanation sample={sample} kicker="ПРОБА ДВИЖЕНИЯ">
+      <AnatomyPress state={{feed, down, lift, exit}} />
+    </AnatomyExplanation>
+  );
 }

@@ -1,3 +1,4 @@
+import {actionEvidence} from './action-evidence.mjs';
 import {spawn} from 'node:child_process';
 
 // Small grayscale samples of every decoded frame, not timestamp or bitrate proxies.
@@ -68,8 +69,8 @@ export function motionCounter() {
             ? 'no visible frame-to-frame change at phone scale'
             : longestAlternateRun >= 24 && longestAlternateRun / visible >= 0.8
               ? 'regular alternating duplicate frames dominate the visible motion; check for 30→60 conversion'
-              : frames >= 120 && artChanges < 2 && slowChanges < 2
-                ? 'no sustained artwork motion (single cut or titles only)'
+              : frames >= 120 && artChanges < 3 && slowChanges < 3
+                ? 'no sustained artwork motion (single cut, brief flash, slides or titles only)'
                 : longestHold >= 240
                   ? 'artwork unchanged for at least 4 s near frame ' + holdFrom
                   : null;
@@ -88,7 +89,78 @@ export function motionCounter() {
   };
 }
 
-export async function inspectExportMotion(file) {
+// Exclude cuts by resetting both baselines at each scene boundary.
+// A short deliberate hold is diagnostic only. At 60 fps a two-second
+// scene must contain more than two isolated jumps in the artwork band.
+export function sceneMotionCounter(timeline, register) {
+  const {fps, scenes, totalFrames} = timeline;
+  if (fps !== 60 || !Array.isArray(scenes) || !scenes.length) throw Error('expected a 60 fps scene timeline');
+  let expected = 0;
+  const ids = new Set();
+  for (const scene of scenes) {
+    if (
+      !scene?.id ||
+      ids.has(scene.id) ||
+      scene.from !== expected ||
+      !Number.isSafeInteger(scene.durationInFrames) ||
+      scene.durationInFrames < 1
+    )
+      throw Error('invalid or disjoint scene at frame ' + expected);
+    ids.add(scene.id);
+    expected += scene.durationInFrames;
+  }
+  if (expected !== totalFrames) throw Error('scene duration sum disagrees with timeline');
+  const evidence = scenes.map((scene) => actionEvidence(scene, register?.eventDirection?.scenes?.[scene.id]));
+  let index = 0,
+    frames = 0,
+    counter = motionCounter();
+  const results = [];
+  return {
+    add(frame) {
+      const scene = scenes[index];
+      frames++;
+      if (!scene) return;
+      evidence[index].add(frames - 1 - scene.from, frame);
+      counter.add(frame);
+      if (frames !== scene.from + scene.durationInFrames) return;
+      const stats = counter.finish();
+      const quiet = stats.artChanges < 3 && stats.slowChanges < 3;
+      const actions = evidence[index].results;
+      const missing = actions.filter((a) => a.problem).map((a) => a.problem);
+      results.push({
+        id: scene.id,
+        from: scene.from,
+        ...stats,
+        actions,
+        holdFrom: scene.from + stats.holdFrom,
+        problem: missing.length
+          ? missing.join('; ')
+          : stats.frames >= 2 * fps && quiet
+            ? 'no sustained central motion inside scene'
+            : stats.problem?.includes('30→60')
+              ? stats.problem
+              : null,
+      });
+      index++;
+      counter = motionCounter();
+    },
+    finish() {
+      const failed = results.filter((s) => s.problem);
+      return {
+        scenes: results,
+        problem:
+          frames !== expected
+            ? `decoded ${frames} frames, expected ${expected}`
+            : failed.length
+              ? failed.map((s) => `${s.id} @ ${s.from}: ${s.problem}`).join('; ')
+              : null,
+      };
+    },
+  };
+}
+
+export async function inspectExportMotion(file, timeline, register) {
+  const shots = timeline ? sceneMotionCounter(timeline, register) : null;
   const count = motionCounter();
   const ff = spawn(
     'ffmpeg',
@@ -132,11 +204,18 @@ export async function inspectExportMotion(file) {
   for await (const data of ff.stdout) {
     const buf = rest.length ? Buffer.concat([rest, data]) : data;
     let offset = 0;
-    for (; offset + SIZE <= buf.length; offset += SIZE) count.add(buf.subarray(offset, offset + SIZE));
+    for (; offset + SIZE <= buf.length; offset += SIZE) {
+      const frame = buf.subarray(offset, offset + SIZE);
+      count.add(frame);
+      shots?.add(frame);
+    }
     rest = buf.subarray(offset);
   }
   const status = await done;
   if (status.code !== 0 || rest.length)
     throw new Error('motion decode failed: ' + (status.error || error || 'truncated frame'));
-  return count.finish();
+  const global = count.finish();
+  if (!shots) return global;
+  const local = shots.finish();
+  return {...global, scenes: local.scenes, problem: local.problem ?? global.problem};
 }

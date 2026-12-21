@@ -1,3 +1,4 @@
+import './selftest-drive-library.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {tsImport} from 'tsx/esm/api';
@@ -31,3 +32,18 @@ for (const [change, expects] of [
   assert.match(craftProblems(broken, broken.claims).join('; '), expects);
 }
 console.log('mechanism craft: dispatch model, two parallel groups and 8 negative cases pass');
+
+const {linearMechanism} = await tsImport('../src/lib/mechanism-craft.ts', import.meta.url);
+for (const [edit, reason] of [
+  [p => p.motion[0].members.pop(), /detached/],
+  [p => p.motion[0].members.push('base'), /grounded/],
+  [p => p.motion[1].members.push('tile-a'), /duplicated/],
+  [p => p.motion[0].vector.fill(0), /vector/],
+  [p => p.motion[1].id = p.motion[0].id, /group/],
+  [p => p.parts[0].ids.push('bed-a'), /Duplicate part/],
+]) {
+  const broken = structuredClone(plan);
+  edit(broken);
+  assert.throws(() => linearMechanism(broken), reason);
+}
+assert.throws(() => dispatchPoint('tile-a', [0,0,0], {'lane-a': NaN}), /Invalid travel share/);

@@ -131,6 +131,12 @@ if (scope) {
     explanationSelectionRequired:referenceRegister.explanationSelection?.required===true});
   check('separately authored production scenes',staging.length===0,staging.join('; ')||'a distinct action and handoff are declared for every scene');
 }
+if (orderedProduction || referenceRegister.kinematics?.required === true) {
+  const {mechanicalProblems} = await import('./lib/mechanical-joints.mjs');
+  const issues = await mechanicalProblems({register:referenceRegister,timeline:tl,slug:TOPIC.slug,
+    manifest:readOptional(path.join(TOPIC.content,'production-scenes.json'))});
+  check('mechanical joints',issues.length===0,issues.join('; ') || 'all applicable mechanical mounts checked');
+}
 const runGate = (name, args) => {
   const r = spawnSync(process.execPath,args,{encoding:'utf8',maxBuffer:1<<22});
   check(name,r.status === 0,(r.status === 0 ? r.stdout : (r.stdout ?? '')+'\n'+(r.stderr ?? '')).trim().slice(-3500) || r.error?.message || name);

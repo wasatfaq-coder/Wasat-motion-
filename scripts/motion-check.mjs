@@ -28,6 +28,7 @@ import {execFileSync} from 'node:child_process';
 import {readdirSync, statSync} from 'node:fs';
 import {join, relative, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {jointTracker} from './lib/mechanical-joints.mjs';
 import {tsImport} from 'tsx/esm/api';
 
 const root = resolve(import.meta.dirname, '..');
@@ -117,10 +118,12 @@ export const checkSpec = async (spec) => {
     once.add(`${kind}|${key}`);
     add(kind, frame, text);
   };
+  const trackJoints = jointTracker(spec.joints ?? []);
   const cuts = new Set(spec.cuts ?? []);
   const tracks = []; // per frame: Map name → {x, y, o}
   for (let f = 0; f < spec.frames; f++) {
     const pose = spec.pose(f);
+    try { trackJoints(pose); } catch (e) { addOnce('joint', e.message, f, 'frame '+f+' '+e.message); }
     const room = (p) => [p[0] / pose.unit, p[1] / pose.unit, p[2] / pose.unit];
     const scr = (p) => camera.screenOf(pose.cam, room(p));
     const live = pose.extra.filter((d) => (d.opacity ?? 1) > 0.05);

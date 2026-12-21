@@ -24,6 +24,9 @@ try {
   let last, contacts=0;
   for(let f=0;f<studyFrames;f++){
     const pose=pressPose(score.sample(f).state);
+    if(pose.seats.some((s,i)=>s.axis!==400 || (i>0&&s.top!==pose.seats[i-1].bottom)) ||
+       pose.seats[0].bottom>207 || pose.seats[1].bottom<242 || pose.seats.at(-1).bottom!==pose.bottom ||
+       pose.bottom>500 || (pose.bottom===500&&pose.cardX!==400))throw Error('broken press at frame '+f);
     if(pose.marked&&!last?.marked){
       if(pose.bottom!==500||pose.cardX!==400)throw Error('print appears outside contact');
       contacts++;

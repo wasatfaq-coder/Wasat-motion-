@@ -11,7 +11,12 @@ const {
   explodedView,
 } = await tsImport('../src/lib/anatomy-switch.ts', import.meta.url);
 const {AnatomySwitch} = await tsImport('../src/components/AnatomySwitch.tsx', import.meta.url);
-const {switchFrames} = await tsImport('../src/samples/craft/SwitchStudy.tsx', import.meta.url);
+const {studyView} = await tsImport('../src/samples/craft/StudyFrame.tsx', import.meta.url);
+const {SAFE, ZONES} = await tsImport('../src/theme/layout.ts', import.meta.url);
+const {FORMAT} = await tsImport('../src/theme/format.ts', import.meta.url);
+assert.throws(() => studyView(40, 20, 0));
+assert.throws(() => studyView(40, 0, 20, 2));
+const {switchFrames, switchStudy} = await tsImport('../src/samples/craft/SwitchStudy.tsx', import.meta.url);
 const {crankStudy} = await tsImport('../src/samples/craft/CrankStudy.tsx', import.meta.url);
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-7, a + ' != ' + b);
 const tri = [
@@ -61,7 +66,13 @@ assert.ok(switchPose(4.6).stemBottom < switchPose(4.6).edge - D.bridge);
 const contours = new Set();
 for (let frame = 0; frame < switchFrames; frame++) {
   const t = frame / 60,
-    p = switchPose(t);
+    {pose: p, x, y, focus, scale} = switchStudy(frame);
+  assert.deepEqual(p, switchPose(t));
+  const screenY = (v) => y + scale * (v - focus);
+  assert.ok(x - 448 * scale >= SAFE.left && x + 448 * scale <= FORMAT.width - SAFE.right);
+  assert.ok(screenY(1226 + p.base) < ZONES.graphicsBottom);
+  if (p.diagram < 1) assert.ok(screenY(p.capY - 2) > ZONES.graphicsTop);
+  if (p.arrow > 0) assert.ok(screenY(p.forceY - 107) > ZONES.graphicsTop);
   const local = frame % 480;
   assert.equal(p.closed, local >= 78 && local < 116);
   assert.ok(p.edge <= p.terminal + 1e-7);

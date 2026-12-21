@@ -8,6 +8,8 @@ import {jointTracker} from './lib/mechanical-joints.mjs';
 const {crank: D, crankPose, crankJoints} = await tsImport('../src/lib/anatomy-crank.ts', import.meta.url);
 const {AnatomyCrank} = await tsImport('../src/components/AnatomyCrank.tsx', import.meta.url);
 const {crankStudy, crankFrames} = await tsImport('../src/samples/craft/CrankStudy.tsx', import.meta.url);
+const {SAFE, ZONES} = await tsImport('../src/theme/layout.ts', import.meta.url);
+const {FORMAT} = await tsImport('../src/theme/format.ts', import.meta.url);
 const {axisX: x, axisY: y, radius: r, span: L, rail, shoe, halfSlot} = D;
 const box = (cx, cy, w, h) =>
   orientedBox(
@@ -41,7 +43,7 @@ const tracks = {rod: jointTracker(crankJoints('rod')), yoke: jointTracker(crankJ
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-7, a + ' != ' + b);
 assert.equal(crankFrames, 720);
 for (let f = 0; f < crankFrames; f++) {
-  const {pose, focus, scale} = crankStudy(f);
+  const {pose, focus, scale, x: cx, y: cy} = crankStudy(f);
   const {kind, angle, dx, sliderY, pinY} = pose;
   assert.equal(kind, f < 360 ? 'rod' : 'yoke');
   near(angle, (f * Math.PI) / 90);
@@ -51,9 +53,14 @@ for (let f = 0; f < crankFrames; f++) {
     near(pinY - sliderY, L);
     assert.ok(Math.abs(dx) + shoe <= halfSlot);
   }
-  const screenY = (v) => 1100 + scale * (v - focus);
-  assert.ok(screenY(sliderY - 51) > 470 && screenY(pinY + 59) < 1730, 'joint cropped at ' + f);
-  assert.ok(scale * 190 < 496);
+  const screenY = (v) => cy + scale * (v - focus);
+  assert.ok(
+    screenY(sliderY - 51) > ZONES.graphicsTop && screenY(pinY + 59) < ZONES.graphicsBottom,
+    'joint cropped at ' + f,
+  );
+  // Include the stand, the top stroke, the full footprint and its shadow.
+  assert.ok(screenY(20) > ZONES.graphicsTop && screenY(972) < ZONES.graphicsBottom, 'stand cropped at ' + f);
+  assert.ok(cx - scale * 329 >= SAFE.left && cx + scale * 329 <= FORMAT.width - SAFE.right);
   tracks[kind](contacts(pose));
   if (f % 45 === 0) {
     const svg = renderToStaticMarkup(createElement(AnatomyCrank, {pose}));

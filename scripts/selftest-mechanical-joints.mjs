@@ -10,6 +10,7 @@ const {pressDrive, pressPose, AnatomyPress} = await tsImport(
   import.meta.url,
 );
 const {checkLinearDrive, linearDrive} = await tsImport('../src/lib/anatomy-linear-drive.ts', import.meta.url);
+const {SHADOW} = await tsImport('../src/theme/tokens.ts', import.meta.url);
 const contact = {feed: 1, down: 1, lift: 0, exit: 0};
 for (const state of [
   {...contact, feed: 0.7},
@@ -17,6 +18,7 @@ for (const state of [
   {...contact, exit: 0.1},
 ])
   assert.throws(() => pressPose(state), /order/);
+let previousShadow;
 for (const f of [0, 0.5, 1]) {
   const seats = linearDrive(pressDrive, f);
   for (const key of ['axis', 'top', 'bottom']) {
@@ -27,10 +29,20 @@ for (const f of [0, 0.5, 1]) {
   const svg = renderToStaticMarkup(createElement(AnatomyPress, {state: {...contact, down: f}}));
   assert.deepEqual(
     [...svg.matchAll(/data-press="([^"]+)"/g)].map((m) => m[1]),
-    ['frame', ...(f === 1 ? ['print'] : []), 'ram', 'pad', 'plate', 'hub', 'rod', 'clamp', 'piston', 'guide'],
+    ['frame', ...(f === 1 ? ['print'] : []), 'shadow', 'ram', 'pad', 'plate', 'hub', 'rod', 'clamp', 'piston', 'guide'],
   );
   assert.ok(svg.includes('data-press="ram" transform="translate(400 ' + seats[0].top + ')"'));
   assert.ok(svg.includes('height="199"'));
+  const shadow = svg.match(/<ellipse data-press="shadow"[^>]+>/)[0];
+  const value = (name) => Number(shadow.match(new RegExp(name + '="([^"]+)"'))[1]);
+  assert.equal(value('cy'), pressDrive.stop + SHADOW.drop);
+  assert.ok(value('opacity') >= SHADOW.opacityMin && value('opacity') <= SHADOW.opacityMax);
+  if (previousShadow) {
+    assert.ok(value('rx') < previousShadow.radius);
+    assert.ok(value('opacity') > previousShadow.opacity);
+  }
+  if (f === 1) assert.equal(value('cx'), pressDrive.axis);
+  previousShadow = {radius: value('rx'), opacity: value('opacity')};
 }
 assert.throws(() => linearDrive({...pressDrive, guideStart: 190}, 1), /guide/);
 assert.throws(() => linearDrive({...pressDrive, guideEnd: 265}, 0), /guide/);

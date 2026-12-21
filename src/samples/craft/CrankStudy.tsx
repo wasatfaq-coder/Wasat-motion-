@@ -3,7 +3,7 @@ import {AnatomyStage} from '../../lib/anatomy';
 import {AnatomyCrank} from '../../components/AnatomyCrank';
 import {FrontalCaption, SvgLabel} from '../../components/SvgCopy';
 import {crank as D, crankPose} from '../../lib/anatomy-crank';
-import {COLORS as C} from '../../theme/tokens';
+import {COLORS as C, STROKE} from '../../theme/tokens';
 import {FORMAT} from '../../theme/format';
 
 const turn = FORMAT.fps * 3;
@@ -39,7 +39,7 @@ export function CrankStudy() {
           </clipPath>
         </defs>
         <rect width="1080" height="1920" fill={C.bg} />
-        <path d="M66 142H130" stroke={C.accent} strokeWidth="7" strokeLinecap="round" />
+        <path d="M66 142H130" stroke={C.accent} strokeWidth={2 * STROKE.main} strokeLinecap="round" />
         <SvgLabel
           purpose="chapter-mark"
           x="155"

@@ -116,12 +116,39 @@ function Frame() {
   );
 }
 
+// Same die viewed on the bed (foreshortened) or face on in a detail callout.
+export function PressSeal({front = false}: {front?: boolean}) {
+  return (
+    <g
+      stroke={C.accent}
+      strokeWidth={front ? 2 * STROKE.main : STROKE.main}
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <ellipse rx="62" ry={front ? 62 : 12.4} />
+      <path
+        d={front ? 'M-32 0L-10 26L32 -26' : 'M-32 0L-10 5.2L32 -5.2'}
+        strokeWidth={front ? 3 * STROKE.main : STROKE.main + STROKE.micro}
+      />
+    </g>
+  );
+}
+
 // One carrier from feed to ejection. The mark is part of the sheet after contact.
 export const AnatomyPress = ({state}: {state: PressState}) => {
   const {cardX, seats, marked, stroke} = pressPose(state);
   return (
     <g stroke={C.ink} strokeWidth={STROKE.main} strokeLinejoin="round" strokeLinecap="round" fill="none">
-      <ellipse cx="430" cy="608" rx="356" ry="33" fill={SHADOW.color} opacity={SHADOW.opacity} stroke="none" />
+      <ellipse
+        cx="430"
+        cy="608"
+        rx="356"
+        ry="33"
+        fill={SHADOW.color}
+        opacity={SHADOW.opacity}
+        stroke="none"
+      />
       {[62, 623].map((x) => (
         <Plinth key={x} x={x} y={578} w={88} h={25} d={46} />
       ))}
@@ -141,8 +168,7 @@ export const AnatomyPress = ({state}: {state: PressState}) => {
         <path d="M-106 19L-49-19H106L49 19Z" stroke={S.s0} strokeWidth={STROKE.micro} />
         {marked && (
           <g data-press="print" stroke={C.accent} strokeWidth={STROKE.main}>
-            <ellipse rx="54" ry="10.8" />
-            <path d="M-21 0l13 5 28-10" />
+            <PressSeal />
           </g>
         )}
       </g>

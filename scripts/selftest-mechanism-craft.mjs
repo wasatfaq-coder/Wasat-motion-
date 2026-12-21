@@ -1,3 +1,4 @@
+import './selftest-anatomy-art.mjs';
 import './selftest-switch.mjs';
 import './selftest-drive-library.mjs';
 import assert from 'node:assert/strict';

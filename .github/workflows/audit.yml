@@ -1,10 +1,20 @@
-# Full static checks plus a tiny real-render smoke on every push and PR (no project render). MASTER_PROMPT_FINAL v3.0, «Проверки».
+# Check the proposed merge once per ready PR revision, then verify main.
+# Pushing a feature branch must not start a parallel copy of the same suite.
 name: audit
 on:
   push:
+    branches: [main]
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   audit:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

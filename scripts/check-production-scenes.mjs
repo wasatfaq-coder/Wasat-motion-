@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {releaseScope} from './lib/topic-intake.mjs';
 import {requireTopic} from './lib/topic.mjs';
+import {mechanicalProblems} from './lib/mechanical-joints.mjs';
 import {productionStagingProblems} from './lib/production-staging.mjs';
 import {sceneSourceId} from './lib/scene-source.mjs';
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
@@ -70,6 +71,8 @@ if(process.argv.includes('--selftest')){
  const register=load(path.join(t.content,'visual-register.json'));
  const result=productionStagingProblems(load(path.join(t.content,'production-scenes.json')),{
   scope,timeline,explanationSelectionRequired:register?.explanationSelection?.required===true});
+ if(timeline && (register?.productionFlowVersion!==undefined || register?.kinematics?.required===true))
+  result.push(...await mechanicalProblems({register,timeline,slug:t.slug,manifest:load(path.join(t.content,'production-scenes.json'))}));
  if(result.length){console.error(result.join('\n'));process.exit(1);}
  console.log('Production scene plan passed its structural checks. Pixels, narration and independent visual approval are separate.');
 }

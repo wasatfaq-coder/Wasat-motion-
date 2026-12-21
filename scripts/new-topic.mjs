@@ -121,6 +121,7 @@ write(path.join(content, 'visual-register.json'), json({
   screenCopy: {noMetaLabels: true},
   referenceFidelity: {required: true, objects: []},
   mechanismCraft: {required: true},
+  kinematics: {required: true, guide: 'docs/anatomy-scene-review.md'},
   objectBuild: {required: true},
   anatomyStyle: {required: true},
   constructionDetail: {required: true, guide: 'docs/anatomy-construction-detail.md'},
@@ -186,6 +187,8 @@ write(path.join(srcDir, 'scenes.motion.ts'), `import {MotionSpec} from '../../li
 // - the camera is camFit(hero box corners, {rect: safeRect({captions}), pins: labels}), not zoom numbers;
 // - arrows carry tail + owner, labels and insets carry screen rects.
 // The scene .tsx only draws pose(frame). scripts/motion-check.mjs (audit, CI, pregate) walks every frame of MOTION.
+// Mechanical shots need joints and pose(frame).bodies for the rendered solids.
+// Match the timeline ID and duration. See docs/anatomy-scene-review.md.
 export const MOTION: MotionSpec[] = [];
 `);
 write(path.join(srcDir, 'ActionStudy.tsx'), fs.readFileSync(new URL('./templates/ActionStudy.tsx.template', import.meta.url), 'utf8'));

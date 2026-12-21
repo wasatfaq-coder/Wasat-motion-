@@ -62,7 +62,16 @@ export type ArrowProbe = {name: string; tail: Point3; owner: string; opacity: nu
 export type PlateProbe = {name: string; x: number; y: number; w: number; h: number; opacity: number; kind?: 'label' | 'inset'; text?: string};
 
 /** Everything scripts/motion-check.mjs needs to judge one frame without rendering it. */
+export type BodyFrame = {origin: Point3; x: Point3; y: Point3; angle?: number};
+export type JointEnd = {part: string; shape: string; anchor: Point3};
+export type MechanicalJoint = {parent: JointEnd; child: JointEnd} & (
+  | {kind: 'fixed' | 'hinge'}
+  | {kind: 'slide'; axis: Point3; min: number; max: number}
+  | {kind: 'mesh'; radii: [number, number]}
+);
 export type MotionPose = {
+  /** Rigid frames before projection, keyed by constructionDetail layer/part. */
+  bodies?: Record<string, BodyFrame>;
   cam: Cam;
   /** the rect the hero and the plates must stay inside (camera.ts safeRect) */
   rect: Rect;
@@ -87,7 +96,7 @@ export type MotionPose = {
 
 /** A reel or scene the motion check walks frame by frame. `cuts` are frames where a hard cut is intended.
  *  `stills`: the frames are separate style frames (one per beat), not a timeline, so no time-based rule (read) applies. */
-export type MotionSpec = {id: string; frames: number; fps: number; loop: boolean; cuts?: number[]; stills?: boolean; pose: (frame: number) => MotionPose};
+export type MotionSpec = {joints?: MechanicalJoint[]; id: string; frames: number; fps: number; loop: boolean; cuts?: number[]; stills?: boolean; pose: (frame: number) => MotionPose};
 
 // ── The handwriting of the style (regulation v3.0, section 9): one set of curves for every topic ────────────────────
 /** Fast start, soft landing «into place»: the eased share of a move at linear progress t (0..1). */

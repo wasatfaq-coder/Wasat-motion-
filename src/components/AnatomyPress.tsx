@@ -1,6 +1,26 @@
 import {COLORS as C} from '../theme/tokens';
 import {SHADE as S} from '../theme/anatomy';
 
+import {linearDrive, type LinearDrive, type Seat} from '../lib/anatomy-linear-drive';
+
+export const pressDrive = {
+  axis: 400,
+  boreStart: 26,
+  guideStart: 207,
+  guideEnd: 242,
+  rest: 36,
+  travel: 135,
+  stop: 500,
+  links: [
+    {id: 'piston', length: 28},
+    {id: 'rod', length: 199},
+    {id: 'clamp', length: 32},
+    {id: 'hub', length: 20},
+    {id: 'plate', length: 26},
+    {id: 'pad', length: 24},
+  ],
+} as const satisfies LinearDrive;
+
 export type PressState = {feed: number; down: number; lift: number; exit: number};
 export function pressPose({feed, down, lift, exit}: PressState) {
   if (
@@ -11,7 +31,10 @@ export function pressPose({feed, down, lift, exit}: PressState) {
   )
     throw new Error('Feed, press, release and eject in order');
   const stroke = down - lift;
-  return {cardX: 124 + 276 * feed + 273 * exit, bottom: 365 + 135 * stroke, marked: down === 1, stroke};
+  const seats = linearDrive(pressDrive, stroke);
+  const bottom = seats[seats.length - 1].bottom;
+  const cardX = 124 + (pressDrive.axis - 124) * feed + 273 * exit;
+  return {cardX, bottom, marked: down === 1, stroke, seats};
 }
 
 const Rivet = ({x, y}: {x: number; y: number}) => (
@@ -29,42 +52,102 @@ const Plinth = ({x, y, w, h, d}: {x: number; y: number; w: number; h: number; d:
   </g>
 );
 
+// Front section of the cylinder is open. The guide covers the middle of
+// the rod. Its full length stays constant through both strokes.
+function Ram({seats}: {seats: Seat[]}) {
+  const [piston, rod, clamp, hub, plate, pad] = seats;
+  const y = (s: Seat) => s.top - piston.top;
+  return (
+    <g data-press="ram" transform={`translate(${piston.axis} ${piston.top})`}>
+      <g data-press="pad" transform={`translate(0 ${y(pad)})`}>
+        <path d={`M-70 0H70V${pad.length}a70 14 0 0 1 -140 0Z`} fill={C.accent} />
+        <path d="M-69 15a69 14 0 0 0 138 0" stroke={S.litShade} strokeWidth="2" />
+      </g>
+      <g data-press="plate" transform={`translate(0 ${y(plate)})`}>
+        <path d={`M-84 0H84V${plate.length}a84 16.8 0 0 1 -168 0Z`} fill={S.s1} />
+        <path d="M-83 15a83 16.6 0 0 0 166 0" stroke={S.s3} strokeWidth="3" />
+        <ellipse rx="84" ry="16.8" fill={S.top} />
+      </g>
+      <g data-press="hub" transform={`translate(0 ${y(hub)})`}>
+        <path d={`M-36 0H36V${hub.length}a36 7.2 0 0 1 -72 0Z`} fill={S.s0} />
+        <path d="M-21 2V19" stroke={S.s3} strokeWidth="6" />
+      </g>
+      <g data-press="rod" transform={`translate(0 ${y(rod)})`}>
+        <rect x="-24" width="48" height={rod.length} fill={S.s2} />
+        <path d={`M-12 0V${rod.length}`} stroke={S.top} strokeWidth="8" />
+        <path d={`M14 0V${rod.length}`} stroke={S.s0} strokeWidth="6" />
+      </g>
+      <g data-press="clamp" transform={`translate(0 ${y(clamp)})`}>
+        <rect x="-53" width="106" height={clamp.length} rx="5" fill={S.s2} />
+        <path d="M-12 4V28M12 4V28" stroke={S.s0} strokeWidth="3" />
+        <Rivet x={-35} y={clamp.length / 2} />
+        <Rivet x={35} y={clamp.length / 2} />
+      </g>
+      <g data-press="piston">
+        <rect x="-50" width="100" height={piston.length} rx="3" fill={S.s1} />
+        <path d="M-49 8H49M-49 20H49" strokeWidth="4" />
+      </g>
+    </g>
+  );
+}
+
+function Frame() {
+  const {axis, boreStart, guideStart} = pressDrive;
+  return (
+    <g data-press="frame">
+      <Plinth x={548} y={107} w={110} h={344} d={38} />
+      <path d="M565 130H641V434H565Z" fill={S.s1} />
+      <path d="M584 147V416M622 147V416" stroke={S.s0} strokeWidth="8" />
+      <Plinth x={528} y={451} w={147} h={22} d={42} />
+      <Plinth x={391} y={42} w={267} h={78} d={38} />
+      <path d="M480 120L548 188V120Z" fill={S.s0} />
+      <Rivet x={566} y={80} />
+      <Rivet x={636} y={80} />
+      <Plinth x={axis - 87} y={8} w={174} h={guideStart - 8} d={39} />
+      <rect x={axis - 50} y={boreStart} width="100" height={guideStart - boreStart} fill={S.s0} />
+      <path d="M360 29V204M440 29V204" stroke={S.s1} strokeWidth="6" />
+      {[332, 468].map((x) => (
+        <g key={x}>
+          <Rivet x={x} y={32} />
+          <Rivet x={x} y={183} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
 // One carrier from feed to ejection. The mark is part of the sheet after contact.
 export const AnatomyPress = ({state}: {state: PressState}) => {
-  const {cardX, bottom, marked, stroke} = pressPose(state);
+  const {cardX, seats, marked, stroke} = pressPose(state);
   return (
     <g stroke={C.ink} strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round" fill="none">
       <ellipse cx="430" cy="608" rx="356" ry="33" fill={C.ink} opacity=".10" stroke="none" />
       {[62, 623].map((x) => (
         <Plinth key={x} x={x} y={578} w={88} h={25} d={46} />
       ))}
-      <Plinth x={7} y={549} w={728} h={36} d={104} />
+      <Plinth x={-32} y={549} w={784} h={36} d={172} />
       <path d="M12 557H728" stroke={S.top} />
       {[34, 205, 541, 703].map((x) => (
         <Rivet key={x} x={x} y={568} />
       ))}
-      <Plinth x={361} y={180} w={170} h={307} d={41} />
-      <path d="M381 191V463H509V191Z" fill={S.s1} />
-      {[397, 488].map((x) => (
-        <rect key={x} x={x} y="222" width="12" height="213" fill={S.s0} strokeWidth="2" />
-      ))}
-      <Plinth x={6} y={537} w={728} h={12} d={104} />
+      <Frame />
+      <Plinth x={-32} y={537} w={784} h={12} d={107} />
       {Array.from({length: 18}, (_, i) => (
         <path key={i} d={`M${18 + 40 * i} 533l83-50`} stroke={S.s0} strokeWidth="2" />
       ))}
-      <g transform={`translate(${cardX} 500)`}>
+      <g transform={`translate(${cardX} ${pressDrive.stop})`}>
         <path d="M-132 29L-57-21H132L57 29Z" fill={S.s0} />
         <path d="M-132 25L-57-25H132L57 25Z" fill={C.fillLight} />
         <path d="M-106 19L-49-19H106L49 19Z" stroke={S.s0} strokeWidth="2" />
-        {marked && stroke < 1 && (
-          <g transform="matrix(1 0 -.5 .44 0 0)" stroke={C.accent} strokeWidth="7">
-            <circle r="34" />
-            <path d="M-17 0l12 12 23-26" />
+        {marked && (
+          <g data-press="print" stroke={C.accent} strokeWidth="4">
+            <ellipse rx="54" ry="10.8" />
+            <path d="M-21 0l13 5 28-10" />
           </g>
         )}
       </g>
       <ellipse
-        cx="400"
+        cx={pressDrive.axis}
         cy="501"
         rx={72 - stroke * 15}
         ry="17"
@@ -72,30 +155,18 @@ export const AnatomyPress = ({state}: {state: PressState}) => {
         fill={C.ink}
         opacity={0.07 * (1 - stroke)}
       />
-      <g transform={`translate(400 ${bottom})`}>
-        <rect x="-28" y="-273" width="56" height="218" fill={S.s1} />
-        <path d="M-14-268V-61" stroke={S.top} strokeWidth="8" />
-        <path d="M13-268V-61" stroke={S.s0} strokeWidth="6" />
-        <rect x="-53" y="-85" width="106" height="31" rx="6" fill={S.s2} />
-        <Rivet x={-34} y={-70} />
-        <Rivet x={34} y={-70} />
-        <path d="M-70-25H70V-12Q70 1 0 1T-70-12Z" fill={C.accent} />
-        <path d="M-84-50H84V-25C84-5-84-5-84-25Z" fill={S.s1} />
-        <ellipse cy="-50" rx="84" ry="14" fill={S.top} />
-        <path d="M-48-57V-49Q0-34 48-49V-57Z" fill={S.s0} />
+      <Ram seats={seats} />
+      <g data-press="guide" transform={`translate(${pressDrive.axis} ${pressDrive.guideStart})`}>
+        <rect x="-87" width="174" height="19" fill={S.s1} />
+        <rect
+          x="-49"
+          y="19"
+          width="98"
+          height={pressDrive.guideEnd - pressDrive.guideStart - 19}
+          fill={S.s2}
+        />
+        <path d="M-45 26H45" stroke={S.s0} />
       </g>
-      <Plinth x={284} y={108} w={234} h={116} d={70} />
-      <rect x="298" y="122" width="206" height="87" rx="8" fill={S.s3} />
-      {[316, 486].map((x) => (
-        <g key={x}>
-          <Rivet x={x} y={141} />
-          <Rivet x={x} y={190} />
-        </g>
-      ))}
-      {Array.from({length: 6}, (_, i) => (
-        <path key={i} d={`M${356 + 17 * i} 145v40`} strokeWidth="6" stroke={C.inkSoft} />
-      ))}
-      <Plinth x={337} y={224} w={125} h={22} d={18} />
     </g>
   );
 };

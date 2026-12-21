@@ -1,3 +1,4 @@
+import './selftest-mechanical-joints.mjs';
 import assert from 'node:assert/strict';
 import {motionCounter, sceneMotionCounter} from './lib/export-motion.mjs';
 import {productionStagingProblems} from './lib/production-staging.mjs';

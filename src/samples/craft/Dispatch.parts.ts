@@ -9,6 +9,9 @@ const motion = linearMechanism(plan);
 export const dispatchPoint = motion.position;
 const lane = {a: 16, b: 45} as const;
 
+export const DISPATCH_SECONDS = 12;
+export const dispatchProgress = (seconds: number) => Math.min(1, Math.max(0, (seconds - 2.32) / (7.36 - 2.32)));
+
 export function dispatchState(progress: number): Record<string, number> {
   const eased = (t: number) => {
     const x = Math.min(1, Math.max(0, t));

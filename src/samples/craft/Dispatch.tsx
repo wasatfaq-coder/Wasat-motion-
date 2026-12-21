@@ -4,9 +4,9 @@ import {interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 import {AnatomyStage, Kit} from '../../lib/anatomy';
 import {K, Point3} from '../../lib/assembly';
 import {COLORS, TYPE} from '../../theme/tokens';
-import {DISPATCH, PROJECT, dispatchPoint, dispatchState} from './Dispatch.parts';
+import {DISPATCH, PROJECT, dispatchPoint, dispatchProgress, dispatchState} from './Dispatch.parts';
 
-export const DISPATCH_SECONDS = 12;
+export {DISPATCH_SECONDS} from './Dispatch.parts';
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const ease = (n: number) => n * n * (3 - 2 * n);
 const phase = (t: number, from: number, to: number) => ease(interpolate(t, [from, to], [0,1], clamp));
@@ -22,7 +22,7 @@ export const Dispatch: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = frame / fps;
-  const state = dispatchState(interpolate(t,[2.32,7.36],[0,1],clamp));
+  const state = dispatchState(dispatchProgress(t));
   const card = states[t < states[1].time ? 0 : t < states[2].time ? 1 : 2];
   const entry = phase(t,card.time,card.time+.28);
   const a = point(dispatchPoint('tile-a',[23,20,16.9],state));

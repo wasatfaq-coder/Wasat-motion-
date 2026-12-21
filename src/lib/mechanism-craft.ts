@@ -7,16 +7,33 @@ type Shares = Record<string, number>;
 /** Fixed 3D geometry with named translating groups. Use a geometry state sweep for rotating/deforming groups. */
 export function linearMechanism(plan: {parts: PartRow[]; motion: LinearTravel[]}) {
   const planned = new Map(plan.parts.flatMap((row) => row.ids.map((id) => [id, row] as const)));
+  if (planned.size !== plan.parts.reduce((n, row) => n + row.ids.length, 0))
+    throw Error('Duplicate part in linear mechanism');
+  const groups = new Set<string>();
   const byPart = new Map<string, {piece: string; vector: Point3}>();
   for (const travel of plan.motion) {
-    if (travel.kind !== 'translate' || travel.vector?.length !== 3 || !travel.vector.every(Number.isFinite)) {
+    if (!travel.id || groups.has(travel.id) || !travel.members.length)
+      throw Error('Empty or duplicate travel group ' + travel.id);
+    groups.add(travel.id);
+    if (travel.kind !== 'translate' || travel.vector?.length !== 3 || !travel.vector.every(Number.isFinite) || travel.vector.every((v) => v === 0)) {
       throw new Error(`${travel.id}: linearMechanism needs a valid 3D travel vector`);
     }
     const vector = travel.vector as Point3;
-    for (const id of travel.members) byPart.set(id, {piece: travel.id, vector});
+    for (const id of travel.members) {
+      if (!planned.has(id) || byPart.has(id) || planned.get(id)?.mount === 'ground')
+        throw Error('Unknown, duplicated or grounded moving part ' + id);
+      byPart.set(id, {piece: travel.id, vector});
+    }
+  }
+  for (const [id, row] of planned) {
+    const parent = byPart.get(row.mount);
+    if (parent && byPart.get(id)?.piece !== parent.piece)
+      throw Error(id + ' detached from moving mount ' + row.mount);
   }
   const position = (id: string, home: Point3, state: Shares = {}): Point3 => {
     const group = byPart.get(id);
+    if (group && state[group.piece] !== undefined && !Number.isFinite(state[group.piece]))
+      throw Error('Invalid travel share for ' + group.piece);
     const share = group ? Math.min(1, Math.max(0, state[group.piece] ?? 0)) : 0;
     return group ? home.map((p, index) => p + share * group.vector[index]) as Point3 : home;
   };

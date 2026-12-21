@@ -1,5 +1,5 @@
 // Optional measurement on the encoded, uncaptioned study. No render, voice or repository audit.
-import {spawnSync} from 'node:child_process';
+import {spawn, spawnSync} from 'node:child_process';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {tsImport} from 'tsx/esm/api';
@@ -126,25 +126,64 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     meta.width * h !== meta.height * w
   )
     throw Error('Unexpected study duration, rate or aspect ratio');
-  const select = mode ? '' : "select='" + samples.map((f) => 'eq(n,' + f + ')').join('+') + "',";
-  const rgb = run('ffmpeg', [
-    '-v',
-    'error',
-    '-i',
-    input,
-    '-vf',
-    select + 'scale=360:640:flags=lanczos',
-    '-vsync',
-    '0',
-    '-pix_fmt',
-    'rgb24',
-    '-f',
-    'rawvideo',
-    '-',
-  ]);
-  if (rgb.length !== bytes * samples.length) throw Error('Missing decoded frames');
-  const rows = samples.map((frame, i) => ({frame, ...readPlate(rgb.subarray(i * bytes, (i + 1) * bytes))}));
-  console.table(rows);
+  // Keep one frame in memory. An unsafe position between the selected poses is still an error.
+  const decoder = spawn(
+    'ffmpeg',
+    [
+      '-v',
+      'error',
+      '-xerror',
+      '-i',
+      input,
+      '-map',
+      '0:v:0',
+      '-vf',
+      'scale=360:640:flags=lanczos',
+      '-vsync',
+      '0',
+      '-pix_fmt',
+      'rgb24',
+      '-f',
+      'rawvideo',
+      '-',
+    ],
+    {stdio: ['ignore', 'pipe', 'inherit']},
+  );
+  const done = new Promise((resolve) => {
+    decoder.once('error', resolve);
+    decoder.once('close', resolve);
+  });
+  const rgb = Buffer.alloc(bytes);
+  const rows = [];
+  let used = 0,
+    count = 0,
+    base;
+  try {
+    for await (const part of decoder.stdout) {
+      for (let offset = 0; offset < part.length; ) {
+        const n = Math.min(part.length - offset, bytes - used);
+        part.copy(rgb, used, offset, offset + n);
+        used += n;
+        offset += n;
+        if (used < bytes) continue;
+        const frame = mode ? samples[count] : count;
+        const plate = readPlate(rgb);
+        if (frame % 150 === 0) base = plate.y1;
+        if (Math.abs(plate.y1 - base) > 3) throw Error('Unstable base at frame ' + frame);
+        if (samples.includes(frame)) rows.push({frame, ...plate});
+        count++;
+        used = 0;
+      }
+    }
+  } catch (error) {
+    decoder.kill();
+    throw Error('Decode ' + count + ': ' + error.message);
+  }
+  if ((await done) !== 0 || count !== +meta.nb_frames || used !== 0) throw Error('Incomplete frame stream');
   checkPlates(rows);
-  console.log('15 decoded frames passed the phone checks. Review the pictures independently.');
+  console.table(rows);
+  console.log(
+    count +
+      ' decoded frames passed the phone bounds check, including 15 action samples. Review the pictures independently.',
+  );
 }

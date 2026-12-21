@@ -4,6 +4,7 @@ import {AnatomyHatchback} from '../../components/AnatomyHatchback';
 import {AnatomyPress, PressSeal, pressDrive, pressPose, type PressState} from '../../components/AnatomyPress';
 import {AnatomyStage, Kit, anatomyProjection} from '../../lib/anatomy';
 import {ART_LINES, artView, type Bounds} from '../../lib/anatomy-art';
+import {reachAround} from '../../lib/anatomy-reach';
 import {drawCharacter, OUTFITS} from '../../lib/character';
 import {HAND_POSES, reach, stand, solve} from '../../lib/rig';
 import {FE_MATERIAL_CSS} from '../../theme/fe-materials';
@@ -96,8 +97,17 @@ function Card({cover, cooler}: {cover: number; cooler: number}) {
 }
 
 const projection = anatomyProjection(14);
-export const armPose = (open: number) =>
-  solve(reach(stand([0, 0, 0], -0.22), 'L', [25, 5, 72], open, HAND_POSES.point, [0.77, -0.32, 0.55]));
+export function armPose(open: number) {
+  const gesture = reach(
+    stand([0, 0, 0], -0.22),
+    'L',
+    [25, 5, 72],
+    open,
+    HAND_POSES.point,
+    [0.77, -0.32, 0.55],
+  );
+  return solve(reachAround(gesture, 'L', open, [0, 6, -1.2], 0.6));
+}
 function Figure({open}: {open: number}) {
   const body = drawCharacter(armPose(open), projection, OUTFITS.plain);
   return (

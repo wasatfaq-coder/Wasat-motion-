@@ -10,6 +10,18 @@ const {lidPose, lidPin} = await load('components/AnatomyKettle.tsx');
 const {roofPin, hatchPose} = await load('components/AnatomyHatchback.tsx');
 const {strutPose} = await load('components/AnatomyStrut.tsx');
 const {pressPose} = await load('components/AnatomyPress.tsx');
+const {reachAround} = await load('lib/anatomy-reach.ts');
+const {stand} = await load('lib/rig.ts');
+const initial = stand([0, 0, 0]);
+assert.throws(() => reachAround(initial, 'L', 0, [1, 2, 3], 0));
+for (const side of ['L', 'R']) {
+  for (const progress of [0, 0.6, 1])
+    assert.equal(reachAround(initial, side, progress, [3, 0, 0], 0.6), initial);
+  const mid = reachAround(initial, side, 0.2, [3, 0, 0], 0.6);
+  assert.ok(Math.abs(mid['hand' + side][0] - initial['hand' + side][0] - 3) < 1e-6);
+  assert.equal(mid[side === 'L' ? 'handR' : 'handL'], initial[side === 'L' ? 'handR' : 'handL']);
+}
+let previous, velocity;
 const {DIM} = await load('lib/rig.ts');
 const {SAFE} = await load('theme/layout.ts');
 const {FORMAT} = await load('theme/format.ts');
@@ -71,6 +83,17 @@ for (let frame = 0; frame < artFrames; frame++) {
   if (subject === 'gpu') assert.ok(cover >= cooler);
   if (subject === 'figure') {
     const s = armPose(open);
+    const points = ['L', 'R'].flatMap((side) => [s.elbow[side], s.wrist[side], ...s.hand[side].chain.flat()]);
+    if (previous) {
+      const step = points.map((p, i) => p.map((x, k) => x - previous[i][k]));
+      for (const [i, p] of points.entries()) {
+        assert.ok(distance(p, previous[i]) < 2, 'Hand jumped at frame ' + frame);
+        if (velocity)
+          assert.ok(distance(step[i], velocity[i]) < 1, 'Hand reversed abruptly at frame ' + frame);
+      }
+      velocity = step;
+    }
+    previous = points;
     for (const side of ['L', 'R']) {
       near(distance(s.shoulder[side], s.elbow[side]), DIM.upper);
       near(distance(s.elbow[side], s.wrist[side]), DIM.fore);

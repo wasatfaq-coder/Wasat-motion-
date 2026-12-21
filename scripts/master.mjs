@@ -20,7 +20,6 @@ import {checkAnatomyAnimatic} from './lib/anatomy-animatic.mjs';
 import {runMotionAutoReview} from './lib/anatomy-motion-auto-review.mjs';
 import {hashDecodedAudioSha256} from './lib/audio-provenance.mjs';
 import {releaseScope,scopeCoverageProblems} from './lib/topic-intake.mjs';
-import {mechanicalProblems} from './lib/mechanical-joints.mjs';
 import {productionStagingProblems} from './lib/production-staging.mjs';
 import {productionFlowPolicy} from './lib/production-readiness.mjs';
 import {renderReleaseCover,verifyReleaseCover} from './lib/cover-release.mjs';
@@ -133,6 +132,7 @@ if (scope) {
   check('separately authored production scenes',staging.length===0,staging.join('; ')||'a distinct action and handoff are declared for every scene');
 }
 if (orderedProduction || referenceRegister.kinematics?.required === true) {
+  const {mechanicalProblems} = await import('./lib/mechanical-joints.mjs');
   const issues = await mechanicalProblems({register:referenceRegister,timeline:tl,slug:TOPIC.slug,
     manifest:readOptional(path.join(TOPIC.content,'production-scenes.json'))});
   check('mechanical joints',issues.length===0,issues.join('; ') || 'all applicable mechanical mounts checked');

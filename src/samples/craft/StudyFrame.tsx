@@ -1,27 +1,13 @@
 import type {ReactNode} from 'react';
 import {AnatomyStage} from '../../lib/anatomy';
 import {FrontalCaption, SvgLabel} from '../../components/SvgCopy';
-import {FORMAT} from '../../theme/format';
+import {artView} from '../../lib/anatomy-art';
 import {SAFE, ZONES} from '../../theme/layout';
 import {COLORS as C, STROKE} from '../../theme/tokens';
 
-const width = FORMAT.width - SAFE.left - SAFE.right;
-const height = ZONES.graphicsBottom - ZONES.graphicsTop;
-// Front elevation. Include the complete stand and its shadow in the bounds.
-// Keep a single scale for both axes so the link lengths and contacts survive.
 export function studyView(halfWidth: number, top: number, bottom: number, fill = 1) {
-  if (
-    ![halfWidth, top, bottom, fill].every(Number.isFinite) ||
-    halfWidth <= 0 ||
-    bottom <= top ||
-    fill <= 0 ||
-    fill > 1
-  )
-    throw Error('Invalid study bounds');
-  const scale = fill * Math.min((width - 16) / (2 * halfWidth), (height - 16) / (bottom - top));
-  const x = SAFE.left + width / 2;
-  const y = ZONES.graphicsTop + height / 2;
-  return {x, y, scale, focus: (top + bottom) / 2};
+  const {x, y, scale, focus} = artView([-halfWidth, top, halfWidth, bottom], fill);
+  return {x, y, scale, focus};
 }
 type Props = {label: string; title: string; note: string; children: ReactNode};
 export function StudyFrame({label, title, note, children}: Props) {

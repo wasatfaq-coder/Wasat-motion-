@@ -11,6 +11,7 @@ import {anatomyCoverSchema} from './components/AnatomyCover';
 import {AnatomyCastSample, AnatomyCharacterSample, AnatomyGaitSample} from './samples/AnatomyCharacterSample';
 
 
+import {ArtStudy, artFrames} from './samples/craft/ArtStudy';
 import {SwitchStudy, switchFrames} from './samples/craft/SwitchStudy';
 import {CrankStudy, crankFrames} from './samples/craft/CrankStudy';
 import {Dispatch, DISPATCH_SECONDS} from './samples/craft/Dispatch';
@@ -38,6 +39,7 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="AnatomyGait" component={AnatomyGaitSample} width={FORMAT.width} height={FORMAT.height} fps={FORMAT.fps} durationInFrames={300} />
   <Composition id="AnatomyCoverSample" component={AnatomyCoverSample} schema={anatomyCoverSchema} width={FORMAT.width} height={FORMAT.height} fps={FORMAT.fps} durationInFrames={1} defaultProps={{variant: 'a' as const}} />
   <Composition id="AnatomyCast" component={AnatomyCastSample} width={FORMAT.width} height={FORMAT.height} fps={FORMAT.fps} durationInFrames={1} />
+  <Composition id="AnatomyArtStudy" component={ArtStudy} {...FORMAT} durationInFrames={artFrames} />
   <Composition id="AnatomySwitchStudy" component={SwitchStudy} {...FORMAT} durationInFrames={switchFrames} />
   <Composition id="AnatomyCrankStudy" component={CrankStudy} {...FORMAT} durationInFrames={crankFrames} />
   <Composition id="AnatomyMechanismCraft" component={Dispatch} {...FORMAT} durationInFrames={DISPATCH_SECONDS * FORMAT.fps} />

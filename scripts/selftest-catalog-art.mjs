@@ -67,6 +67,12 @@ assert.deepEqual(back.lint(), []);
 const rearAudit = back.audit();
 assert.equal(rearAudit.failures, 0, rearAudit.report);
 const rearSvg = back.svg();
+const order = back.paintPlan().order;
+const panel = order.findIndex(name => name.endsWith('.housing'));
+assert.ok(panel >= 0);
+for (const name of order.filter(name => /\.(?:vent|port)\d+$/.test(name))) {
+  assert.ok(order.indexOf(name) > panel, name + ' is painted behind the rear housing');
+}
 assert.doesNotMatch(page('monitor').A.svg(), /data-(?:louvre|receptacle|drive)=/);
 assert.equal((rearSvg.match(/data-louvre=/g) ?? []).length, 16);
 assert.equal((rearSvg.match(/data-receptacle=/g) ?? []).length, 4);

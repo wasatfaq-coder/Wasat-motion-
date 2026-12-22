@@ -179,9 +179,12 @@ export const monitor = (target: Assembly, origin: Point3, o: {w?: number; h?: nu
   // inset dark cavity are projected onto the actual rear face of each rim.
   for (let i = 0; i < 16; i++) {
     const left = x + (w - 37.2) / 2 + i * 2.4;
+    // Subpixel contact with the housing may escape the overlap sampler.
+    // Sort the entire coplanar row at its centre in a rear view.
+    const bias = rear ? K.depthOf([k * (cx - left - 0.6), 0, 0], target.P) : 0;
     const vent = backFace([left,y-3.52,bz+h-2.6],1.2,3.4,
       `<rect data-louvre="${i}" x=".18" y=".14" width=".84" height="3.1" rx=".36" fill="${COLORS.inkSoft}"/><rect x=".28" y=".18" width=".64" height="2.64" rx=".28" fill="${COLORS.ink}"/>`);
-    A.slab(`monitor.vent${i}`, {x:left,y:y-3.52,w:1.2,d:0.12,r:0.1}, bz+h-6,3.4,{tone:'lo',bevel:0,over:vent});
+    A.slab(`monitor.vent${i}`, {x:left,y:y-3.52,w:1.2,d:0.12,r:0.1}, bz+h-6,3.4,{tone:'lo',bevel:0,bias,over:vent});
   }
   for (let i = 0; i < 4; i++) {
     const left = x+9.6+i*3.6;

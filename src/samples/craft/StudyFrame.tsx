@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react';
 import {AnatomyStage} from '../../lib/anatomy';
 import {FrontalCaption, SvgLabel} from '../../components/SvgCopy';
-import {artView} from '../../lib/anatomy-art';
+import {ART_LINES, artView} from '../../lib/anatomy-art';
 import {SAFE, ZONES} from '../../theme/layout';
 import {COLORS as C, STROKE} from '../../theme/tokens';
 
@@ -14,6 +14,7 @@ export function StudyFrame({label, title, note, children}: Props) {
   const x = SAFE.left + 6;
   return (
     <AnatomyStage>
+      <style>{ART_LINES}</style>
       <svg width="100%" height="100%" viewBox="0 0 1080 1920" fontFamily="Rubik, system-ui, sans-serif">
         <rect width="1080" height="1920" fill={C.bg} />
         <FrontalCaption x={x} y={ZONES.captionsTop + 68} fontSize="56" fontWeight="780" fill={C.ink}>
@@ -39,7 +40,7 @@ export function StudyFrame({label, title, note, children}: Props) {
         >
           {label}
         </SvgLabel>
-        {children}
+        <g className="art-object">{children}</g>
       </svg>
     </AnatomyStage>
   );

@@ -17,7 +17,7 @@ for (const [x, y] of [
   [3, D - 3],
   [W - 3, D - 3],
 ]) {
-  lab.cyl(`foot${x}_${y}`, x, y, 2, 0, 1, {tone: 'lo', ground: true, bevel: 0.3});
+  lab.cyl(`foot${x}_${y}`, x, y, 2, 0, 1, {tone: 'lo', ground: true, shadow: 'part', bevel: 0.3});
   lab.cyl(`leg${x}_${y}`, x, y, 1.4, 1, H - 3, {tone: 'mid', bevel: 0.3});
 }
 lab.slab('shelf', {x: 3.8, y: 3.8, w: W - 7.6, d: D - 7.6, r: 0.5}, 8, 1.2, {tone: 'mid', bevel: 0.3});

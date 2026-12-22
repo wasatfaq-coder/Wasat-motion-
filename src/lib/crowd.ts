@@ -1,10 +1,11 @@
 import {Assembly, G, Point3} from './assembly';
+import {crowdStride, strideLength} from './crowd-stride';
 import {capsule, loft} from './organic';
 
 // Crowds in the house style (MASTER_PROMPT_FINAL §24.3): a queue, a stream, a market, a vote. 20–200 faceless
 // figures share ONE motion field (a path and a speed), so the crowd reads as a group, not as noise. Near the camera
 // use the full mannequin (character.ts, ~80 parts); a crowd figure is the distant level of detail of the same body:
-// shoes, legs, hips, torso, arms, hands, neck, head and hair in the same proportions and tones (13 parts each).
+// shoes, legs, hips, torso, arms, hands, neck, head and hair in the same proportions and tones (13 parts at rest, 17 in stride).
 // Positions are pure functions of time (frame-driven), deterministic by seed.
 
 const rand = (seed: number) => {
@@ -22,9 +23,8 @@ export const figure = (A: Assembly, name: string, f: Figure) => {
   const fx = Math.cos(f.yaw);
   const fy = Math.sin(f.yaw);
   const side: Point3 = [-fy, fx, 0];
-  const ph = (f.step ?? 0) * Math.PI * 2;
-  const swing = f.step === undefined ? 0 : Math.sin(ph) * 1.6 * k;
-  const bob = f.step === undefined ? 0 : Math.abs(Math.cos(ph)) * 0.3 * k;
+  const gait = f.step === undefined ? undefined : crowdStride(f.step);
+  const bob = (gait?.bob ?? 0) * k;
   const P = (s: number, fwd: number, up: number): Point3 => [x + side[0] * s + fx * fwd, y + side[1] * s + fy * fwd, z + up + bob];
   const own = {meta: {owner: `${name}.pelvis`}};
   const cloth = f.dark ? {className: 'cl-dark'} : {className: 'cl-mid'};
@@ -34,8 +34,22 @@ export const figure = (A: Assembly, name: string, f: Figure) => {
   if (z - floor > 0.3) A.cyl(`${name}.floor`, x, y, 2.4 * k, floor, 0.05, {tone: 'lo', ground: true, bevel: 0});
   // the figure stands on its shoes: they are its ground
   ([-1, 1] as const).forEach((s, i) => {
-    const fwd = s * swing;
-    A.slab(`${name}.shoe${i}`, {x: P(s * 1.1 * k, fwd, 0)[0] - 0.9 * k, y: P(s * 1.1 * k, fwd, 0)[1] - 0.9 * k, w: 1.8 * k, d: 1.8 * k, r: 0.6 * k}, z, 0.8 * k, {tone: 'lo', ground: true, bevel: 0.2});
+    const foot = gait?.feet[i];
+    const fwd = (foot?.x ?? 0) * k;
+    const lift = (foot?.z ?? 0) * k;
+    const supported = lift === 0 && Math.abs(z-floor) < 1e-6;
+    A.slab(`${name}.shoe${i}`, {x: P(s * 1.1 * k, fwd, 0)[0] - 0.9 * k, y: P(s * 1.1 * k, fwd, 0)[1] - 0.9 * k, w: 1.8 * k, d: 1.8 * k, r: 0.6 * k}, z + lift, 0.8 * k, {tone: 'lo', ground: lift === 0, shadow: supported ? 'part' : undefined, bevel: 0.2});
+    if (foot) {
+      // Only the upper body inherits bob. The ankle is on the shoe.
+      const ankle = P(s * 1.1 * k, fwd, 0.8 * k + lift - bob);
+      const knee = P(s * 1.1 * k, foot.kneeX * k, (0.8 + foot.kneeZ) * k - bob);
+      const hip = P(s * 1.1 * k, 0, 6.6 * k);
+      const style = {tone: 'mid' as const, ...cloth, ...own};
+      capsule(A, `${name}.shin${i}`, ankle, knee, 0.7 * k, style);
+      A.ball(`${name}.knee${i}`, knee, 0.71 * k, style);
+      capsule(A, `${name}.leg${i}`, knee, hip, 0.75 * k, style);
+      return;
+    }
     // the leg ends flat under the pelvis (a leg that sinks into a round hip has no paint order against it)
     A.turned(`${name}.leg${i}`, [[0, 0.75 * k], [5.8 * k, 0.85 * k]], G.frameAlong(P(s * 1.05 * k, fwd * 0.15, 0.8 * k), G.sub3(P(s * 1.0 * k, 0, 6.6 * k), P(s * 1.05 * k, fwd * 0.15, 0.8 * k))), {tone: 'mid', ...cloth, ...own});
   });
@@ -44,7 +58,7 @@ export const figure = (A: Assembly, name: string, f: Figure) => {
   ([-1, 1] as const).forEach((s, i) => {
     // the arm hangs from the side of the torso, not out of it (an arm inside the body has no paint order)
     const shoulder = P(s * 2.8 * k, 0, 12.6 * k);
-    const hand = P(s * 3.2 * k, -s * swing * 0.8, 9 * k);
+    const hand = P(s * 3.2 * k, -(gait?.feet[i].x ?? 0) * k * 0.8, 9 * k);
     capsule(A, `${name}.arm${i}`, shoulder, hand, 0.6 * k, {tone: 'hi', lit: f.lit, ...own});
     A.ball(`${name}.hand${i}`, [hand[0], hand[1], hand[2] - 0.5 * k], 0.65 * k, {tone: 'hi', ...own});
   });
@@ -76,7 +90,7 @@ export const stream = (path: Point3[], n: number, t: number, o: {speed?: number;
     const p = G.pointAlong(path, s) as Point3;
     const tan = G.tangentAlong(path, s) as Point3;
     const off = ((rand(i + (o.seed ?? 3)) - 0.5) * (o.width ?? 8));
-    out.push({at: [p[0] - tan[1] * off, p[1] + tan[0] * off, p[2]], yaw: Math.atan2(tan[1], tan[0]), step: (s / 4.5) % 1});
+    out.push({at: [p[0] - tan[1] * off, p[1] + tan[0] * off, p[2]], yaw: Math.atan2(tan[1], tan[0]), step: (s / strideLength) % 1});
   }
   return out;
 };

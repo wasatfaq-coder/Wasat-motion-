@@ -1,75 +1,111 @@
-import {FrontalCaption, SvgLabel} from '../../components/SvgCopy';
-import React from 'react';
-import {interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
-import {AnatomyStage, Kit} from '../../lib/anatomy';
-import {K, Point3} from '../../lib/assembly';
-import {COLORS, TYPE} from '../../theme/tokens';
-import {DISPATCH, PROJECT, dispatchPoint, dispatchProgress, dispatchState} from './Dispatch.parts';
+import {useCurrentFrame} from 'remotion';
+import {SvgLabel} from '../../components/SvgCopy';
+import {Kit} from '../../lib/anatomy';
+import {artView} from '../../lib/anatomy-art';
+import {K, type Point3} from '../../lib/assembly';
+import {FORMAT} from '../../theme/format';
+import {COLORS as C, SHADOW, STROKE} from '../../theme/tokens';
+import {StudyFrame} from './StudyFrame';
+import {
+  DISPATCH,
+  DISPATCH_SECONDS,
+  PROJECT,
+  dispatchPoint,
+  dispatchProgress,
+  dispatchState,
+} from './Dispatch.parts';
 
-export {DISPATCH_SECONDS} from './Dispatch.parts';
-const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
-const ease = (n: number) => n * n * (3 - 2 * n);
-const phase = (t: number, from: number, to: number) => ease(interpolate(t, [from, to], [0,1], clamp));
+export {DISPATCH_SECONDS};
 const point = (p: Point3) => K.iso(p, PROJECT);
-const note = {fontSize: 41, fontWeight: 600, fontFamily: TYPE.family + ', Arial, sans-serif', fill: COLORS.ink};
+const footprint = (
+  [
+    [0, 0, 0],
+    [124, 0, 0],
+    [124, 68, 0],
+    [0, 68, 0],
+  ] as Point3[]
+).map(point);
+const xs = footprint.map(([x]) => x),
+  ys = footprint.map(([, y]) => y);
+const view = artView([
+  Math.min(...xs) - 4,
+  Math.min(...ys) - 40,
+  Math.max(...xs) + 4,
+  Math.max(...ys) + SHADOW.drop + 5,
+]);
+const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
 const states = [
-  {time:0, headline:['Две порции', 'работы'], tag:'Жетоны на двух каретках'},
-  {time:2.45, headline:['Обе каретки', 'едут сразу'], tag:'Работа идёт параллельно'},
-  {time:7.45, headline:['Две задачи', 'готовы'], tag:'У каждой дорожки свой выход'},
+  ['01   /   ПОДАЧА', 'Две порции работы', 'На каждой каретке лежит жетон.'],
+  ['02   /   ДВИЖЕНИЕ', 'Два пути одновременно', 'У каждой каретки своя направляющая.'],
+  ['03   /   РЕЗУЛЬТАТ', 'Оба жетона на месте', 'Каждая каретка включила свой сигнал.'],
 ];
 
-export const Dispatch: React.FC = () => {
-  const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  const t = frame / fps;
+// Number the actual carrier centres at entry and the lens centres once docked.
+// Callouts are screen-space. One framing holds the whole stroke of both lanes.
+export function dispatchStudy(frame: number) {
+  if (!Number.isInteger(frame) || frame < 0 || frame >= DISPATCH_SECONDS * FORMAT.fps)
+    throw Error('Outside dispatch study');
+  const t = frame / FORMAT.fps;
   const state = dispatchState(dispatchProgress(t));
-  const card = states[t < states[1].time ? 0 : t < states[2].time ? 1 : 2];
-  const entry = phase(t,card.time,card.time+.28);
-  const a = point(dispatchPoint('tile-a',[23,20,16.9],state));
-  const b = point(dispatchPoint('tile-b',[23,49,16.9],state));
-  const outA = point([113.5,18.7,18.15]);
-  const outB = point([113.5,47.7,18.15]);
-  const racks = t < 2.45 ? [a,b] : [outA,outB];
-  const viewScale = 1.16 + 0.045 * phase(t,2.1,7.7) - 0.045 * phase(t,9.3,11.8);
-  const cx = 402, cy = 718;
-  return <AnatomyStage>
-    <svg className="iso-svg" viewBox="0 0 1080 1920" width="100%" height="100%" role="img" aria-label="Вымышленный станок: две каретки движутся одновременно по отдельным направляющим">
-      <defs>
-        <pattern id="craftGrid" width="48" height="48" patternUnits="userSpaceOnUse"><circle cx="24" cy="24" r="1.8" fill={COLORS.inkSoft} opacity=".27"/></pattern>
-        <radialGradient id="craftGround"><stop offset="0" stopColor={COLORS.ink} stopOpacity=".17"/><stop offset="1" stopColor={COLORS.ink} stopOpacity="0"/></radialGradient>
-      </defs>
-      <rect width="1080" height="1920" fill={COLORS.bg}/>
-      <rect x="44" y="575" width="992" height="765" rx="28" fill="url(#craftGrid)"/>
-      <ellipse cx="535" cy="1145" rx="470" ry="153" fill="url(#craftGround)"/>
-      <path d="M66 183H1014" stroke={COLORS.inkSoft} strokeWidth="2" opacity=".54"/>
-      <SvgLabel purpose="chapter-mark" x="66" y="157" {...note} fontSize="35" letterSpacing="3">ANATOMY / ДЕТАЛЬ 01</SvgLabel>
-      <g opacity={Math.max(.15,entry)}>
-        <FrontalCaption x="66" y="305" {...note} fontSize="99" fontWeight="800">{card.headline[0]}</FrontalCaption>
-        <FrontalCaption x="66" y="411" {...note} fontSize="99" fontWeight="800">{card.headline[1]}</FrontalCaption>
-        <FrontalCaption x="69" y="512" {...note} fontSize="43" fill={COLORS.inkSoft}>{card.tag}</FrontalCaption>
+  const finished = state['lane-b'] === 1;
+  const chapter = finished ? 2 : t < 2.32 ? 0 : 1;
+  const lanes = (['a', 'b'] as const).map((id, i) => {
+    const y = 16 + i * 29;
+    const lens = point([113.5, y + 2.7, 18.15]);
+    const tile = point(dispatchPoint('tile-' + id, [23.15, y + 3.8, 16.8], state));
+    const [u, v] = finished ? lens : tile;
+    const x = view.x + (u - centerX) * view.scale,
+      py = view.y + (v - view.focus) * view.scale;
+    const sign = i === 0 ? 1 : -1;
+    return {id, lens, lit: state['lane-' + id] === 1, x, y: py, tx: x + sign * 64, ty: py - sign * (i === 0 ? 172 : 233)};
+  });
+  return {state, lanes, chapter, view};
+}
+export function Dispatch() {
+  const {state, lanes, chapter} = dispatchStudy(useCurrentFrame());
+  const [label, title, note] = states[chapter];
+  return (
+    <StudyFrame title={title} note={note} label={label}>
+      <g transform={view.transform}>
+        <polygon
+          points={footprint.map((p) => p.join(',')).join(' ')}
+          transform={`translate(0 ${SHADOW.drop})`}
+          fill={SHADOW.color}
+          opacity={SHADOW.opacity}
+        />
+        <Kit svg={DISPATCH.svg(state)} />
+        {lanes.map(
+          ({id, lens: [x, y], lit}) =>
+            lit && (
+              <g key={id} data-signal={id}>
+                <circle cx={x} cy={y} r="19" stroke={C.accent} strokeWidth={STROKE.main} fill="none" />
+                <circle cx={x} cy={y} r="7" fill={C.accent} />
+              </g>
+            ),
+        )}
       </g>
-      <g transform={`translate(${cx} ${cy}) scale(${viewScale})`}>
-        <Kit svg={DISPATCH.svg(state)}/>
-        {([['lane-a',outA],['lane-b',outB]] as const).map(([k,p]) => {
-          const lit = phase(state[k],.993,1);
-          return <g opacity={lit} key={k}>
-            <circle cx={p[0]} cy={p[1]} r="16" stroke={COLORS.accent} strokeWidth="2.5" fill="none"/>
-            <circle cx={p[0]} cy={p[1]} r="5.6" fill={COLORS.accent}/>
-          </g>;
+      {chapter !== 1 &&
+        lanes.map(({id, x, y, tx, ty, lit}, i) => {
+          const color = lit ? C.accent : C.ink;
+          return (
+            <g key={id}>
+              <path d={`M${x} ${y}L${tx} ${ty}`} fill="none" stroke={color} strokeWidth={STROKE.secondary} />
+              <circle cx={x} cy={y} r="5" fill={color} />
+              <circle cx={tx} cy={ty} r="27" fill={C.fillLight} stroke={color} strokeWidth={STROKE.main} />
+              <SvgLabel
+                purpose="callout"
+                x={tx}
+                y={ty + 11}
+                textAnchor="middle"
+                fontSize="32"
+                fontWeight="680"
+                fill={C.ink}
+              >
+                {i + 1}
+              </SvgLabel>
+            </g>
+          );
         })}
-      </g>
-      {(t < 2.45 || t >= 7.6) && racks.map(([x,y],i) => {
-        const color = t >= 7.6 ? COLORS.accent : COLORS.ink;
-        const x1 = cx+x*viewScale, y1 = cy+y*viewScale;
-        const dx = i ? -85 : 107;
-        const dy = i ? 110 : -114;
-        return <g key={i} opacity={t >= 7.6 ? phase(t,7.6,8.05) : 1 - phase(t,2.1,2.44)}>
-          <path d={`M${x1} ${y1} l${dx*.52} ${dy} h${dx*.48}`} fill="none" stroke={color} strokeWidth="2.5"/>
-          <circle cx={x1} cy={y1} r="5" fill={color}/>
-          <circle cx={x1+dx} cy={y1+dy} r="23" fill={COLORS.bg} stroke={color} strokeWidth="2.5"/>
-          <SvgLabel purpose="callout" x={x1+dx} y={y1+dy+9} textAnchor="middle" {...note} fontSize="28">{i+1}</SvgLabel>
-        </g>;
-      })}
-    </svg>
-  </AnatomyStage>;
-};
+    </StudyFrame>
+  );
+}

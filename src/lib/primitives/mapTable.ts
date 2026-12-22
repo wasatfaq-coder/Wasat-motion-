@@ -70,7 +70,7 @@ export const mapTable = (
     [x0 + 4, y0 + o.d - 4],
     [x0 + o.w - 4, y0 + o.d - 4],
   ]) {
-    A.cyl(`table.foot${Math.round(lx)}_${Math.round(ly)}`, lx, ly, 2.6, z0, 1, {tone: 'lo', ground: true, bevel: 0.3});
+    A.cyl(`table.foot${Math.round(lx)}_${Math.round(ly)}`, lx, ly, 2.6, z0, 1, {tone: 'lo', ground: true, shadow: 'part', bevel: 0.3});
     A.cyl(`table.leg${Math.round(lx)}_${Math.round(ly)}`, lx, ly, 1.8, z0 + 1, legs - 4, {tone: 'mid', bevel: 0.3});
   }
   // stretchers between the legs a hand above the floor

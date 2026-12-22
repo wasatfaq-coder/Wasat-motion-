@@ -1,6 +1,6 @@
 import {Assembly, G} from '../../lib/assembly';
 import {UNI_P as P} from './projection';
-import {faceMatrix, monitor, phone, screenUi} from '../../lib/device';
+import {monitor, phone, screenChart, screenUi} from '../../lib/device';
 import KEYS from './device.parts.keys.json';
 const keyed = <T extends Assembly>(A: T, k: string) => A.applyKeys((KEYS as Record<string, Record<string, number>>)[k]) as T;
 
@@ -19,9 +19,6 @@ const mo = new Assembly('monitor', P, {role: 'secondary'});
 export const MONITOR_SCREEN = // the monitor shows a literal dashboard: a title bar and five bars, drawn on the screen face with faceMatrix
 monitor(mo, [0, 0, 0], {
   lit: 'screen',
-  ui: (s) => {
-    const bars = [0.5, 0.75, 0.4, 0.9, 0.6].map((v, i) => `<rect x="${90 + i * 120}" y="${360 - v * 250}" width="70" height="${v * 250}" fill="none" stroke="currentColor" stroke-width="5"/>`).join('');
-    return `<g class="iso-line" style="color:var(--anatomy-mid)"><g transform="${faceMatrix(P, s.o, s.u, s.v, 760, 420)}"><rect x="40" y="30" width="680" height="34" rx="10" fill="none" stroke="currentColor" stroke-width="5"/><path d="M60 380L700 380" stroke="currentColor" stroke-width="5"/>${bars}</g></g>`;
-  },
+  ui: (s) => screenChart(P, s, [0.5, 0.75, 0.4, 0.9, 0.6]),
 });
 export const MONITOR = keyed(mo, 'MONITOR');

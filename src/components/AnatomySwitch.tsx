@@ -22,8 +22,8 @@ function Coil({a, b, back}: {a: number; b: number; back: boolean}) {
           : `M-100 ${y}C-100 ${y + pitch * 0.35} 100 ${y + pitch * 0.15} 100 ${y + pitch / 2}`;
         return (
           <g key={i}>
-            <path d={d} stroke={C.ink} strokeWidth={W.main * 4} />
-            <path d={d} stroke={back ? S.s0 : S.s3} strokeWidth={W.main * 2.4} />
+            <path data-section="coil" d={d} stroke={C.ink} strokeWidth={W.main * 4} />
+            <path data-section="coil" d={d} stroke={back ? S.s0 : S.s3} strokeWidth={W.main * 2.4} />
           </g>
         );
       })}

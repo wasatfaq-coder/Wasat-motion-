@@ -88,8 +88,11 @@ export class Assembly {
 
   /** Hero bodies take the wider contact shadow; the class is read by ANATOMY_CSS (§22.1). */
   private styled(c: SolidOpts): SolidOpts {
-    if (c.shadow !== 'hero') return c;
-    return {...c, className: [c.className, 'halo-hero'].filter(Boolean).join(' ')};
+    // Grounding for the assembly audit alone does not imply a contact shadow.
+    // Opt in on a bearing surface. Respect an explicit halo override.
+    const halo = c.halo ?? (c.shadow !== undefined && c.ground === true && !c.piece);
+    if (c.shadow !== 'hero') return {...c, halo};
+    return {...c, halo, className: [c.className, 'halo-hero'].filter(Boolean).join(' ')};
   }
 
   /** Names in `meta.owner` / `meta.touch` are resolved inside this object, so a builder may write the short name

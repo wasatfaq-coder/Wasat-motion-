@@ -41,6 +41,16 @@
       "module": "src/lib/crowd.ts",
       "what": "crowd figures, queue, stream, cluster"
     },
+    "crank": {
+      "kind": "kit",
+      "module": "src/lib/anatomy-crank.ts",
+      "what": "crankPose and crankJoints for rod and slotted yoke, drawn by AnatomyCrank"
+    },
+    "switch": {
+      "kind": "kit",
+      "module": "src/lib/anatomy-switch.ts",
+      "what": "switchPose, reversible explodedView and morphContour, drawn by AnatomySwitch"
+    },
     "device": {
       "kind": "kit",
       "module": "src/lib/device.ts",

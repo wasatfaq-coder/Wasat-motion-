@@ -12,6 +12,7 @@ const {SAFE, ZONES} = await load('theme/layout.ts');
 const {FORMAT} = await load('theme/format.ts');
 const {ART_LINES} = await load('lib/anatomy-art.ts');
 const {ANATOMY_CSS} = await load('theme/anatomy.ts');
+const {camFitSvg} = await load('lib/camera.tsx');
 const names = KIT_PAGES.map((p) => p.id);
 assert.equal(new Set(names).size, names.length);
 const page = (id) => KIT_PAGES.find((x) => x.id === id);
@@ -57,6 +58,31 @@ for (const p of KIT_PAGES) {
   assert.ok(p.coral?.trim(), p.id + ' missing accent policy');
 }
 assert.equal(page('trapdoor').A.name, 'trapdoor');
+// The rear face carries local metalwork. Hidden surface marks must not
+// bleed through the panel, nor enter the camera fit in their local units.
+const back = new Assembly('monitor', {...P, azimuth: -147, elevation: 21});
+monitor(back, [0, 0, 0]);
+back.settle();
+assert.deepEqual(back.lint(), []);
+const rearAudit = back.audit();
+assert.equal(rearAudit.failures, 0, rearAudit.report);
+const rearSvg = back.svg();
+assert.doesNotMatch(page('monitor').A.svg(), /data-(?:louvre|receptacle|drive)=/);
+assert.equal((rearSvg.match(/data-louvre=/g) ?? []).length, 16);
+assert.equal((rearSvg.match(/data-receptacle=/g) ?? []).length, 4);
+assert.equal((rearSvg.match(/data-drive=/g) ?? []).length, 4);
+assert.match(rearSvg, /data-axle="left"/);
+assert.doesNotMatch(rearSvg, /data-axle="right"/);
+const rearCam = camFitSvg(rearSvg);
+assert.ok(rearCam.zoom > 0 && rearCam.focus.every(Number.isFinite));
+for (const part of ['bracket', 'bearing', 'journal', 'cap']) {
+  const pos = side => back.R.items.find(i => i.name.endsWith('.' + part + '.' + side)).pos;
+  const [x, y, z] = pos('left');
+  const [right, depth, height] = pos('right');
+  near((x + right) / 2, 27);
+  near(y, depth);
+  near(z, height);
+}
 for (const id of [
   'fruit',
   'data',

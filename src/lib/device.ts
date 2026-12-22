@@ -131,13 +131,38 @@ export const monitor = (target: Assembly, origin: Point3, o: {w?: number; h?: nu
   const x = 0, y = 0, z = 0;
   const cx = x + w / 2;
   const pivot = z + 10 + h / 2;
+  // Surface marks belong to the part that carries them. Back-face culling
+  // keeps recesses off the front of the display in an oblique projection.
+  const rear = K.depthOf([0, -1, 0], target.P) > 1e-6;
+  const backFace = (at: Point3, width: number, height: number, body: string) => {
+    if (!rear) return '';
+    const m = faceMatrix(target.P, point(at), [k*width, 0, 0], [0, 0, -k*height], width, height);
+    return `<g stroke="none"><g transform="${m}">${body}</g></g>`;
+  };
+  const axisY = y - 5.45;
+  const axis = G.frameAlong([cx, axisY, pivot], [1, 0, 0]);
   A.slab('monitor.foot', {x: cx - 11, y: y - 8, w: 22, d: 14, r: 3}, z, 1.4, {tone: 'mid', ground: true, bevel: 0.5, shadow: 'hero'});
   for (const [i, fx] of [cx - 9, cx + 9].entries()) A.cyl(`monitor.pad${i}`, fx, y - 2, 1, z + 1.4, 0.2, {tone: 'lo', bevel: 0});
   A.slab('monitor.collar', {x:cx-3.6,y:y-6.3,w:7.2,d:3.8,r:0.9},z+1.4,0.8,
     {tone:'mid',bevel:0.22,ground:false,halo:true,shadow:'part'});
-  A.slab('monitor.column', {x: cx - 2.5, y: y - 6, w: 5, d: 2.4, r: 0.8}, z + 2.2, pivot - (z + 2.2), {tone: 'mid', bevel: 0.4});
+  A.slab('monitor.column', {x: cx - 2.5, y: y - 6, w: 5, d: 2.4, r: 0.8}, z + 2.2, pivot - 1.38 - (z + 2.2), {tone: 'hi', bevel: 0.4});
   A.slab('monitor.clip', {x: cx - 1.4, y: y - 6.6, w: 2.8, d: 0.6, r: 0.3}, z + 6, 2, {tone: 'lo', bevel: 0.1});
-  A.turned('monitor.hinge', [[-4, 1.4], [4, 1.4]], G.frameAlong([cx, y - 5, pivot], [1, 0, 0]), {tone: 'lo', meta: {owner: 'monitor.column'}});
+  // Spindle in three sections. Two short journals run between the central
+  // barrel on the column and the two bearing blocks on the VESA plate.
+  A.turned('monitor.hinge', [[-2.55,1.19],[-2.36,1.38],[2.36,1.38],[2.55,1.19]], axis, {tone:'hi'});
+  for (const sign of [-1, 1]) {
+    const suffix = sign < 0 ? 'left' : 'right';
+    const outer = G.frameAlong([cx, axisY, pivot], [sign, 0, 0]);
+    A.turned('monitor.journal.' + suffix, [[2.55,0.93],[2.97,0.93]], outer, {tone:'hi'});
+    A.slab('monitor.bracket.' + suffix, {x:cx+sign*3.59-0.62,y:y-4.05,w:1.24,d:0.45,r:0.1},
+      pivot-2.05,4.1,{tone:'mid',bevel:0.08});
+    A.turned('monitor.bearing.' + suffix, [[2.97,1.28],[3.09,1.4],[4.09,1.4],[4.21,1.28]], outer, {tone:'hi'});
+    const cap = faceMatrix(target.P, point([cx+sign*4.55,axisY,pivot]), [0,k,0],[0,0,k],1,1);
+    const socket = K.depthOf([sign,0,0],target.P)>1e-6
+      ? `<g data-axle="${suffix}" stroke="none"><g transform="${cap}"><circle r="0.76" fill="${COLORS.inkSoft}"/><circle r="0.61" fill="${COLORS.fillMid}"/><path d="M-.39 0L-.195 -.338L.195 -.338L.39 0L.195 .338L-.195 .338Z" fill="${COLORS.ink}"/></g></g>`
+      : '';
+    A.turned('monitor.cap.' + suffix, [[4.21,1.05],[4.4,1.05],[4.55,0.91]], outer, {tone:'hi',over:socket});
+  }
   const bz = z + 10;
   A.slab('monitor.housing', {x: x + 1, y: y - 3.4, w: w - 2, d: 3, r: 1.6}, bz + 1, h - 2, {tone: 'mid', bevel: 0.6});
   A.slab('monitor.bezel', {x, y: y - 0.4, w, d: 0.9, r: 1}, bz, h, {tone: 'lo', bevel: 0.3});
@@ -150,17 +175,35 @@ export const monitor = (target: Assembly, origin: Point3, o: {w?: number; h?: nu
   // power and menu buttons under the chin, a status light
   for (let i = 0; i < 4; i++) A.cyl(`monitor.button${i}`, x + w - 4 - i * 2.4, y + 0.1, 0.5, bz - 0.3, 0.3, {tone: 'mid', bevel: 0.05, lit: o.lit === 'power' && i === 0});
   A.cyl('monitor.led', x + w - 14, y + 0.2, 0.25, bz - 0.2, 0.2, {tone: 'hi', bevel: 0});
-  // vents across the back, ports in a row, a vesa plate
-  for (let i = 0; i < 16; i++) A.slab(`monitor.vent${i}`, {x: x + (w - 37.2) / 2 + i * 2.4, y: y - 3.5, w: 1.2, d: 0.12, r: 0.1}, bz + h - 6, 3.4, {tone: 'lo', bevel: 0});
-  for (let i = 0; i < 4; i++) A.slab(`monitor.port${i}`, {x: x + 10 + i * 3.4, y: y - 3.5, w: 2.4, d: 0.12, r: 0.2}, bz + 4, 1.2, {tone: 'lo', bevel: 0});
+  // A row of louvres and four illustrative sockets. The light lower lip and
+  // inset dark cavity are projected onto the actual rear face of each rim.
+  for (let i = 0; i < 16; i++) {
+    const left = x + (w - 37.2) / 2 + i * 2.4;
+    const vent = backFace([left,y-3.52,bz+h-2.6],1.2,3.4,
+      `<rect data-louvre="${i}" x=".18" y=".14" width=".84" height="3.1" rx=".36" fill="${COLORS.inkSoft}"/><rect x=".28" y=".18" width=".64" height="2.64" rx=".28" fill="${COLORS.ink}"/>`);
+    A.slab(`monitor.vent${i}`, {x:left,y:y-3.52,w:1.2,d:0.12,r:0.1}, bz+h-6,3.4,{tone:'lo',bevel:0,over:vent});
+  }
+  for (let i = 0; i < 4; i++) {
+    const left = x+9.6+i*3.6;
+    const opening = i < 2
+      ? `<path d="M.23 .22H2.57V.88L2.19 1.24H.61L.23 .88Z" fill="${COLORS.ink}"/>`
+      : `<rect x=".22" y=".22" width="2.36" height="1.02" rx=".16" fill="${COLORS.ink}"/>`;
+    const port = backFace([left,y-3.69,bz+5.5],2.8,1.5,
+      `<g data-receptacle="${i}">${opening}<rect x=".56" y=".52" width="1.68" height=".27" rx=".07" fill="${COLORS.fillMid}"/></g>`);
+    A.slab(`monitor.port${i}`, {x:left,y:y-3.69,w:2.8,d:0.29,r:0.15},bz+4,1.5,{tone:'mid',bevel:0.07,over:port});
+  }
   A.slab('monitor.vesa', {x: cx - 5, y: y - 3.6, w: 10, d: 0.2, r: 0.4}, bz + h / 2 - 5, 10, {tone: 'mid', bevel: 0.05});
   for (const [i, [vx, vz]] of [
     [cx - 3.5, bz + h / 2 - 3.5],
     [cx + 3.5, bz + h / 2 - 3.5],
     [cx - 3.5, bz + h / 2 + 3.5],
     [cx + 3.5, bz + h / 2 + 3.5],
-  ].entries())
-    A.turned(`monitor.screw${i}`, [[0, 0.5], [0.3, 0.5], [0.45, 0.0001]], G.frameAlong([vx, y - 3.6, vz], [0, -1, 0]), {tone: 'hi', meta: {owner: 'monitor.vesa'}});
+  ].entries()) {
+    const socket = backFace([vx,y-4.02,vz],1,1,
+      `<circle r=".46" fill="${COLORS.inkSoft}"/><path data-drive="${i}" d="M-.11 -.36H.11V-.11H.36V.11H.11V.36H-.11V.11H-.36V-.11H-.11Z" fill="${COLORS.fillLight}"/>`);
+    A.turned(`monitor.screw${i}`, [[0,0.8],[0.12,0.8],[0.12,0.66],[0.32,0.66],[0.42,0.55]],
+      G.frameAlong([vx,y-3.6,vz],[0,-1,0]), {tone:'hi', over:socket});
+  }
   // the power cable from the back, down behind the column through its clip, out over the foot to the floor
   // it ends in a socket on the back of the foot: a cable led off to an undrawn floor ended in the air beside the
   // monitor (gate rounds 1–2 of the showcase)

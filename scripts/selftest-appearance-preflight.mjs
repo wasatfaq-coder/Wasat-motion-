@@ -25,13 +25,34 @@ try {
  put('styles/anatomy/refs/AnatomyUniversal-2.png',fs.readFileSync('styles/anatomy/refs/AnatomyUniversal-2.png'));
  const selection={version:1,author:'Author',styleReference:'AnatomyUniversal-2.png',frames:[
    {scene:'physical',frame:4,file:'front.png'},{scene:'physical',frame:19,file:'right.png'},{scene:'diagram',frame:42,file:'grid.png'}]};
+ const study={layer:'display',part:'foot',bounds:[20,80,122,289],projectedAspect:103/210,
+   detail:[64,238],lit:[60,172],shade:[60,254],original:'dial-indicator'};
+ reg.scenes.physical.constructionDetail={version:1,parts:[{layer:'display',part:'foot'}]};
+ put(content+'/visual-register.json',reg);
+ selection.frames[0].studies=[study];
  put(proof+'/frames.json',selection);
- const source="color=c=white:s=360x640:r=60,drawbox=x=20:y=80:w=103:h=210:color=0xc39d91:t=fill:enable='lt(n,10)',drawbox=x=75:y=80:w=103:h=210:color=0xc39d91:t=fill:enable='between(n,10,29)',drawbox=x=130:y=80:w=103:h=210:color=0xc39d91:t=fill:enable='gte(n,30)'";
+ const source="color=c=white:s=360x640:r=60,drawbox=x=20:y=80:w=103:h=210:color=0xc39d91:t=fill:enable='lt(n,10)',drawbox=x=75:y=80:w=103:h=210:color=0xc39d91:t=fill:enable='between(n,10,29)',drawbox=x=130:y=80:w=103:h=210:color=0xc39d91:t=fill:enable='gte(n,30)',drawbox=x=40:y=238:w=62:h=34:color=0x49302a:t=fill:enable='lt(n,10)'";
  for(const w of selection.frames) command('ffmpeg',['-v','error','-y','-f','lavfi','-i',source,
    '-vf',`select=eq(n\\,${w.frame})`,'-frames:v','1','-threads','1',path.join(root,proof,w.file)]);
  const render=(source,frames,out)=>command('ffmpeg',['-v','error','-y','-f','lavfi','-i',source,
   '-frames:v',String(frames),'-c:v','libx264','-threads','1',out]);
  render(source,60,file);
+ const testStudy=(changes,expected)=>{
+  put(proof+'/frames.json',{...selection,frames:[{...selection.frames[0],studies:changes},...selection.frames.slice(1)]});
+  assert.throws(()=>verifyAppearance(root,slug,{identityOnly:true}),expected);
+ };
+ testStudy([],/missing phone study/);
+ testStudy([study,study],/duplicate subject/);
+ for(const [changes,expected] of [
+  [{part:'unknown'},/registered construction/],
+  [{original:'internal'},/original Anatomy/],
+  [{projectedAspect:1},/proportions/],
+  [{bounds:[0,80,102,289]},/visible contour/],
+  [{detail:[24,79]},/outside the subject/],
+  [{detail:[52,146]},/detail lost/],
+  [{lit:study.shade,shade:study.lit},/indistinct or reversed/],
+ ])testStudy([{...study,...changes}],expected);
+ put(proof+'/frames.json',selection);
  const identity=verifyAppearance(root,slug,{identityOnly:true});
  assert.throws(()=>verifyAppearance(root,slug),/appearance\.json/);
  const caps={matchesStyle:true,detailsReadable:true,supportsVisible:true,noStandIns:true,diagramHonest:true};
@@ -42,6 +63,13 @@ try {
      {id:'diagram',...caps,observation:'The grid shows pixels, not a physical monitor.',parts:[]}],
    checks:landmark.map(l=>({object:'display',scene:'physical',frame:l.view==='front'?4:19,view:l.view,landmark:l.id,source:'cert',evidence:'Witness still compared to service diagram',observation:'The same shell landmarks appear in the same order',result:'pass'}))};
  const review=(x)=>put(content+'/reviews/appearance.json',x);
+ const part=receipt.scenes[0].parts[0];
+ Object.assign(part,{part:study.part,original:study.original,recognizedAs:'monitor',
+   comparison:'The darker foot anchors the display like the indicator base.'});
+ for(const change of [{original:'ripple-tank'},{frame:19},{recognizedAs:''},{comparison:part.observation}]){
+  review({...receipt,scenes:[{...receipt.scenes[0],parts:[{...part,...change}]},receipt.scenes[1]]});
+  assert.throws(()=>verifyAppearance(root,slug),/identify the subject/);
+ }
  review({...receipt,reviewer:{...independent,name:'Author'}});
  assert.throws(()=>verifyAppearance(root,slug),/different from the author/);
  review({...receipt,openFindings:['Stand is floating']});

@@ -54,7 +54,7 @@ export const RoomSvg: React.FC<{cam: Cam; children: React.ReactNode; top?: numbe
       {under}
       <g mask="url(#graphicsMask)">
         <g mask="url(#graphicsSideMask)">
-          <g transform={`translate(${sx} ${sy}) scale(${cam.zoom}) translate(${-fx} ${-fy})`}>
+          <g style={{'--anatomy-zoom': cam.zoom} as React.CSSProperties} transform={`translate(${sx} ${sy}) scale(${cam.zoom}) translate(${-fx} ${-fy})`}>
             <g transform={`translate(${ROOM_ORIGIN[0]} ${ROOM_ORIGIN[1]})`}>{children}</g>
           </g>
         </g>

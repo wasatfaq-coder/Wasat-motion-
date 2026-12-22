@@ -412,7 +412,7 @@ const retentionFile = path.join(contentDir, 'retention.json');
 if (fs.existsSync(retentionFile)) {
   const retention = readJson(retentionFile);
   if (retention.duration !== null || tl.scenes.length) {
-    const {errors,warnings} = retentionProblems(retention);
+    const {errors,warnings} = retentionProblems(retention,{strict:reg?.productionFlowVersion!==undefined});
     errors.push(...retentionBindingProblems(retention, reg, tl));
     errors.forEach((issue) => add('error', `retention: ${issue}`));
     warnings.forEach((issue) => add('warn', `retention: ${issue}`));

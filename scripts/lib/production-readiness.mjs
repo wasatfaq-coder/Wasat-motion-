@@ -88,7 +88,7 @@ export function inspectProductionReadiness(root,slug){
       ? [] : ['new ordered topics require '+key+'.required = true and version = 1']));
     noProblems(anatomyReleaseProofProblems(register,timeline));
     noProblems(scopeCoverageProblems(scope,register,timeline));
-    noProblems(productionStagingProblems(cards,{scope,timeline,explanationSelectionRequired:register.explanationSelection?.required===true}));
+    noProblems(productionStagingProblems(cards,{scope,timeline,register,script,explanationSelectionRequired:register.explanationSelection?.required===true}));
     noProblems(anatomyReleaseSpeechProblems(register,timeline,script,readContent('timing')?.spokenNumbers));
     const details=[];checkConstructionDetailPlan(register,timeline,(_,msg)=>details.push(msg));noProblems(details);
     const voice=spawnSync(process.execPath,['scripts/vo-check.mjs','--topic',slug,'--timeline',p.timeline,'--quiet'],

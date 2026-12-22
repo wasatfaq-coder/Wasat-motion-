@@ -19,8 +19,11 @@ try {
  assert.throws(()=>selectWitnesses(tl,{...config,witnesses:[{frame:20,label:'out of episode'}]}),/inside/);
  const spread={fps:60,totalFrames:60,scenes:Array.from({length:12},(_,i)=>({id:'s'+i,from:i*5,durationInFrames:5}))};
  const cache={reused:1,rendered:11,sceneIds:['s3']};
- assert.ok(!selectWitnesses(spread,config).some(x=>x.frame>=15&&x.frame<20));
- assert.ok(selectWitnesses(spread,config,cache).some(x=>x.frame===17&&x.label==='cached scene s3'));
+ const allCuts=selectWitnesses(spread,config);
+ assert.deepEqual(selectWitnesses(spread,config,cache),allCuts);
+ for(const {from} of spread.scenes.slice(1))
+  for(const f of [from-1,from,from+1])assert.ok(allCuts.some(w=>w.frame===f),'missing cut neighbour '+f);
+ assert.equal(allCuts.length,35);
  assert.throws(()=>selectWitnesses(spread,config,{...cache,sceneIds:['wrong-id']}),/actual unique reused/);
  const file=path.join(tmp,'encoded.mp4');
  ffmpeg(['-f','lavfi','-i','color=c=white:size=180x320:rate=60','-frames:v','12','-c:v','libx264',
@@ -89,7 +92,7 @@ try {
   const entry=path.resolve('scripts/fixtures/frame-determinism/entry.tsx');
   const actual=async composition=>{
    const temp=fs.mkdtempSync(path.join(tmp,'browser-'));
-   return renderFrameWitnesses({entry,composition,timeline:tl,witnesses,browser,temp,verifyFormat:false});
+   return renderFrameWitnesses({entry,composition,timeline:tl,witnesses,browser,temp,verifyFormat:false,compact:false});
   };
   const still=await actual('Stable');
   assert.ok(witnesses.every(({frame})=>still.reference.get(frame).raw.equals(still.direct.get(frame))),

@@ -22,7 +22,7 @@ import {hashFileSha256,isSha256,voiceDurationMs} from './lib/audio-provenance.mj
 import {topicFrom} from './lib/topic.mjs';
 
 import {
-  combineSpeechCaptions, hasSpeechNumber, inferredAudioMode, normalizeSpeechWord, sceneAudioMode,
+  combineSpeechCaptions, containsSpeechPhrase, hasSpeechNumber, inferredAudioMode, normalizeSpeechWord, sceneAudioMode,
   sceneSpokenText, speechNumberMap, speechSimilarity, speechWords,
 } from './lib/speech-tokens.mjs';
 
@@ -89,6 +89,8 @@ export const checkVoice = (script, transcripts, NUM = {}, threshold = 0.9, {regi
       missingCoverage.push(`${scene.id}: missing or empty transcript for voiced scene`);
       continue;
     }
+    if(scene.hedge?.trim?.()&&!containsSpeechPhrase(heard.join(' '),scene.hedge))
+      differences.push(scene.id+': missing exact qualification in transcript: '+scene.hedge);
     const spoken = sceneSpokenText(scene);
     const expected=wordsOf(spoken);
     if(!expected.length){

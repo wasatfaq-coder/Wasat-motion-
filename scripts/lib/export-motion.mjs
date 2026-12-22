@@ -1,4 +1,4 @@
-import {actionEvidence} from './action-evidence.mjs';
+import {actionEvidence, actionPlanProblems} from './action-evidence.mjs';
 import {spawn} from 'node:child_process';
 
 // Small grayscale samples of every decoded frame, not timestamp or bitrate proxies.
@@ -110,7 +110,15 @@ export function sceneMotionCounter(timeline, register) {
     expected += scene.durationInFrames;
   }
   if (expected !== totalFrames) throw Error('scene duration sum disagrees with timeline');
-  const evidence = scenes.map((scene) => actionEvidence(scene, register?.eventDirection?.scenes?.[scene.id]));
+  const ordered = register?.productionFlowVersion !== undefined;
+  const evidence = scenes.map(scene => {
+    const direction = register?.eventDirection?.scenes?.[scene.id];
+    if (ordered) {
+      const issues = actionPlanProblems(scene, direction);
+      if (issues.length) throw Error(scene.id + ': ' + issues.join(', '));
+    }
+    return actionEvidence(scene, direction, ordered);
+  });
   let index = 0,
     frames = 0,
     counter = motionCounter();

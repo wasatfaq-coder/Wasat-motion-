@@ -3,8 +3,8 @@ const number = (value) => Number.isFinite(value);
 const kinds = new Set(['hook', 'cause', 'effect', 'reveal', 'compare', 'handoff', 'payoff']);
 const normalize = (s) => s.trim().toLowerCase().replace(/\s+/g,' ');
 
-/** Checks the plan, never the pictures or predicted view duration. Timing advice is a warning, not a cut mandate. */
-export function retentionProblems(plan, {warnAfter = 3.5} = {}) {
+/** Checks the plan, never the pictures or predicted view duration. Ordered releases require a reason for every long gap. */
+export function retentionProblems(plan, {warnAfter = 3.5, strict = false} = {}) {
   const errors = [], warnings = [];
   if (!plan || !number(plan.duration) || plan.duration <= 0) return {errors: ['set a positive duration in seconds'], warnings};
   const {duration, hook, payoff, events = [], holds = []} = plan;
@@ -35,7 +35,7 @@ export function retentionProblems(plan, {warnAfter = 3.5} = {}) {
   const edges = [...new Set([0,...valid.map(e => e.at),duration])];
   for (let i=1;i<edges.length;i++) {
     const [from,to] = [edges[i-1],edges[i]];
-    if (to-from > warnAfter && !readableHolds.some(h => h.from<=from && h.to>=to)) warnings.push(`${from}–${to} s: review the long wait for a new visible result; a justified reading pause is allowed`);
+    if (to-from > warnAfter && !readableHolds.some(h => h.from<=from && h.to>=to)) (strict?errors:warnings).push(`${from}–${to} s: review the long wait for a new visible result; a justified reading pause is allowed`);
   }
   return {errors,warnings};
 }

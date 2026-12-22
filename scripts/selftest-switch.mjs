@@ -66,8 +66,19 @@ assert.ok(switchPose(4.6).stemBottom < switchPose(4.6).edge - D.bridge);
 const contours = new Set();
 for (let frame = 0; frame < switchFrames; frame++) {
   const t = frame / 60,
-    {pose: p, x, y, focus, scale} = switchStudy(frame);
+    {pose: p, gauge, x, y, focus, scale} = switchStudy(frame);
   assert.deepEqual(p, switchPose(t));
+  assert.equal(gauge === null, p.closed);
+  if (gauge) {
+    const [a, b, c, d] = gauge.points;
+    near(a[1], p.edge);
+    near(b[1], p.edge);
+    near(c[1], p.terminal);
+    near(d[1], p.terminal);
+    near(b[0], c[0]);
+    assert.ok(x + (b[0] + 8) * scale < FORMAT.width - SAFE.right);
+    assert.ok(gauge.opacity >= 0 && gauge.opacity <= 1);
+  }
   const screenY = (v) => y + scale * (v - focus);
   assert.ok(x - 448 * scale >= SAFE.left && x + 448 * scale <= FORMAT.width - SAFE.right);
   assert.ok(screenY(1226 + p.base) < ZONES.graphicsBottom);

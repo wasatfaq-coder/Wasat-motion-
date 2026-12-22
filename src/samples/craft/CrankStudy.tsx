@@ -3,10 +3,18 @@ import {StudyFrame} from './StudyFrame';
 import {AnatomyCrank} from '../../components/AnatomyCrank';
 import {DetailLens} from '../../components/DetailLens';
 import {detailView} from '../../lib/anatomy-art';
-import {crank as D, crankPose} from '../../lib/anatomy-crank';
+import {crank as D, crankJoints, crankPose} from '../../lib/anatomy-crank';
 import {FORMAT} from '../../theme/format';
 
 const turn = FORMAT.fps * 3;
+
+// Resolve the actual wheel-side anchor used by the mechanical audit.
+function pinOnWheel(kind: 'rod' | 'yoke') {
+  const joint = crankJoints(kind).find(j => j.kind === 'hinge' && j.parent.part === 'wheel');
+  if (!joint) throw Error('Missing drive pin');
+  return joint.parent.anchor;
+}
+const anchors = {rod: pinOnWheel('rod'), yoke: pinOnWheel('yoke')};
 export const crankFrames = turn * 4;
 const copy = [
   ['Как едет ползун?', 'Колесо вращается. Ползун идёт по прямой.'],
@@ -19,13 +27,17 @@ export function crankStudy(frame: number) {
   if (!Number.isInteger(frame) || frame < 0 || frame >= crankFrames) throw Error('Frame outside crank study');
   const chapter = Math.floor(frame / turn);
   const pose = crankPose(chapter < 2 ? 'rod' : 'yoke', (frame * 2 * Math.PI) / turn);
+  const {origin, x, y} = pose.bodies.wheel;
+  const [u, v] = anchors[pose.kind];
+  const pinX = origin[0] + x[0] * u + y[0] * v;
+  const pinY = origin[1] + x[1] * u + y[1] * v;
   const progress = Math.max(0, Math.min(1, (frame - turn) / FORMAT.fps + 1, (3 * turn - frame) / FORMAT.fps + 1));
   // Follow the vertical stroke, but only half the horizontal excursion.
   // This keeps the shoe inside the detail while showing travel in the slot.
   const view = detailView(
     [D.axisX - 329, 20, D.axisX + 329, 972],
-    [D.axisX + pose.dx, pose.pinY],
-    [D.axisX + pose.dx / 2, pose.pinY],
+    [pinX, pinY],
+    [(D.axisX + pinX) / 2, pinY],
     D.radius / 2 + D.shoe + 31,
     progress,
   );

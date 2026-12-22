@@ -8,6 +8,7 @@ import {digestFile,fingerprintFrameSource} from './frame-determinism.mjs';
 import {checkReferenceFidelity,checkReferenceFidelityReview} from './reference-fidelity.mjs';
 import {inspectProductionReadiness,productionFlowPolicy} from './production-readiness.mjs';
 import {pascalOf} from './topic.mjs';
+import {phoneArtChecks} from './phone-art.mjs';
 
 const read=file=>JSON.parse(fs.readFileSync(file,'utf8'));
 const sha=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -26,7 +27,7 @@ const own=(root,relative)=>{
  return full;
 };
 const PNG=Buffer.from([137,80,78,71,13,10,26,10]);
-function pngDigest(file){
+function pngDigest(file,inspect){
  const stat=fs.statSync(file);
  reject(stat.size>=64&&stat.size<=8*1024*1024,'a 360×640 PNG witness is required');
  const b=fs.readFileSync(file);
@@ -35,6 +36,7 @@ function pngDigest(file){
  try {p=execFileSync('ffmpeg',['-v','error','-xerror','-nostdin','-threads','1','-i',file,'-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-'],{maxBuffer:1048576,timeout:15000});}
  catch {throw new Error('Anatomy appearance: witness PNG could not be decoded');}
  reject(p.length===360*640*3,'witness must decode as a phone-size frame');
+ inspect(p);
  return {sha256:digestFile(file),pixelSha256:createHash('sha256').update(p).digest('hex')};
 }
 export function appearancePolicy(register){
@@ -89,17 +91,19 @@ export function verifyAppearance(root,slug,{identityOnly=false,includeWitnesses=
  }
  reject(!violations.length,violations.join('; '));
  reject(selection.frames.length>=shots.size&&selection.frames.length<=shots.size*12,'select between 1 and 12 distinct frames per scene');
+ const art=productionFlowPolicy(reg)||selection.frames.some(w=>w?.studies!==undefined)?phoneArtChecks(reg.scenes):null;
  const claimed=new Set(),pixels=new Set(),frameSet=new Set(),counts=new Map();
  const frames=selection.frames.map(w=>{
   const s=shots.get(w?.scene);
   reject(s&&Number.isSafeInteger(w.frame)&&w.frame>=s.from&&w.frame<s.from+s.durationInFrames&&!frameSet.has(w.frame),'each witness must be a unique timed frame of its scene');
   reject(typeof w.file==='string'&&/^[a-z0-9][a-z0-9-]*\.png$/.test(w.file)&&!claimed.has(w.file),'each frame needs a distinct local PNG');
-  const actual=pngDigest(own(views,w.file));
+  const actual=pngDigest(own(views,w.file),rgb=>art?.frame(w,rgb));
   reject(!pixels.has(actual.pixelSha256),'a duplicate picture cannot prove another witness');
   claimed.add(w.file);pixels.add(actual.pixelSha256);frameSet.add(w.frame); counts.set(s.id,(counts.get(s.id)??0)+1);
   return {...w,...actual};
  }).sort((a,b)=>a.frame-b.frame);
  reject([...shots.keys()].every(id=>counts.has(id))&&[...counts.values()].every(n=>n<=12),'each scene needs 1–12 decoded witnesses');
+ art?.complete();
  const style=own(path.resolve(root,'styles','anatomy','refs'),selection.styleReference??'');
  reject(/^AnatomyUniversal-\d+\.png$/.test(selection.styleReference??''),'compare with a named Anatomy reference frame from the kit');
  const composition=pascalOf(slug)+'Main';
@@ -126,6 +130,7 @@ export function verifyAppearance(root,slug,{identityOnly=false,includeWitnesses=
   for(const o of arr(x.parts)){
    reject(physical.some(i=>i.id===o?.id)&&!checked.has(o.id)&&frames.some(f=>f.scene===s.id&&f.frame===o.frame)
     &&concrete(o.observation)&&o.matches===true,'each physical subject in '+s.id+' needs its own observation and matching frame');
+   art?.review(s.id,o);
    checked.add(o.id);
   }
   reject(physical.every(i=>checked.has(i.id)),'a physical subject in '+s.id+' was not compared');

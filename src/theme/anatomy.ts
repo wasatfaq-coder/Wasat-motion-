@@ -41,8 +41,8 @@ ${TEXTURE_CSS}
 .iso .iso-svg{overflow:visible}
 /* Contact shadow (§22.1): down the isometric vertical, paper-derived colour, not the kit's black halo.
    Small parts use the default; a hero body adds class halo-hero (Assembly shadow: 'hero'). */
-.iso .iso-halo{fill:${SHADOW.color};opacity:${SHADOW.opacity};filter:blur(${SHADOW.blurPart}px);transform:translateY(${SHADOW.drop}px)}
-.iso .iso-solid.halo-hero>.iso-halo{filter:blur(${SHADOW.blurHero}px)}
+.iso .iso-halo{fill:${SHADOW.color};opacity:${SHADOW.opacity};filter:blur(calc(${SHADOW.blurPart}px / var(--anatomy-zoom, 1)));transform:translateY(calc(${SHADOW.drop}px / var(--anatomy-zoom, 1)))}
+.iso .iso-solid.halo-hero>.iso-halo{filter:blur(calc(${SHADOW.blurHero}px / var(--anatomy-zoom, 1)))}
 /* Remotion renders frame by frame: the kit's CSS animations (flow dashes, pulsing dots) are switched off (§12);
    animate those with the frame number instead */
 .iso .iso-line[data-flow],.iso .iso-dots circle[data-pulse]{animation:none!important}
@@ -54,7 +54,8 @@ ${tones('pinna-skin', PINNA)}
 .iso .pinna-skin>.iso-line:not(.iso-edge){stroke:${SHADE.s0};stroke-width:1.35px}
 /* Every kit stroke keeps its pixel width when the camera zooms, including the AnatomyStyle sample
    (RoomSvg carries class iso-svg). A lit tube uses the coral faces; its contour stays the dark lit edge. */
-.iso .iso-svg path,.iso .iso-svg circle{vector-effect:non-scaling-stroke}
+.iso .iso-svg :is(path,rect,ellipse,circle,line,polygon,polyline):not([data-section]){vector-effect:non-scaling-stroke}
+.iso .iso-svg [data-section]{vector-effect:none}
 .iso .tb[data-lit] .tb-body,.iso .tb[data-lit] .tb-shade{fill:var(--anatomy-lit-shade)}
 .iso .tb[data-lit] .tb-shine{fill:var(--anatomy-lit-top)}
 .iso .tb[data-lit] .iso-line{stroke:var(--anatomy-lit)}

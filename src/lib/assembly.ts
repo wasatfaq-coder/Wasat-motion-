@@ -152,10 +152,19 @@ export class Assembly {
     return names;
   }
 
+  // The footprint lies on the actual bearing plane. The full solid silhouette
+  // would also cast a halo around the top of a tall housing or column.
+  private standing(paths: K.SolidPaths, footprint: () => string, c: SolidOpts) {
+    const style = this.styled(c);
+    const solid = K.solidSvg(paths, {...style, halo: false});
+    if (!style.halo) return solid;
+    return solid.replace('<path class="iso-fill"', `<path class="iso-halo" d="${footprint()}"/><path class="iso-fill"`);
+  }
+
   /** A box with rounded plan corners standing at z (plan in kit units). */
   slab(name: string, plan: K.Plan, z: number, h: number, c: SolidOpts & {bevel?: number; steps?: number} = {}) {
     const n = this.full(name);
-    const svg = K.solidSvg(K.slabOf(plan, z, h, this.P, c.steps ?? 8, c.bevel ?? 0.6), this.styled(c));
+    const svg = this.standing(K.slabOf(plan, z, h, this.P, c.steps ?? 8, c.bevel ?? 0.6), () => K.planOutline(plan, z, this.P, c.steps ?? 8), c);
     return this.put(n, [plan.x + plan.w / 2, plan.y + plan.d / 2, z + h / 2], svg, [this.shape(A.slab(plan, z, h, {}, c.steps ?? 8), c, n)], c);
   }
 
@@ -164,7 +173,7 @@ export class Assembly {
     const n = this.full(name);
     const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length;
     const cy = ring.reduce((s, p) => s + p[1], 0) / ring.length;
-    return this.put(n, [cx, cy, z + h / 2], K.solidSvg(K.extrude(ring, z, h, this.P), this.styled(c)), [this.shape(A.extruded(ring, z, h), c, n)], c);
+    return this.put(n, [cx, cy, z + h / 2], this.standing(K.extrude(ring, z, h, this.P), () => K.onTop(ring, z, this.P, true), c), [this.shape(A.extruded(ring, z, h), c, n)], c);
   }
 
   /** A prism of a CONVEX polygon in the frame's (u, v) plane, extruded along F.a from s0 to s1 — on ANY axis
@@ -180,7 +189,7 @@ export class Assembly {
   /** Upright cylinder (pins, posts, cans standing on the floor). */
   cyl(name: string, cx: number, cy: number, r: number, z: number, h: number, c: SolidOpts & {bevel?: number} = {}) {
     const n = this.full(name);
-    const svg = K.solidSvg(K.cylinder(cx, cy, r, z, h, this.P, 32, c.bevel ?? 0.4), this.styled(c));
+    const svg = this.standing(K.cylinder(cx, cy, r, z, h, this.P, 32, c.bevel ?? 0.4), () => K.onTop(K.circleRing(cx, cy, r, 32), z, this.P, true), c);
     return this.put(n, [cx, cy, z + h / 2], svg, [this.shape(A.cylinder(cx, cy, r, z, h), c, n)], c);
   }
 

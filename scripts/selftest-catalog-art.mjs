@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import {tsImport} from 'tsx/esm/api';
+import {checkCatalogPhone} from './lib/catalog-phone.mjs';
+const load = (p) => tsImport('../src/' + p, import.meta.url);
+const {KIT_PAGES} = await load('samples/UniversalKitSample.tsx');
+const {PART_NORM, Assembly} = await load('lib/assembly.ts');
+const {screenChart, monitor, screenCorners} = await load('lib/device.ts');
+const {crowdStride, strideLength} = await load('lib/crowd-stride.ts');
+const {figure} = await load('lib/crowd.ts');
+const {dispatchStudy} = await load('samples/craft/Dispatch.tsx');
+const {SAFE, ZONES} = await load('theme/layout.ts');
+const {FORMAT} = await load('theme/format.ts');
+const {ART_LINES} = await load('lib/anatomy-art.ts');
+const names = KIT_PAGES.map((p) => p.id);
+assert.equal(new Set(names).size, names.length);
+const page = (id) => KIT_PAGES.find((x) => x.id === id);
+const P = page('phone').A.P;
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-7, a + ' != ' + b);
+for (const p of KIT_PAGES) {
+  assert.ok(p.A.parts >= PART_NORM[p.A.role], p.id + ' missing geometry');
+  assert.ok(p.coral?.trim(), p.id + ' missing accent policy');
+}
+assert.equal(page('trapdoor').A.name, 'trapdoor');
+for (const id of [
+  'fruit',
+  'data',
+  'balance',
+  'map',
+  'docs',
+  'chron',
+  'phone',
+  'monitor',
+  'lab',
+  'people',
+  'crowd',
+  'bloom',
+  'swatches',
+]) {
+  assert.match(page(id).A.svg(), /class="iso-halo"/, id + ' missing support shadow');
+}
+for (const id of ['storm', 'tangle']) assert.doesNotMatch(page(id).A.svg(), /class="iso-halo"/);
+const stand = new Assembly('check', P);
+for (const [i, options] of [
+  {ground: true},
+  {shadow: 'part'},
+  {ground: true, shadow: 'hero', halo: false},
+].entries()) {
+  stand.cyl('test' + i, i * 10, 0, 1, 0, 1, options);
+}
+assert.doesNotMatch(stand.svg(), /class="iso-halo"/);
+assert.match(ART_LINES, /path,rect,ellipse,circle,line,polygon,polyline/);
+assert.match(ART_LINES, /not\(\[data-section\]\)/);
+let drawn;
+const surface = monitor(new Assembly('display', P), [0, 0, 0], {
+  ui: (s) => {
+    drawn = s;
+    return screenChart(P, s, [0.25, 1]);
+  },
+});
+assert.deepEqual(screenCorners(surface), screenCorners(drawn));
+for (const values of [[], [NaN], [-0.1], [2]]) assert.throws(() => screenChart(P, surface, values));
+// A superficially correct silhouette or a solid accent alone must not pass.
+const blank = {width: 360, height: 640, rgb: Buffer.alloc(360 * 640 * 3, 245)};
+for (const [id, reason, count] of [
+  ['monitor', /chart bar/, 5],
+  ['phone', /list row/, 3],
+]) {
+  const {errors} = checkCatalogPhone(blank, page(id));
+  assert.equal(errors.filter((e) => reason.test(e)).length, count);
+  assert.ok(errors.some((e) => /contour/.test(e)));
+}
+assert.throws(() => checkCatalogPhone({...blank, width: 361}, page('data')));
+assert.throws(() => crowdStride(NaN));
+let prev;
+for (let f = 0; f <= 240; f++) {
+  const step = f / 240;
+  const {feet, bob} = crowdStride(step);
+  assert.ok(feet.some((p) => p.planted && p.z === 0));
+  for (const [i, p] of feet.entries()) {
+    near(Math.hypot(p.x - p.kneeX, p.z - p.kneeZ), 2.9);
+    near(Math.hypot(p.kneeX, 5.8 + bob - p.kneeZ), 2.9);
+    assert.ok(p.z >= 0);
+    if (prev) {
+      const q = prev[i];
+      if (p.planted && q.planted) near(p.x + step * strideLength, q.x + (step - 1 / 240) * strideLength);
+      assert.ok(Math.hypot(p.kneeX - q.kneeX, p.kneeZ - q.kneeZ) < 0.1);
+    }
+  }
+  prev = feet;
+}
+assert.deepEqual(crowdStride(1), crowdStride(0));
+for (const step of [0, 0.25, 0.5, 0.75]) {
+  const body = new Assembly('walker', P);
+  figure(body, 'one', {at: [0, 0, 0], yaw: 0, step});
+  const shadows = (body.svg().match(/class="iso-halo"/g) ?? []).length;
+  assert.equal(shadows, step % 0.5 === 0 ? 2 : 1);
+}
+let one = false;
+for (let f = 0; f < 12 * FORMAT.fps; f++) {
+  const {view, lanes, chapter, state} = dispatchStudy(f);
+  assert.equal(view.transform, dispatchStudy(0).view.transform);
+  for (const lane of lanes) {
+    assert.equal(lane.lit, state['lane-' + lane.id] === 1);
+    if (chapter !== 1) {
+      assert.ok(lane.tx - 29 >= SAFE.left && lane.tx + 29 <= FORMAT.width - SAFE.right);
+      assert.ok(lane.ty - 29 > ZONES.graphicsTop && lane.ty + 29 < ZONES.graphicsBottom);
+    }
+  }
+  if (lanes[0].lit && !lanes[1].lit) one = true;
+}
+assert.ok(one);
+assert.throws(() => dispatchStudy(-1));
+console.log(
+  'Catalogue: ' +
+    names.length +
+    ' pages, contact shadows, display anchors, stride and dispatch callouts pass.',
+);

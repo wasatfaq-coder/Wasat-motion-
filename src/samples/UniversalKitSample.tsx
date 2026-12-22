@@ -3,7 +3,7 @@ import {useCurrentFrame} from 'remotion';
 import * as K from '../vendor/anatomy/iso-kit';
 import {A, Assembly, Point3} from '../lib/assembly';
 import {AnatomyStage, Kit, toRoom} from '../lib/anatomy';
-import {boxCorners, Cam, camFit, camFitSvg, RoomSvg, safeRect} from '../lib/camera';
+import {boxCorners, Cam, camFit, camFitSvg, RoomSvg, safeRect, screenOf} from '../lib/camera';
 import {P3} from '../lib/iso';
 import {crowd, figure, queue, stream} from '../lib/crowd';
 import {screenCorners} from '../lib/device';
@@ -50,7 +50,7 @@ const sinkRoom = (): [P3, P3] => {
   const hi = toRoom([SINK_BOX[0][0] + SINK_BOX[1][0], SINK_BOX[0][1] + SINK_BOX[1][1], SINK_BOX[0][2] + SINK_BOX[1][2]], UNI_U);
   return [lo, [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]]];
 };
-import {BLOOM, STORM, TANGLE} from './kit/symbols.parts';
+import {BLOOM, STORM, TANGLE, TRAPDOOR} from './kit/symbols.parts';
 
 // Showcase of the universal kit (MASTER_PROMPT_FINAL §24): frame N shows page N, framed by camFit in the safe rect.
 // Every exported builder of the kit is called here (scripts/regress-checks.mjs refuses one that is not: code that no
@@ -58,7 +58,7 @@ import {BLOOM, STORM, TANGLE} from './kit/symbols.parts';
 // Illustrative geometry and values, not a topic.
 // coral: the one coral meaning the page shows, or 'none: <reason>'; bleed: why environment may run past the safe rect.
 // scripts/style-check.mjs checks every frame against these (scripts/lib/frame-checks.mjs).
-type Page = {id: string; A: Assembly; svg: () => string; cam?: () => Cam; node?: () => React.ReactNode; coral?: string; bleed?: string};
+type Page = {screenCorners?: () => [number, number][]; id: string; A: Assembly; svg: () => string; cam?: () => Cam; node?: () => React.ReactNode; coral?: string; bleed?: string};
 const NO_CORAL = 'none: a kit object without a topic meaning';
 const plain = (id: string, a: Assembly, coral = NO_CORAL): Page => ({id, A: a, svg: () => a.svg(), coral});
 const P = UNI_P;
@@ -97,6 +97,10 @@ const people = (() => {
 
 // the interface is drawn on each device's screen part (the `ui` option, src/lib/device.ts screenUi); the screen's
 // corners bound frontal text panels (screenCorners)
+const displayCorners = (device: Assembly, screen: typeof PHONE_SCREEN) => {
+  const cam = frame(device.svg());
+  return screenCorners(screen).map((p) => screenOf(cam, toRoom(p, UNI_U)));
+};
 const SCREEN_OK = screenCorners(PHONE_SCREEN).length === 4 && screenCorners(MONITOR_SCREEN).length === 4;
 
 // the free spot on the bench top for the inner model (scaleView refuses a spot inside a solid)
@@ -128,11 +132,11 @@ export const KIT_PAGES: Page[] = [
   // the same flower as a closed bud (state 0; at 0.25 the page measured 2.6 % different from the open flower): a state build, framed by the open flower's box (each page frames what it shows)
   {id: 'bloomhalf', coral: 'the bud', A: BLOOM, svg: () => bloomStates('bloomHalf', P, [0, 0, 0], {lit: true})(0)},
   // the hatch open (closed, it reads as plain floor): the state the catalog shows
-  {id: 'trapdoor', coral: 'the opened leaves', A: BLOOM, svg: () => trapdoorStates('trapdoor', P, [0, 0, 0], {lit: true})(Math.min(SHOW('trapdoor'), sink(1.2, 0, 9, 10).open))},
+  {id: 'trapdoor', coral: 'the opened leaves', A: TRAPDOOR, svg: () => trapdoorStates('trapdoor', P, [0, 0, 0], {lit: true})(Math.min(SHOW('trapdoor'), sink(1.2, 0, 9, 10).open))},
   plain('crowd', CROWD, 'the one person picked out'),
   plain('people', people, 'the person lifted by happiness'),
-  {id: 'phone', coral: 'the screen', A: PHONE, svg: () => (SCREEN_OK ? PHONE.svg() : '')},
-  {id: 'monitor', coral: 'the screen', A: MONITOR, svg: () => MONITOR.svg()},
+  {id: 'phone', coral: 'the screen', A: PHONE, screenCorners: () => displayCorners(PHONE, PHONE_SCREEN), svg: () => (SCREEN_OK ? PHONE.svg() : '')},
+  {id: 'monitor', coral: 'the screen', A: MONITOR, screenCorners: () => displayCorners(MONITOR, MONITOR_SCREEN), svg: () => MONITOR.svg()},
   // water dripping from the faucet into the sink; the leading drop is coral (drops have the shape of a drop)
   {id: 'drops', coral: 'the falling drop', bleed: 'a close shot of the sink: the bench runs past the frame', A: LAB, svg: () => LAB.svg({}, {extra: particles(P, 'drip', {at: SPOUT, life: 0.3}, 1.05, {lit: true})}), cam: () => camFit(boxCorners(...sinkRoom()), {rect: safeRect(), fill: 0.86})},
   // money moving: coins run along a dotted arc from the bundle of notes to the coral stack

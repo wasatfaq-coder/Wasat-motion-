@@ -40,7 +40,7 @@ export const bars = (A: Assembly, [x0, y0, z0]: Point3, o: BarsOpts) => {
     [x0 + 3, y0 + D - 3],
     [x0 + L - 3, y0 + D - 3],
   ])
-    A.cyl(`plinth.foot${Math.round(fx)}_${Math.round(fy)}`, fx, fy, 2, z0, 1.2, {tone: 'lo', ground: true, bevel: 0.3});
+    A.cyl(`plinth.foot${Math.round(fx)}_${Math.round(fy)}`, fx, fy, 2, z0, 1.2, {tone: 'lo', ground: true, shadow: 'part', bevel: 0.3});
   const floor = z0 + 5;
   // back wall with grid ribs (thin slabs on its face) and a top rail
   const wallH = top + 6;
@@ -124,7 +124,7 @@ export const balance = (A: Assembly, [cx, cy, z0]: Point3, o: {arm: number; tilt
     [-8, 5],
     [8, 5],
   ]) {
-    A.cyl(`balance.foot${dx}_${dy}`, cx + dx, cy + dy, 1.4, z0, 1, {tone: 'lo', ground: true, bevel: 0.2});
+    A.cyl(`balance.foot${dx}_${dy}`, cx + dx, cy + dy, 1.4, z0, 1, {tone: 'lo', ground: true, shadow: 'part', bevel: 0.2});
     A.turned(`balance.screw${dx}_${dy}`, [[0, 0.8], [0.3, 0.8], [0.6, 0.0001]], up(cx + dx * 0.75, cy + dy * 0.6, z0 + 3.4), {tone: 'mid', ...own('balance.base')});
   }
   A.slab('balance.base', {x: cx - 10, y: cy - 7, w: 20, d: 14, r: 2}, z0 + 1, 2.4, {tone: 'mid', bevel: 0.6, shadow: 'hero'});

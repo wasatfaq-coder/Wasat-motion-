@@ -21,6 +21,7 @@ import {pathToFileURL} from 'node:url';
 import {tsImport} from 'tsx/esm/api';
 import {findBrowser} from './lib/browser.mjs';
 import {readPng, shrink, writePng} from './lib/png.mjs';
+import {checkCatalogPhone} from './lib/catalog-phone.mjs';
 import {checkFrame, frameDiff, MIN_PAGE_DIFF} from './lib/frame-checks.mjs';
 
 const args = process.argv.slice(2);
@@ -47,8 +48,7 @@ const hsv = (r, g, b) => {
   if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return {h: (h * 60 + 360) % 360, s: mx ? d / mx : 0, v: mx / 255};
 };
-const measure = (png, refFile, smallFile) => {
-  const img = readPng(png);
+const measure = (img, refFile, smallFile) => {
   const small = shrink(img, 4);
   writePng(smallFile, small);
   let n = 0;
@@ -83,10 +83,18 @@ for (let f = 0; f < frames; f++) {
   execFileSync('npx', cli, {stdio: 'pipe'});
   const ref = path.join(refs, `${comp}-${f}.png`);
   const small = path.join(dir, `s${f}.png`);
-  const r = measure(png, !update && fs.existsSync(ref) ? ref : null, small);
+  const img = readPng(png);
+  const r = measure(img, !update && fs.existsSync(ref) ? ref : null, small);
   const notes = [];
   const page = KIT?.[f];
-  const fc = checkFrame(readPng(png), {coral: page?.coral?.startsWith('none') ? page.coral : true, bleed: page?.bleed ?? null});
+  if (page) {
+    const phone = shrink(img, 3);
+    const result = checkCatalogPhone(phone, page, !update && fs.existsSync(ref) ? readPng(ref) : null);
+    for (const e of result.errors) (errors++, notes.push(`ERROR ${page.id} 360x640: ${e}`));
+    for (const warning of result.warnings) notes.push(`WARN ${page.id} 360x640: ${warning}`);
+    if (keep) writePng(path.join(dir, `phone-${page.id}.png`), phone);
+  }
+  const fc = checkFrame(img, {coral: page?.coral?.startsWith('none') ? page.coral : true, bleed: page?.bleed ?? null});
   for (const e of fc.errors) (errors++, notes.push(`ERROR ${page ? page.id + ': ' : ''}${e}`));
   if (r.foreign > 0.0005) (errors++, notes.push(`ERROR ${(r.foreign * 100).toFixed(2)} % saturated pixels that are not coral: a colour outside the palette (§22.1)`));
   if (update || !fs.existsSync(ref)) {

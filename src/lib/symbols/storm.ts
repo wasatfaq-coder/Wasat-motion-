@@ -13,7 +13,7 @@ export const storm = (name: string, P: K.Projection, [cx, cy, cz]: Point3, o: St
   const k = o.scale ?? 1;
   const A = new Assembly(name, P, {role: 'secondary', allow: [[`${name}.b*`, `${name}.b*`], [`${name}.b*`, `${name}.core`], [`${name}.belly`, `${name}.b*`]]});
   // a flat core the cloud rests on (the symbol's own base: it floats over the head, nothing holds it)
-  A.slab('core', {x: cx - 10 * k, y: cy - 7 * k, w: 20 * k, d: 14 * k, r: 3 * k}, cz + 2 * k, 4 * k, {tone: 'mid', ground: true, bevel: 0.6, shadow: 'hero'});
+  A.slab('core', {x: cx - 10 * k, y: cy - 7 * k, w: 20 * k, d: 14 * k, r: 3 * k}, cz + 2 * k, 4 * k, {tone: 'mid', ground: true, bevel: 0.6});
   A.slab('belly', {x: cx - 13 * k, y: cy - 9 * k, w: 26 * k, d: 18 * k, r: 4 * k}, cz, 2 * k, {tone: 'lo', bevel: 0.5, meta: {owner: `${name}.core`}});
   // blocks in four layers: [dx, dy, dz, w, d, h]
   const L: number[][] = [];

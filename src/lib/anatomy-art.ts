@@ -34,7 +34,7 @@ export function artView(bounds: Bounds, fill = 1, top: number = ZONES.graphicsTo
 }
 
 // Scope to drawings only. Do not turn the thickness of filled mechanical parts into hairlines.
-export const ART_LINES = `.iso .art-object :is(path,rect,ellipse,circle,line,polygon,polyline){vector-effect:non-scaling-stroke}`;
+export const ART_LINES = `.iso .art-object :is(path,rect,ellipse,circle,line,polygon,polyline):not([data-section]){vector-effect:non-scaling-stroke}`;
 export const lineArt = {strokeWidth: STROKE.main, strokeLinecap: 'round', strokeLinejoin: 'round'} as const;
 
 export function hinge(pin: Joint, degrees: number) {

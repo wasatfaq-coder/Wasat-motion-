@@ -40,7 +40,7 @@ export const tangle = (name: string, P: K.Projection, c: Point3, o: TangleOpts =
   const cord = o.cord ?? 0.55;
   const N = o.loops ?? 40;
   const A = new Assembly(name, P, {role: 'secondary', crowd: [[`${name}.loop*`, `${name}.loop*`]], allow: [[`${name}.loop*`, `${name}.loop*`], [`${name}.loop*`, `${name}.core`], [`${name}.end*`, `${name}.loop*`]]});
-  if (o.core ?? true) A.ball('core', c, R - cord, {tone: 'mid', ground: true, shadow: 'hero'});
+  if (o.core ?? true) A.ball('core', c, R - cord, {tone: 'mid', ground: true});
   const ns = normals(N, A.V);
   ns.forEach((n, i) => {
     // successive loops sit a hair further out, the way a wound ball grows

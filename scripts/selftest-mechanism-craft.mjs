@@ -1,3 +1,4 @@
+import './selftest-catalog-art.mjs';
 import './selftest-anatomy-art.mjs';
 import './selftest-switch.mjs';
 import './selftest-drive-library.mjs';

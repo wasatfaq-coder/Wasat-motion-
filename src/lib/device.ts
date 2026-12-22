@@ -1,3 +1,4 @@
+import {COLORS, STROKE} from '../theme/tokens';
 import * as K from '../vendor/anatomy/iso-kit';
 import {Assembly, G, Point3} from './assembly';
 
@@ -16,10 +17,29 @@ export type ScreenRect = {o: Point3; u: Point3; v: Point3};
  *  housing covered it (docs/root-causes.md). */
 export const screenUi = (P: K.Projection, s: ScreenRect, w = 360, h = 760) => {
   const m = faceMatrix(P, s.o, s.u, s.v, w, h);
-  const line = Math.max(w, h) / 150;
-  const box = (x: number, y: number, bw: number, bh: number, r: number, k = 1) => `<rect x="${(w * x).toFixed(1)}" y="${(h * y).toFixed(1)}" width="${(w * bw).toFixed(1)}" height="${(h * bh).toFixed(1)}" rx="${r.toFixed(1)}" fill="none" stroke="currentColor" stroke-width="${(line * k).toFixed(2)}"/>`;
-  const rows = [0, 1, 2].map((i) => box(0.07, 0.16 + i * 0.16, 0.86, 0.12, line * 3)).join('');
-  return `<g class="iso-line" style="color:var(--anatomy-mid)"><g transform="${m}">${box(0.07, 0.05, 0.86, 0.05, line * 2)}${rows}${box(0.22, 0.82, 0.56, 0.09, h * 0.045, 1.2)}</g></g>`;
+  // The screen plane may be severely foreshortened. Keep actual filled surfaces
+  // inside the bezel, instead of relying on subpixel outlines for the controls.
+  const box = (x: number, y: number, bw: number, bh: number, r: number, fill: string) =>
+    `<rect x="${w*x}" y="${h*y}" width="${w*bw}" height="${h*bh}" rx="${r}" fill="${fill}"/>`;
+  const rows = [0, 1, 2].map((i) => {
+    const y = 0.16 + i * 0.17;
+    return box(0.08, y, 0.84, 0.13, w * 0.04, COLORS.fillLight)
+      + box(0.13, y+0.034, 0.126, 0.062, w * 0.025, COLORS.inkSoft)
+      + box(0.32, y+0.036, 0.48-i*0.065, 0.024, w * 0.01, COLORS.ink)
+      + box(0.32, y+0.078, 0.29, 0.016, w * 0.008, COLORS.inkSoft);
+  }).join('');
+  return `<g stroke="none"><g transform="${m}">${box(0.09,0.07,0.44,0.032,w*0.02,COLORS.ink)}${rows}${box(0.22,0.764,0.56,0.1,h*0.05,COLORS.ink)}${box(0.36,0.8,0.28,0.025,w*0.02,COLORS.fillLight)}</g></g>`;
+};
+
+/** Illustrative chart, in the same local coordinates as its physical display. */
+export const screenChart = (P: K.Projection, s: ScreenRect, values: readonly number[]) => {
+  if (!values.length || values.some((v) => !Number.isFinite(v) || v < 0 || v > 1))
+    throw Error('Expected normalized screen bars');
+  const m = faceMatrix(P, s.o, s.u, s.v, 760, 420);
+  const step = 620 / values.length;
+  const bars = values.map((v, i) =>
+    `<rect x="${70+(i+0.19)*step}" y="${358-v*256}" width="${step*0.62}" height="${v*256}" rx="5" fill="${COLORS.fillLight}"/>`).join('');
+  return `<g stroke="none"><g transform="${m}"><rect x="50" y="34" width="317" height="22" rx="8" fill="${COLORS.fillLight}"/><rect x="596" y="34" width="103" height="22" rx="8" fill="${COLORS.fillLight}"/>${bars}<path d="M56 358L704 358" stroke="${COLORS.ink}" stroke-width="${STROKE.main}"/></g></g>`;
 };
 
 /** SVG matrix that maps 2D interface pixels (u right, v down; `w` × `h` px) onto a 3D rectangle with corner `o`, right
@@ -91,7 +111,7 @@ export const monitor = (A: Assembly, [x, y, z]: Point3, o: {w?: number; h?: numb
   const bz = z + 10;
   A.slab('monitor.housing', {x: x + 1, y: y - 3.4, w: w - 2, d: 3, r: 1.6}, bz + 1, h - 2, {tone: 'mid', bevel: 0.6});
   A.slab('monitor.bezel', {x, y: y - 0.4, w, d: 0.9, r: 1}, bz, h, {tone: 'lo', bevel: 0.3});
-  const rect: ScreenRect = {o: [x + 1.2, y + 0.5, bz + 2.6 + h - 3.8], u: [w - 2.4, 0, 0], v: [0, 0, -(h - 3.8)]};
+  const rect: ScreenRect = {o: [x + 1.2, y + 0.56, bz + 2.6 + h - 3.8], u: [w - 2.4, 0, 0], v: [0, 0, -(h - 3.8)]};
   A.slab('monitor.screen', {x: x + 1.2, y: y + 0.5, w: w - 2.4, d: 0.06, r: 0.4}, bz + 2.6, h - 3.8, {tone: 'hi', bevel: 0, lit: o.lit === 'screen', over: o.ui ? o.ui(rect) : ''});
   A.slab('monitor.chin', {x: x + 1, y: y + 0.5, w: w - 2, d: 0.06, r: 0.2}, bz + 0.6, 1.6, {tone: 'mid', bevel: 0});
   // power and menu buttons under the chin, a status light
@@ -116,7 +136,7 @@ export const monitor = (A: Assembly, [x, y, z]: Point3, o: {w?: number; h?: numb
   A.pipe('monitor.cable', [[cx + 4.5, y - 3.4, bz + 5], [cx + 4.5, y - 7.1, bz + 5], [cx, y - 7.1, bz - 2], [cx, y - 7.1, z + 2.4]], 0.5, {bend: 2.2, limp: true, maxLength: 5, meta: {touch: ['monitor.clip', 'monitor.foot']}});
   // short chunks: a long chunk beside the column is in front of it at one end and behind at the other (no paint order)
   void up;
-  return {o: [x + 1.2, y + 0.56, bz + 2.6 + h - 3.8] as Point3, u: [w - 2.4, 0, 0] as Point3, v: [0, 0, -(h - 3.8)] as Point3};
+  return rect;
 };
 
 /** Screen corners as kit points (top-left, top-right, bottom-right, bottom-left) for pinning a frontal panel. */

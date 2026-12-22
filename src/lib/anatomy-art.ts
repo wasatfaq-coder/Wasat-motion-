@@ -49,3 +49,43 @@ export function hinge(pin: Joint, degrees: number) {
     ],
   };
 }
+
+// A moving detail and a fixed overview share a single source drawing.
+// Only the focus of the inset follows the mechanism. Fit the full stroke
+// once so the scale never pumps as the linkage changes direction.
+export function detailView(bounds: Bounds, anchor: Joint, focus: Joint, fieldRadius: number, progress: number) {
+  const overview = artView(bounds, 0.96);
+  const [left, top, right, bottom] = bounds;
+  if (![...anchor, ...focus, fieldRadius, progress].every(Number.isFinite) ||
+      progress < 0 || progress > 1 || fieldRadius <= 0 ||
+      anchor[0] < left || anchor[0] > right || anchor[1] < top || anchor[1] > bottom ||
+      Math.hypot(anchor[0] - focus[0], anchor[1] - focus[1]) >= fieldRadius) {
+    throw Error('Invalid detail view or anchor outside the drawing');
+  }
+  const ease = (value: number) => {
+    const t = Math.max(0, Math.min(1, value));
+    return t * t * t * (10 + t * (-15 + 6 * t));
+  };
+  const shift = ease(progress / 0.75);
+  const opacity = ease((progress - 0.75) / 0.25);
+  const width = FORMAT.width - SAFE.left - SAFE.right - 16;
+  const radius = Math.min(width * 0.235, (ZONES.graphicsBottom - ZONES.graphicsTop - 16) / 2);
+  const available = width - 2 * radius - 24;
+  const splitScale = Math.min(overview.scale, available / (right - left));
+  const scale = overview.scale + (splitScale - overview.scale) * shift;
+  const x = overview.x - (radius + 12) * shift;
+  const y = overview.y;
+  const originX = (left + right) / 2;
+  const originY = overview.focus;
+  const at: Joint = [x + scale * (anchor[0] - originX), y + scale * (anchor[1] - originY)];
+  const cx = FORMAT.width - SAFE.right - 8 - radius;
+  const zoom = radius / fieldRadius;
+  return {
+    x, y, scale, focus: originY,
+    transform: `translate(${x} ${y}) scale(${scale}) translate(${-originX} ${-originY})`,
+    inset: {
+      at, cx, cy: y, radius, opacity, zoom, focus,
+      transform: `translate(${cx} ${y}) scale(${zoom}) translate(${-focus[0]} ${-focus[1]})`,
+    },
+  };
+}

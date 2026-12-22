@@ -7,7 +7,8 @@ import {jointTracker} from './lib/mechanical-joints.mjs';
 
 const {crank: D, crankPose, crankJoints} = await tsImport('../src/lib/anatomy-crank.ts', import.meta.url);
 const {AnatomyCrank} = await tsImport('../src/components/AnatomyCrank.tsx', import.meta.url);
-const {crankStudy, crankFrames} = await tsImport('../src/samples/craft/CrankStudy.tsx', import.meta.url);
+const {crankStudy, crankFrames, CrankFrame} = await tsImport('../src/samples/craft/CrankStudy.tsx', import.meta.url);
+const {detailView} = await tsImport('../src/lib/anatomy-art.ts', import.meta.url);
 const {SAFE, ZONES} = await tsImport('../src/theme/layout.ts', import.meta.url);
 const {FORMAT} = await tsImport('../src/theme/format.ts', import.meta.url);
 const {axisX: x, axisY: y, radius: r, span: L, rail, shoe, halfSlot} = D;
@@ -54,6 +55,26 @@ for (let f = 0; f < crankFrames; f++) {
     assert.ok(Math.abs(dx) + shoe <= halfSlot);
   }
   const screenY = (v) => cy + scale * (v - focus);
+  // Anchor and overview come from the same world pose, even on a seek.
+  const {inset} = crankStudy(f);
+  near(inset.at[0], cx + dx * scale);
+  near(inset.at[1], screenY(pinY));
+  assert.ok(inset.opacity >= 0 && inset.opacity <= 1);
+  if (f < 120 || f >= 600) near(inset.opacity, 0);
+  if (f >= 180 && f <= 540) near(inset.opacity, 1);
+  if (inset.opacity > 0) {
+    const {cx: lx, cy: ly, radius, zoom, focus: [fx, fy]} = inset;
+    assert.ok(lx - radius > cx + 329 * scale && lx + radius < FORMAT.width - SAFE.right);
+    assert.ok(ly - radius > ZONES.graphicsTop && ly + radius < ZONES.graphicsBottom);
+    assert.ok(zoom > 2 * scale);
+    // Keep the entire moving bearing or all four corners of the shoe visible.
+    const clearance = kind === 'rod' ? 45 : Math.SQRT2 * shoe;
+    assert.ok(zoom * (Math.hypot(x + dx - fx, pinY - fy) + clearance) < radius);
+  }
+  if (f > 0) {
+    const priorView = crankStudy(f - 1);
+    assert.ok(Math.abs(priorView.x - cx) < 10 && Math.abs(priorView.scale - scale) < 0.02);
+  }
   assert.ok(
     screenY(sliderY - 51) > ZONES.graphicsTop && screenY(pinY + 59) < ZONES.graphicsBottom,
     'joint cropped at ' + f,
@@ -70,6 +91,25 @@ for (let f = 0; f < crankFrames; f++) {
   }
 }
 assert.throws(() => crankPose('rod', NaN));
+const renderStudy = frame => renderToStaticMarkup(createElement(CrankFrame, {frame}));
+for (const f of [0, 157, 225, 359, 360, 405, 539, 562, 719]) {
+  const svg = renderStudy(f);
+  const {inset} = crankStudy(f);
+  assert.equal((svg.match(/data-rig="pin"/g) ?? []).length, 1);
+  assert.equal(svg.includes('href="#crank-drive"'), inset.opacity > 0);
+  if (inset.opacity > 0) {
+    assert.ok(svg.includes('id="crank-drive"') && svg.includes('id="crank-detail"'));
+    assert.ok(svg.includes('transform="' + inset.transform + '"'));
+    assert.ok(svg.includes('clip-path="url(#crank-detail)"'));
+  }
+  renderStudy(719 - f);
+  assert.equal(renderStudy(f), svg);
+}
+for (const bad of [NaN, 0, -2, Infinity]) {
+  assert.throws(() => detailView([0, 0, 100, 100], [50, 50], [50, 50], bad, 1));
+}
+assert.throws(() => detailView([0, 0, 100, 100], [50, 50], [10, 10], 20, 1));
+assert.throws(() => detailView([0, 0, 100, 100], [50, 50], [50, 50], 20, 2));
 for (const kind of ['rod', 'yoke']) {
   near(crankPose(kind, 0).sliderY, y - L - r);
   near(crankPose(kind, Math.PI).sliderY, y - L + r);

@@ -1,5 +1,7 @@
 import {narrationHonorificProblems} from './narration-honorifics.mjs';
 
+import {containsSpeechPhrase,inferredAudioMode,sceneAudioMode,sceneSpokenText} from './speech-tokens.mjs';
+
 const words=s=>typeof s==='string'&&s.trim().length>0;
 const list=x=>Array.isArray(x)?x:[];
 const verified=new Set(['подтверждено','verified','confirmed']);
@@ -47,8 +49,16 @@ export function releaseSourceProblems(register,sceneIds,script,dossier,{scope,me
     const line=byScene.get(id),cites=list(line?.source),record=register.scenes?.[id];
     if(!line||(!cites.length&&!words(line.noClaimReason))||cites.some(id=>!validClaim(id)))
       problems.push(id+': cite explicitly verified dossier claims and exact sources, or explain why no claim is introduced');
-    if(cites.some(id=>['single','opinion'].includes(claims.get(id)?.trust))&&!words(line?.hedge))
-      problems.push(id+': weak evidence needs a narrated qualification');
+    if(cites.some(key=>['single','opinion'].includes(claims.get(key)?.trust))){
+      try {
+        const silent=sceneAudioMode(line,inferredAudioMode(script,register))==='silent';
+        const fragments=list(line.fragments);
+        const text=fragments.map(f=>silent?f?.display:(f?.tts??f?.display)).join(' ');
+        if(!words(line.hedge)||!containsSpeechPhrase(text,line.hedge)||
+           (!silent&&!containsSpeechPhrase(sceneSpokenText(line),line.hedge)))
+          problems.push(id+': weak evidence needs the exact qualification (hedge) in '+(silent?'display text':'narration and any ASR override'));
+      }catch(error){problems.push(id+': '+error.message);}
+    }
     if(mechanismCards&&record?.mechanism&&register.mechanisms?.[record.mechanism]?.status!=='approved')
       problems.push(id+': approve the used mechanism card before release');
     const refs=available(cites);

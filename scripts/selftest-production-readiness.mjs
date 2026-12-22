@@ -54,11 +54,13 @@ const register={
   required:true,verticalStaging:true,directorCard:{required:true,finishRequired:true},demonstrations:{enabled:true},
   trackSync:{enabled:true,mode:'silent'},presentation:{enabled:true},referenceGate:{enabled:true,mode:'silent',maker:'Fixture artist'},
   storySeries:{enabled:true},animatic:{required:true},questionChain:{required:true},
-  scenes:{one:{events:[{id:'lights',kind:'change',frame:25,resultFrame:60,input:before,action:sentence,result:outcome}],
+  scenes:{one:{events:[{id:'lights',kind:'change',frame:25,resultFrame:60,
+    change:{anchor:'dot',focus:{part:'dot'},visibleThrough:90},
+    resultWitness:{part:'dot',box:[480,900,600,1020],direction:'lighter'},input:before,action:sentence,result:outcome}],
    referenceBeats:[{id:'cue',kind:'change',event:'lights',from:0,through:209,before,after:outcome}]}},
  },
 };
-const story={audioMode:'silent',mainClaim:'verified-switch',scenes:[{id:'one',source:['verified-switch'],fragments:[]}]};
+const story={audioMode:'silent',mainClaim:'verified-switch',scenes:[{id:'one',unit:'switch',source:['verified-switch'],fragments:[]}]};
 const dossier={sources:[{id:'physical-source',title:'Fixture manual',url:'https://manufacturer.example/manual',locator:'Chapter 1'}],
  verification:[{id:'verified-switch',claim:'The switch controls the lamp.',source:'physical-source',trust:'replicated',status:'verified'}]};
 const cmd=(args)=>spawnSync(process.execPath,['--import','./clock.mjs',...args],{cwd:tmp,encoding:'utf8'});

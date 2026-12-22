@@ -39,10 +39,9 @@ export function selectWitnesses(timeline,config={},cache=null){
  if(config?.version!==1||config?.required!==true)throw new Error('frame check requires a version 1 marker');
  const marked=new Map([[0,'first'],[last,'last']]);
  const cuts=scenes.slice(1).map(s=>s.from);
- // Spread tests across distant transitions; retain neighbours at both sides.
- const selected=cuts.length<=3?cuts:[cuts[0],cuts[Math.floor(cuts.length/2)],cuts.at(-1)];
- if(!selected.length)marked.set(Math.floor(last/2),'middle');
- for(const cut of selected)
+ // Deduplicate overlapping neighbourhoods of adjacent cuts.
+ if(!cuts.length)marked.set(Math.floor(last/2),'middle');
+ for(const cut of cuts)
   for(const [at,note] of [[cut-1,'before cut '+cut],[cut,'cut '+cut],[cut+1,'after cut '+cut]])
    if(at<N&&!marked.has(at))marked.set(at,note);
  const extras=config.witnesses??[];
@@ -52,21 +51,7 @@ export function selectWitnesses(timeline,config={},cache=null){
  for(const x of extras)marked.set(x.frame,x.label.trim());
  if(marked.size<3&&N>=3)marked.set(Math.floor(last/2),'middle');
  cacheLabel(cache,scenes.map(s=>s.id));
- if(cache?.reused>0){
-  const reuse=new Set(cache.sceneIds);
-  const hits=scenes.filter(s=>reuse.has(s.id));
-  const inside=(f,s)=>f>=s.from&&f<s.from+s.durationInFrames;
-  if(![...marked.keys()].some(f=>hits.some(s=>inside(f,s)))){
-   if(marked.size>=12){
-    const replace=[...marked.keys()].filter(f=>f!==0&&f!==last&&!extras.some(x=>x.frame===f)).at(-1);
-    if(replace==null)throw new Error('reserve one witness slot for the actual reused scene');
-    marked.delete(replace);
-   }
-   const s=hits[0];
-   marked.set(s.from+Math.floor((s.durationInFrames-1)/2),'cached scene '+s.id);
-  }
- }
- if(marked.size>12)throw new Error('frame check is bounded to 12 witness frames including automatic cut samples');
+ // The first frame of every scene (including every reused scene) is covered.
  return [...marked].sort(([a],[b])=>a-b).map(([frame,label])=>({frame,label}));
 }
 
@@ -101,6 +86,12 @@ export function imageRaster(file,small=false){
 }
 
 export function movieRasters(file,witnesses){
+ // Stay below the subprocess output limit even on very dense cuts.
+ if(witnesses.length>96){
+  const frames=[];
+  for(let i=0;i<witnesses.length;i+=96)frames.push(...movieRasters(file,witnesses.slice(i,i+96)));
+  return frames;
+ }
  const predicate=witnesses.map(w=>`eq(n\\,${w.frame})`).join('+'),{width,height}=TOLERANCE;
  const buf=exec('ffmpeg',['-v','error','-xerror','-nostdin','-threads','2','-i',file,'-map','0:v:0','-filter_threads','1',
   '-vf',`select=${predicate},scale=${width}:${height}:flags=area:in_color_matrix=bt709`,'-fps_mode','passthrough',
@@ -142,9 +133,11 @@ function cacheLabel(cache,sceneIds) {
 export function makeFrameReport({fileSha256,sourceSha256,browserSha256,browserVersion,remotionVersion,witnesses,reference,direct,encoded,cache,sceneIds}){
  const frames=witnesses.map((w,i)=>{
   const raw=reference.get(w.frame),seek=direct.get(w.frame),video=encoded[i];
-  if(!raw?.raw?.length||!raw?.phone?.length||!seek?.length||!video?.length)
+  const sequentialSha256=raw?.raw?.length?sha(raw.raw):raw?.digest;
+  const isolatedSha256=seek?.length?sha(seek):seek?.digest;
+  if(!isSha(sequentialSha256)||!raw?.phone?.length||!isSha(isolatedSha256)||!video?.length)
    throw new Error('renderer did not produce the expected witness '+w.frame);
-  return {...w,sequentialSha256:sha(raw.raw),isolatedSha256:sha(seek),encodedSha256:sha(video),
+  return {...w,sequentialSha256,isolatedSha256,encodedSha256:sha(video),
    ...lossyDifference(raw.phone,video)};
  });
  return {schema:SCHEMA,fileSha256,sourceSha256,browserSha256,browserVersion,remotionVersion,
@@ -175,7 +168,7 @@ export function verifyFrameReportProof({report,fileSha256,sourceSha256,witnesses
  }
 }
 
-export async function renderFrameWitnesses({entry,composition,timeline,witnesses,browser,temp,verifyFormat=true}){
+export async function renderFrameWitnesses({entry,composition,timeline,witnesses,browser,temp,verifyFormat=true,compact=true}){
  const [{bundle},renderer]=await Promise.all([import('@remotion/bundler'),import('@remotion/renderer')]);
  let puppeteer;
  const browserPath=fs.realpathSync(browser);
@@ -200,7 +193,9 @@ export async function renderFrameWitnesses({entry,composition,timeline,witnesses
      hit.add(f);
      const png=path.join(temp,`sequence-${f}.png`);
      fs.writeFileSync(png,buffer);
-     references.set(f,{raw:imageRaster(png),phone:imageRaster(png,true)});
+     const raw=imageRaster(png);
+     references.set(f,{...(compact?{digest:sha(raw)}:{raw}),phone:imageRaster(png,true)});
+     fs.unlinkSync(png);
     },
    });
   }
@@ -208,7 +203,9 @@ export async function renderFrameWitnesses({entry,composition,timeline,witnesses
   for(const {frame:f} of [...witnesses].reverse()){
    const png=path.join(temp,`seek-${f}.png`);
    await renderer.renderStill({...common,frame:f,output:png});
-   direct.set(f,imageRaster(png));
+   const pixels=imageRaster(png);
+   direct.set(f,compact?{digest:sha(pixels)}:pixels);
+   fs.unlinkSync(png);
   }
   // The installed Chrome wrapper and payload may be distinct files.
   const sibling=path.join(path.dirname(browserPath),'chrome');

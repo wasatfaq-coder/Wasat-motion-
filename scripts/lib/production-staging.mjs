@@ -1,3 +1,4 @@
+import {actionPlanProblems} from './action-evidence.mjs';
 import {explanationChoiceProblems} from './anatomy-explanation-choice.mjs';
 
 const key=x=>typeof x==='string'&&/^[a-z0-9][a-z0-9_-]*$/.test(x);
@@ -7,7 +8,7 @@ const kinds=new Set(['reveal','assemble','transfer','transform','measure','actua
 const reuseKinds=new Set(['carry','before-after','verification']);
 const isCamera=a=>/^(?:only camera|camera|zoom|pan |crop |ракурс|зум|камера|сдвиг камеры|смена крупности|титр)/iu.test(a.trim());
 
-export function productionStagingProblems(manifest,{scope,timeline,explanationSelectionRequired=false}={}){
+export function productionStagingProblems(manifest,{scope,timeline,register,script,explanationSelectionRequired=false}={}){
  if(![1,2].includes(manifest?.version)||!Array.isArray(manifest.scenes)||!manifest.scenes.length)
   return ['пустой постановочный план: добавьте отдельные сцены в production-scenes.json'];
  if(explanationSelectionRequired&&manifest.version!==2)
@@ -24,6 +25,22 @@ export function productionStagingProblems(manifest,{scope,timeline,explanationSe
   if(!key(c?.unit)||(approvedUnits.size&&!approvedUnits.has(c.unit)))issue('привяжите сцену к согласованному смысловому шагу');
   else used.add(c.unit);
   if(!key(c?.hero)||!text(c?.heroDescription))issue('укажите главный предмет и его роль в объяснении');
+  if(timeline&&register?.productionFlowVersion!==undefined&&c){
+   const lines=Array.isArray(script?.scenes)?script.scenes.filter(s=>s?.id===id):[];
+   if(lines.length!==1||lines[0].unit!==c.unit)
+    issue('script.json must bind this scene to unit '+c.unit);
+   const direction=register.eventDirection?.scenes?.[id];
+   const events=Array.isArray(direction?.events)?direction.events:[];
+   const beats=Array.isArray(direction?.referenceBeats)?direction.referenceBeats:[];
+   const matching=events.filter(e=>e?.id&&norm(e.action)===norm(c.action?.what)&&norm(e.result)===norm(c.result)&&
+    beats.some(b=>b?.kind==='change'&&b.event===e.id));
+   if(matching.length!==1)issue('bind the staged action and result to one timed change event');
+   const links=register.scenes?.[id]?.scopeResults??[];
+   if(!Array.isArray(links)||links.some(link=>link?.unit!==c.unit||link?.event!==matching[0]?.id))
+    issue('scopeResults must use the staged unit and its change event');
+   const shot=timeline.scenes?.[index];
+   if(shot)for(const message of actionPlanProblems(shot,direction))issue(message);
+  }
   const prior=firstUse.get(c?.hero);
   if(prior&&(!c.reuse||c.reuse.from!==prior.id||!reuseKinds.has(c.reuse.kind)||!text(c.reuse.shows)))
    issue('повтор предмета «'+c.hero+'» требует явной связи с '+prior.id+' и нового видимого результата');

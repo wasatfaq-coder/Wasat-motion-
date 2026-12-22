@@ -16,6 +16,14 @@ export function normalizeSpeechWord(word) {
 }
 
 export const speechWords = (text) => stripSpeechTags(text).split(/\s+/u).filter((w)=>normalizeSpeechWord(w));
+// A qualification must survive both synthesis and recognition, even in a long scene
+// where a one-word omission would be hidden by the overall similarity score.
+export function containsSpeechPhrase(text,phrase){
+  const words=s=>speechWords(s).map(normalizeSpeechWord);
+  const target=words(phrase), spoken=words(text);
+  return target.length>0&&spoken.some((_,i)=>target.every((word,j)=>word===spoken[i+j]));
+}
+
 export const hasSpeechNumber = (word) => /\p{Nd}/u.test(normalizeSpeechWord(word));
 export const speechNumberMap = (raw) => Object.fromEntries(Object.entries(raw??{}).map(([k,v])=>[normalizeSpeechWord(k),normalizeSpeechWord(v)]).filter(([a,b])=>a&&b));
 export const sceneSpokenText = (scene) => scene?.asr ?? (Array.isArray(scene?.fragments)?scene.fragments:[]).map(f=>f?.tts??f?.display??'').join(' ');

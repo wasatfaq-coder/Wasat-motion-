@@ -319,6 +319,7 @@ const Parallel=({t}:{t:number})=>{
  </>;
 };
 const canvasCorners:P[]=[[74,737],[1006,737],[74,1296]];
+const gridOpacity=(t:number)=>e(t,46.70,47.14)*(1-e(t,48.94,49.31));
 const endState=(t:number)=>({write:e(t,41.28,43.42),show:e(t,43.70,45.68),p:e(t,46.67,48.55),rebuild:e(t,46.82,49.12),carry:e(t,40.44,42.18),land:e(t,42.14,42.43),close:e(t,50.06,50.4)});
 const Buffer=({t}:{t:number})=><SameEvent t={t} state={endState}
  mechanism={({show,p,close})=><>
@@ -330,7 +331,7 @@ const Buffer=({t}:{t:number})=><SameEvent t={t} state={endState}
   <g opacity={e(t,46.67,47.02)*(1-e(t,49.87,50.19))}>
    <path d="M238 1342H839m-19-16 19 16-19 16" stroke={C.inkSoft} strokeWidth="4" fill="none"/>
    <circle cx={m(244,835,p)} cy="1342" r="13" fill={C.accent} stroke={C.bg} strokeWidth="4"/>
-   <Tag x={540} y={1433}>Сетка пикселей увеличена</Tag>
+   <g opacity={gridOpacity(t)*e(t,47.36,47.72)}><Tag x={540} y={1433}>Сетка пикселей увеличена</Tag></g>
   </g>
   <g opacity={close}>
    {[230,540,838].map((x,i)=><g key={i} opacity={e(t,50.15+i*.51,50.59+i*.57)}>
@@ -346,7 +347,7 @@ const Buffer=({t}:{t:number})=><SameEvent t={t} state={endState}
  result={({write,show,p,rebuild,carry,land})=>{
    const live=displayCorners.map((c,i)=>mixPt(canvasCorners[i],c,show));
    const dst=mapOn(canvasCorners,PIXEL_ANCHOR),x=m(540,dst[0],carry),y=m(598,dst[1],carry),s=m(44,DX*.932,carry);
-   const panFade=e(t,46.70,47.14)*(1-e(t,48.94,49.31));
+   const panFade=gridOpacity(t);
    return <>
     <g transform={monitorMount(live)}>
      {show<.999&&pixelFrame({fill:write})}

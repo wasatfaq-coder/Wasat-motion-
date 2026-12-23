@@ -10,7 +10,7 @@ const {faceMatrix, screenCorners, monitor} = await get('../src/lib/device.ts');
 const {Assembly} = await get('../src/lib/assembly.ts');
 const {signalNetwork} = await get('../src/lib/anatomy-signal.ts');
 const {signalStudy, signalFrames} = await get('../src/samples/craft/SignalStudy.tsx');
-const {walkClocks,WALK_DURATION,WALK_FIRST_START,WALK_SECOND_START}=await get('../src/lib/anatomy-memory-walk.ts');
+const {memoryWalkAt,STREET_PROJECTION,routeScore,walkClocks,WALK_DURATION,WALK_FIRST_START,WALK_SECOND_START}=await get('../src/lib/anatomy-memory-walk.ts');
 assert.deepEqual(walkClocks(0),[0,0]);
 assert.deepEqual(walkClocks(WALK_SECOND_START),[WALK_DURATION,0]);
 for(let i=0;i<=WALK_DURATION*60;i++){
@@ -18,6 +18,15 @@ for(let i=0;i<=WALK_DURATION*60;i++){
  assert.ok(Math.abs(a[0]-b[1])<1e-8 && a[1]===0 && b[0]===WALK_DURATION);
 }
 assert.deepEqual(walkClocks(15),[WALK_DURATION,WALK_DURATION]);
+const {solve}=await get('../src/lib/rig.ts');
+// Keep each shoe, including a forward toe allowance, above the timer panel.
+for(let f=0;f<routeScore.totalFrames;f++){
+ const state=memoryWalkAt(f), view=state.scored.view;
+ for(const [x,y] of Object.values(solve(state.walker).ankle)){
+   const ground=iso([x+10,y+4,0],STREET_PROJECTION);
+   assert.ok(view.y+view.scale*ground[1]<1336,'Shoe obscured by clocks at '+f);
+ }
+}
 const {majorityPose, majorityFrames} = await get('../src/samples/craft/MajorityStudy.tsx');
 
 const near = (a,b,tol=1e-8) => assert.ok(Math.hypot(...a.map((v,i)=>v-b[i]))<tol);

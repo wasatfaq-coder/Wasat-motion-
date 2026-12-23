@@ -36,7 +36,7 @@ const window=witness('hatch',[[63,-10,38],[122,-6,65],[122,21,64],[63,21,48]],6)
 const bread=witness('bread-tray',[[75,-4,36],[110,-6,50],[110,12,43],[75,12,51]],9);
 export const STREET_BREAD=bread;
 const wide:View={field:[165,282,573,625],visible:[walk,window,bread]};
-const close:View={field:[274,410,439,539],visible:[window,bread]};
+const close:View={field:[258,403,455,594],visible:[window,bread]};
 export const routeScore=compileExplanationScore({fps:60,viewport:STREET_FIELD,resultHold:.29,initial:{walk:0,hatch:0,tray:0,recall:0},beats:[
  {id:'ordinary-walk',until:6.75,caption:['Та же улица','Привычная прогулка.'],view:wide,visibleResult:['pedestrian'],
   changes:[{channel:'walk',to:1,timing:{start:WALK_FIRST_START,end:WALK_FIRST_START+WALK_DURATION},ease:'linear'}]},

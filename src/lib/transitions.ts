@@ -12,21 +12,21 @@ import {P3} from './iso';
 
 type Box = [P3, P3]; // [min, size] in room units
 
-const fit = (box: Box, rect: Rect, fill: number) => camFit(boxCorners(box[0], box[1]), {rect, fill});
+const fit = (box: Box, rect: Rect, fill: number, azimuth?: number) => camFit(boxCorners(box[0], box[1]), {rect, fill, azimuth});
 
 /** Zoom into a detail: from the whole object to a detail box, keeping the whole in view until the last third so the
  *  viewer sees WHERE the detail is (a locator), then the detail fills the frame. */
-export const zoomInto = (whole: Box, detail: Box, t: number, o: {rect?: Rect; fill?: number} = {}): {cam: Cam; context: number} => {
+export const zoomInto = (whole: Box, detail: Box, t: number, o: {rect?: Rect; fill?: number; azimuth?: number} = {}): {cam: Cam; context: number} => {
   const rect = o.rect ?? safeRect();
-  const a = fit(whole, rect, o.fill ?? 0.94);
-  const b = fit(detail, rect, o.fill ?? 0.94);
+  const a = fit(whole, rect, o.fill ?? 0.94, o.azimuth);
+  const b = fit(detail, rect, o.fill ?? 0.94, o.azimuth);
   const k = settle(t);
   return {cam: blendCam(a, b, k), context: 1 - Math.max(0, Math.min(1, (k - 0.66) / 0.34))};
 };
 
 /** Pull out to the surroundings (out of a window, up from a desk): the reverse of zoomInto, with the surroundings
  *  fading in over the first two thirds. */
-export const pullOut = (detail: Box, whole: Box, t: number, o: {rect?: Rect; fill?: number} = {}): {cam: Cam; context: number} => {
+export const pullOut = (detail: Box, whole: Box, t: number, o: {rect?: Rect; fill?: number; azimuth?: number} = {}): {cam: Cam; context: number} => {
   const r = zoomInto(whole, detail, 1 - t, o);
   return {cam: r.cam, context: r.context};
 };

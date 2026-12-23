@@ -1,7 +1,13 @@
 const list=x=>Array.isArray(x)?x:[];
 const key=x=>typeof x==='string'&&/^[a-z][a-z0-9-]*$/.test(x);
 const canon=x=>typeof x==='string'?x.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu,' ').trim():'';
-const note=x=>canon(x).split(' ').filter(Boolean).length>=4;
+const note=x=>{
+ const words=canon(x).split(' ').filter(Boolean);
+ return words.length>=4 && new Set(words).size>=3;
+};
+// A limit, a visual cue and the concept serve different purposes. A single
+// repeated sentence is not evidence for all three, even with new punctuation.
+const distinct=(...roles)=>new Set(roles.map(canon)).size===roles.length;
 const frame=(x,lo,hi)=>Number.isSafeInteger(x)&&x>=lo&&x<=hi;
 const displayOnly=new Set(['camera','pan','zoom','cut','caption','label','camera-only','glow','highlight']);
 const eventKinds=new Set(['change','selection','transfer','reveal','transform','result']);
@@ -22,7 +28,7 @@ export function checkMetaphorMotion(register,timeline,review,add){
   const rr=list(review?.scenes).filter(r=>r?.id===shot.id);
   const observed=rr[0]?.metaphorMotion;
   if(!note(plan?.concept)||!note(plan?.limit)||canon(plan.concept)===canon(plan.limit)||
-     !note(plan.reuseCue)||!list(plan.parts).length){
+     !note(plan.reuseCue)||!distinct(plan.concept,plan.limit,plan.reuseCue)||!list(plan.parts).length){
    fail(shot.id,'map an essential visible object to the concept, name a cue that survives across views, and say where the analogy stops');continue;
   }
   const ids=new Set(), traces=new Set();
@@ -40,7 +46,7 @@ export function checkMetaphorMotion(register,timeline,review,add){
    if(!key(p?.id)||ids.has(p.id)||!registered.has(p.layer)||!eventKinds.has(e?.kind)||
       !property||displayOnly.has(property)||!tied||!note(e?.action)||!note(e.result)||
       canon(e.action)===canon(e.result)||!note(p.job)||!note(p.without)||
-      canon(p.job)===canon(p.without)||!frame(e.frame,0,shot.durationInFrames-1)||
+      !distinct(p.without,e.action,e.result)||canon(p.job)===canon(p.without)||!frame(e.frame,0,shot.durationInFrames-1)||
       !frame(e.resultFrame,e.frame+1,shot.durationInFrames-1)){
     fail(label,'use a registered part to do something visible; specify the lost causal step without it. Labels, icons, camera and highlights alone do not count');continue;
    }
@@ -51,13 +57,14 @@ export function checkMetaphorMotion(register,timeline,review,add){
       !frame(r.before,shot.from,shot.from+e.frame)||!frame(r.changed,shot.from+e.frame,shot.from+e.resultFrame-1)||
       !frame(r.after,shot.from+e.resultFrame,shot.from+shot.durationInFrames-1)||r.before>=r.changed||
       !note(r.actionSeen)||!note(r.effectSeen)||canon(r.actionSeen)===canon(r.effectSeen)||traces.has(trace)||
-      !note(r.lostWithoutPart)||!note(r.identitySeen))
+      !note(r.lostWithoutPart)||!note(r.identitySeen)||
+      !distinct(r.lostWithoutPart,r.effectSeen,r.identitySeen))
     fail(label,'independent exact-video review must locate before/action/result, recognize the same detail and explain what its removal would lose');
    else traces.add(trace);
   }
   if(reviewParts.size)fail(shot.id,'review mentions unplanned essential parts');
   if(rr.length!==1||observed?.mutedPhone!==true||observed?.subtitlesCanStay!==true||observed?.limitClear!==true||
-     !note(observed.retelling)||!note(observed.sameCue)||observed.labelsCarryMeaningAlone!==false)
+     !note(observed.retelling)||!note(observed.sameCue)||!distinct(observed.retelling,observed.sameCue)||observed.labelsCarryMeaningAlone!==false)
    fail(shot.id,'retell the observed cause and consequence at phone size without sound; subtitles can help but cannot replace the visual story');
  }
 }

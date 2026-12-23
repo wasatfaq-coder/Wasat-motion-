@@ -36,15 +36,15 @@ const window=witness('hatch',[[63,-10,38],[122,-6,65],[122,21,64],[63,21,48]],6)
 const bread=witness('bread-tray',[[75,-4,36],[110,-6,50],[110,12,43],[75,12,51]],9);
 export const STREET_BREAD=bread;
 const wide:View={field:[165,282,573,625],visible:[walk,window,bread]};
-const close:View={field:[274,410,439,539],visible:[window,bread]};
+const close:View={field:[258,403,455,594],visible:[window,bread]};
 export const routeScore=compileExplanationScore({fps:60,viewport:STREET_FIELD,resultHold:.29,initial:{walk:0,hatch:0,tray:0,recall:0},beats:[
  {id:'ordinary-walk',until:6.75,caption:['Та же улица','Привычная прогулка.'],view:wide,visibleResult:['pedestrian'],
   changes:[{channel:'walk',to:1,timing:{start:WALK_FIRST_START,end:WALK_FIRST_START+WALK_DURATION},ease:'linear'}]},
  {id:'bakery-reopens',until:9.35,caption:['Второй раз','С той же точки, в том же темпе.'],view:wide,visibleResult:['hatch'],
   handoff:{kind:'cut',answerTo:'ordinary-walk'},changes:[{channel:'hatch',to:1,timing:{start:7.48,end:8.73}}]},
- {id:'bread-and-glance',until:13.5,caption:['Он замечает хлеб','Пекарь выдвигает поднос. Прохожий оборачивается.'],view:close,visibleResult:['bread-tray'],
+ {id:'bread-and-glance',until:13.5,caption:['Он замечает хлеб','Пекарь выдвигает поднос с хлебом.'],view:close,visibleResult:['bread-tray'],
   handoff:{kind:'follow',part:'hatch',seconds:.65},changes:[{channel:'tray',to:1,timing:{start:10.08,end:11.60}}]},
- {id:'remembered-incident',until:17.1,caption:['Что вспомнится о прогулке?','На часах оба раза прошло 6 секунд.'],view:close,visibleResult:['bread-tray'],
+ {id:'remembered-incident',until:17.1,caption:['Две прогулки по 6 секунд','Какую легче вспомнить в деталях?'],view:close,visibleResult:['bread-tray'],
   handoff:{kind:'cut',answerTo:'bread-and-glance'},changes:[{channel:'recall',to:1,timing:{start:RECALL_FIRST/60,end:(RECALL_FIRST+RECALL_LENGTH)/60},ease:'linear'}]},
 ]});
 export const streetBounds={wide:wide.field as Box,close:close.field as Box};
@@ -60,4 +60,10 @@ export function memoryWalkAt(frame:number){
  return {scored,livedFrame,first,hatch:lived.state.hatch,tray:lived.state.tray,look:glance,
   walker:{...g,twist:g.twist-glance*.11,headYaw:g.headYaw-glance*.72,headPitch:g.headPitch+glance*.065,
    pinnaFlex:glance*(1-glance)*.06},fini:travel>=WALK_DURATION};
+}
+
+/** Compare elapsed time in the two walks. Replaying a memory never resets a clock. */
+export function walkClocks(seconds:number):[number,number] {
+ const elapsed=(start:number)=>Math.min(WALK_DURATION,Math.max(0,seconds-start));
+ return [elapsed(WALK_FIRST_START),elapsed(WALK_SECOND_START)];
 }

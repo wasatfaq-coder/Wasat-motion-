@@ -18,6 +18,11 @@ function check(edit=()=>{}){
  const errors=[];checkMetaphorMotion(p,timeline,r,(_,m)=>errors.push(m));return errors.join('\n');
 }
 assert.equal(check(),'');
+assert.match(check(s=>{s.metaphorMotion.reuseCue=s.metaphorMotion.limit.toUpperCase()+'!!!';}),/map an essential/);
+assert.match(check(s=>{s.metaphorMotion.parts[0].without=s.events[0].result;}),/lost causal step/);
+assert.match(check(s=>{s.events[0].action='хлеб хлеб хлеб хлеб';}),/lost causal step/);
+assert.match(check((s,r)=>{r.parts[0].lostWithoutPart=r.parts[0].effectSeen;}),/what its removal/);
+assert.match(check((s,r)=>{r.sameCue=r.retelling;}),/retell/);
 assert.match(check(s=>{delete s.metaphorMotion;}),/map an essential/);
 assert.match(check(s=>{s.metaphorMotion.parts[0].without='Красивее';}),/lost causal step/);
 assert.match(check(s=>{s.events[0].change.property='CAPTION';}),/alone do not count/);

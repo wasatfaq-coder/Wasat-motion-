@@ -3,7 +3,7 @@ import {useCurrentFrame} from 'remotion';
 import {AnatomyExplanation,EXPLANATION_FIELD} from '../components/AnatomyExplanation';
 import {AnatomyGearbox} from '../components/AnatomyGearbox';
 import {AnatomyMemoryStreet} from '../components/AnatomyMemoryStreet';
-import {memoryWalkAt,routeScore} from '../lib/anatomy-memory-walk';
+import {memoryWalkAt,routeScore,walkClocks,WALK_DURATION} from '../lib/anatomy-memory-walk';
 export {routeScore} from '../lib/anatomy-memory-walk';
 import {compileExplanationScore,type Witness,type View} from '../lib/anatomy-explanation-score';
 import {COLORS as C} from '../theme/tokens';
@@ -57,7 +57,11 @@ function GearStory({frame}:{frame:number}){
 }
 function RouteStory({frame}:{frame:number}){
  const state=memoryWalkAt(frame);
- return <AnatomyExplanation sample={state.scored} kicker={state.scored.beat==='remembered-incident'?'ВОСПОМИНАНИЕ':'ОДНА УЛИЦА'}>
+ const [first,second]=walkClocks(state.scored.at);
+ const seconds=(s:number)=>s.toFixed(1).replace('.',',')+' с';
+ return <AnatomyExplanation sample={state.scored} kicker={state.scored.beat==='remembered-incident'?'ВОСПОМИНАНИЕ':'ОДНА УЛИЦА'}
+  instrument={<Instruments names={['Первая прогулка','Вторая прогулка']}
+   values={[seconds(first),seconds(second)]} amounts={[first/WALK_DURATION,second/WALK_DURATION]}/>}>
   <AnatomyMemoryStreet state={state}/>
  </AnatomyExplanation>;
 }

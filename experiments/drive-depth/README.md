@@ -52,3 +52,10 @@ node experiments/drive-depth/check-signal.mjs out/signal.mp4
 Монитор и метки отображаются в двух фиксированных проекциях с монтажной склейкой. Задержка во второй ветви сигнала условная. Проверка декодирует MP4 и ищет первое включение каждого индикатора.
 
 Для просмотра трёх немых проб в Remotion Studio запусти `npx remotion studio experiments/drive-depth/three-topics.tsx`. Там доступны существующие сцены про GPU и память и новая сцена про выбор пути. Эти пробы не прошли допуск к выпуску и не заменяют три законченных объяснения с голосом.
+
+Для проверки видимости развилки и последовательности выбора А, А, Б на шести кадрах MP4 запусти следующие команды.
+
+```sh
+npx remotion render experiments/drive-depth/three-topics.tsx AnatomyMajorityStudy out/choice.mp4
+node experiments/drive-depth/check-choice.mjs out/choice.mp4
+```

@@ -10,6 +10,14 @@ const {faceMatrix, screenCorners, monitor} = await get('../src/lib/device.ts');
 const {Assembly} = await get('../src/lib/assembly.ts');
 const {signalNetwork} = await get('../src/lib/anatomy-signal.ts');
 const {signalStudy, signalFrames} = await get('../src/samples/craft/SignalStudy.tsx');
+const {walkClocks,WALK_DURATION,WALK_FIRST_START,WALK_SECOND_START}=await get('../src/lib/anatomy-memory-walk.ts');
+assert.deepEqual(walkClocks(0),[0,0]);
+assert.deepEqual(walkClocks(WALK_SECOND_START),[WALK_DURATION,0]);
+for(let i=0;i<=WALK_DURATION*60;i++){
+ const a=walkClocks(WALK_FIRST_START+i/60), b=walkClocks(WALK_SECOND_START+i/60);
+ assert.ok(Math.abs(a[0]-b[1])<1e-8 && a[1]===0 && b[0]===WALK_DURATION);
+}
+assert.deepEqual(walkClocks(15),[WALK_DURATION,WALK_DURATION]);
 const {majorityPose, majorityFrames} = await get('../src/samples/craft/MajorityStudy.tsx');
 
 const near = (a,b,tol=1e-8) => assert.ok(Math.hypot(...a.map((v,i)=>v-b[i]))<tol);
@@ -73,13 +81,13 @@ for(let f=0;f<signalFrames;f++) {
  assert.deepEqual(signalStudy(f),s);
 }
 assert.ok(received>60&&other-received===105&&other<signalFrames);
-let arrived=false;
+const destinations=new Map();
 for(let f=0;f<majorityFrames;f++){
  const p=majorityPose(f);
- if(p.move===1)arrived=true;
+ if(p.move===1)destinations.set(p.scene,p.hero.at[0]);
  if(p.move>0)assert.ok(p.look===1&&p.peers.every(s=>s.step===undefined));
  if(f<335)assert.equal(p.hero.at[0],16);
  assert.deepEqual(majorityPose(f),p);
 }
-assert.ok(arrived);
+assert.deepEqual([...destinations],[[0,6],[1,6],[2,18]]);
 console.log('Fixed projections, negative anchor drift, causal signal arrivals and delayed group choice passed.');

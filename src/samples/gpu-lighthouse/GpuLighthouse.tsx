@@ -306,7 +306,7 @@ const Parallel=({t}:{t:number})=>{
    <rect x="103" y="1143" width="874" height="314" fill={C.fillLight} stroke={C.ink} strokeWidth="4" rx="15"/>
    <path d="M117 1253H963M117 1347H963M211 1159V1441M305 1159V1441M399 1159V1441M493 1159V1441M587 1159V1441M681 1159V1441M775 1159V1441M869 1159V1441"
     fill="none" stroke={C.inkSoft} strokeWidth="3" opacity=".35"/>
-   <Tag x={540} y={1550}>Соседние участки кадра</Tag>
+   <Tag x={540} y={1550}>Три участка одного кадра</Tag>
   </g>
   {depart>0&&<g opacity={depart}><FrameGrid/></g>}
   {[0,2,1].map(j=>{
@@ -330,7 +330,7 @@ const Buffer=({t}:{t:number})=><SameEvent t={t} state={endState}
   <g opacity={e(t,46.67,47.02)*(1-e(t,49.87,50.19))}>
    <path d="M238 1342H839m-19-16 19 16-19 16" stroke={C.inkSoft} strokeWidth="4" fill="none"/>
    <circle cx={m(244,835,p)} cy="1342" r="13" fill={C.accent} stroke={C.bg} strokeWidth="4"/>
-   <Tag x={540} y={1433}>Камера меняет ракурс</Tag>
+   <Tag x={540} y={1433}>Сетка пикселей увеличена</Tag>
   </g>
   <g opacity={close}>
    {[230,540,838].map((x,i)=><g key={i} opacity={e(t,50.15+i*.51,50.59+i*.57)}>

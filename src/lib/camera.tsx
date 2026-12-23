@@ -2,7 +2,7 @@
 import React from 'react';
 import {COLORS} from '../theme/tokens';
 import {P3} from './iso';
-import {projectRoom, ROOM_ORIGIN, sameView} from './room-projection';
+import {projectRoom, ROOM_ORIGIN, sameView, viewFields} from './room-projection';
 export {ROOM_S, ROOM_ORIGIN} from './room-projection';
 import {SAFE, ZONES} from '../theme/layout';
 
@@ -155,7 +155,7 @@ const fitXY = (
   const e = extents(z);
   const screen: [number, number] = [(rect.x0 + m.left + rect.x1 - m.right) / 2, (rect.y0 + m.top + rect.y1 - m.bottom) / 2];
   // the union's centre goes to the rect's centre: focus is the room point that lands on `screen`
-  return {...sameView({azimuth}, {azimuth}), focus: [(e.x0 + e.x1) / 2 / z, (e.y0 + e.y1) / 2 / z], zoom: z, screen};
+  return {...viewFields(azimuth), focus: [(e.x0 + e.x1) / 2 / z, (e.y0 + e.y1) / 2 / z], zoom: z, screen};
 };
 
 /** Room points of `points` that a camera puts outside the rect (by more than `tol` px): empty when the framing holds. */
@@ -189,7 +189,7 @@ export const camOn = (points: P3[], fill = 0.55, screen: [number, number] = [540
   const h = Math.max(1, Math.max(...ys) - Math.min(...ys));
   const band = FRAME_BOTTOM - 40 - GRAPHICS_TOP;
   const zoom = Math.min((1080 * fill) / w, (band * fill) / h);
-  return {...sameView({azimuth}, {azimuth}), focus: [(Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2], zoom, screen};
+  return {...viewFields(azimuth), focus: [(Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2], zoom, screen};
 };
 
 /** The eight corners of an axis-aligned box (at, size) for camOn. */

@@ -23,11 +23,15 @@ export function projectRoom(p: P3, azimuth: number = ANATOMY_AZIMUTH.default): [
   return [ROOM_ORIGIN[0] + x, ROOM_ORIGIN[1] + y];
 }
 
+export function viewFields(azimuth: number): {azimuth?: number} {
+  if (azimuth === ANATOMY_AZIMUTH.default) return {};
+  roomProjection(1, azimuth);
+  return {azimuth};
+}
+
 /** Camera motion within one fixed view. Changing view requires a cut. */
 export function sameView(a: {azimuth?: number}, b: {azimuth?: number}): {azimuth?: number} {
   const x = a.azimuth ?? 45, y = b.azimuth ?? 45;
-  roomProjection(1, x);
-  roomProjection(1, y);
   if (x !== y) throw Error('Cut between different fixed projections');
-  return x === 45 ? {} : {azimuth: x};
+  return viewFields(x);
 }

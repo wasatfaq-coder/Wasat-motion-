@@ -1,22 +1,17 @@
 // Shared camera for every topic : room projection, RoomSvg, camOn, lerpCam.
 import React from 'react';
 import {COLORS} from '../theme/tokens';
-import {iso, P3} from './iso';
+import {P3} from './iso';
+import {projectRoom, ROOM_ORIGIN, sameView} from './room-projection';
+export {ROOM_S, ROOM_ORIGIN} from './room-projection';
 import {SAFE, ZONES} from '../theme/layout';
 
 /** Top of the illustration band: under the captions and the chapter mark (regulation v3.0, section 10). */
 export const GRAPHICS_TOP = ZONES.graphicsTop;
 
-export const ROOM_S = 54; // px per room unit at camera scale 1
-export const ROOM_ORIGIN: [number, number] = [540, 880]; // screen point of the back floor corner
+export const roomPoint = (p: P3): [number, number] => projectRoom(p);
 
-/** Screen position of a room point at camera scale 1. */
-export const roomPoint = (p: P3): [number, number] => {
-  const [x, y] = iso(ROOM_S)(p);
-  return [ROOM_ORIGIN[0] + x, ROOM_ORIGIN[1] + y];
-};
-
-export type Cam = {focus: [number, number]; zoom: number; screen?: [number, number]};
+export type Cam = {focus: [number, number]; zoom: number; screen?: [number, number]; azimuth?: number};
 
 /** Full-frame SVG with a camera: the focus point is shown at `screen` with `zoom`.
  *  `bottom` is where the graphics band ends (default: the caption zone; a reel without captions passes
@@ -88,10 +83,10 @@ export type Pin = {at: P3; box: [number, number, number, number]};
  *  leaves the frame on any pose. `margin` reserves extra pixels (an inset beside the hero). */
 export const camFit = (
   points: P3[],
-  {rect = safeRect(), fill = 0.94, margin = {}, pins = []}: {rect?: Rect; fill?: number; margin?: Partial<Record<'top' | 'bottom' | 'left' | 'right', number>>; pins?: Pin[]} = {},
+  {rect = safeRect(), fill = 0.94, margin = {}, pins = [], azimuth = 45}: {azimuth?: number; rect?: Rect; fill?: number; margin?: Partial<Record<'top' | 'bottom' | 'left' | 'right', number>>; pins?: Pin[]} = {},
 ): Cam => {
   if (points.length < 4) throw new Error(`camFit: ${points.length} point(s); pass the corners of a box (boxCorners) or every extreme point`);
-  return fitXY(points.map((p) => roomPoint(p)), {rect, fill, margin, pins});
+  return fitXY(points.map((p) => projectRoom(p, azimuth)), {rect, fill, margin, pins, azimuth});
 };
 
 /** The screen points (camera scale 1) of everything an SVG string of kit markup draws: every coordinate pair of its
@@ -121,10 +116,10 @@ export const camFitSvg = (svg: string, opts: Parameters<typeof camFit>[1] = {}):
 
 const fitXY = (
   room: [number, number][],
-  {rect = safeRect(), fill = 0.94, margin = {}, pins = []}: {rect?: Rect; fill?: number; margin?: Partial<Record<'top' | 'bottom' | 'left' | 'right', number>>; pins?: Pin[]},
+  {rect = safeRect(), fill = 0.94, margin = {}, pins = [], azimuth = 45}: {azimuth?: number; rect?: Rect; fill?: number; margin?: Partial<Record<'top' | 'bottom' | 'left' | 'right', number>>; pins?: Pin[]},
 ): Cam => {
   const m = {top: 0, bottom: 0, left: 0, right: 0, ...margin};
-  const pinned = pins.map((p) => ({xy: roomPoint(p.at), box: p.box}));
+  const pinned = pins.map((p) => ({xy: projectRoom(p.at, azimuth), box: p.box}));
   const rw = (rect.x1 - rect.x0 - m.left - m.right) * fill;
   const rh = (rect.y1 - rect.y0 - m.top - m.bottom) * fill;
   // extents of everything at zoom z, relative to an origin at room (0, 0)
@@ -160,7 +155,7 @@ const fitXY = (
   const e = extents(z);
   const screen: [number, number] = [(rect.x0 + m.left + rect.x1 - m.right) / 2, (rect.y0 + m.top + rect.y1 - m.bottom) / 2];
   // the union's centre goes to the rect's centre: focus is the room point that lands on `screen`
-  return {focus: [(e.x0 + e.x1) / 2 / z, (e.y0 + e.y1) / 2 / z], zoom: z, screen};
+  return {...sameView({azimuth}, {azimuth}), focus: [(e.x0 + e.x1) / 2 / z, (e.y0 + e.y1) / 2 / z], zoom: z, screen};
 };
 
 /** Room points of `points` that a camera puts outside the rect (by more than `tol` px): empty when the framing holds. */
@@ -171,6 +166,7 @@ export const outside = (cam: Cam, points: P3[], rect: Rect, tol = 1): P3[] =>
   });
 
 export const lerpCam = (a: Cam, b: Cam, t: number): Cam => ({
+  ...sameView(a, b),
   focus: [a.focus[0] + (b.focus[0] - a.focus[0]) * t, a.focus[1] + (b.focus[1] - a.focus[1]) * t],
   zoom: a.zoom * Math.pow(b.zoom / a.zoom, t),
   screen: [
@@ -182,18 +178,18 @@ export const lerpCam = (a: Cam, b: Cam, t: number): Cam => ({
 /** Camera that frames a set of 3D points (an object's corners): the projected box fills `fill` of the frame width
  *  (or of the graphics band height, whichever is tighter). Use it so the main object meets §19.2 (≥ 35–40 %)
  *  without guessing zoom numbers. */
-export const camOn = (points: P3[], fill = 0.55, screen: [number, number] = [540, 720]): Cam => {
+export const camOn = (points: P3[], fill = 0.55, screen: [number, number] = [540, 720], azimuth = 45): Cam => {
   // root cause of a past miss: a camera built from three points that were not the extremes of the object came out far
   // too close. Pass the corners of a BOX (boxCorners / camOnBox) or at least every extreme point of the object.
   if (points.length < 4) throw new Error(`camOn: ${points.length} point(s); pass the corners of a box (boxCorners, camOnBox) so the framing covers the whole object`);
-  const xy = points.map((p) => roomPoint(p));
+  const xy = points.map((p) => projectRoom(p, azimuth));
   const xs = xy.map((p) => p[0]);
   const ys = xy.map((p) => p[1]);
   const w = Math.max(1, Math.max(...xs) - Math.min(...xs));
   const h = Math.max(1, Math.max(...ys) - Math.min(...ys));
   const band = FRAME_BOTTOM - 40 - GRAPHICS_TOP;
   const zoom = Math.min((1080 * fill) / w, (band * fill) / h);
-  return {focus: [(Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2], zoom, screen};
+  return {...sameView({azimuth}, {azimuth}), focus: [(Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2], zoom, screen};
 };
 
 /** The eight corners of an axis-aligned box (at, size) for camOn. */
@@ -203,13 +199,13 @@ export const boxCorners = ([x, y, z]: P3, [dx, dy, dz]: P3): P3[] =>
 /** Screen pixel of a room point under a camera (what RoomSvg shows). Use it to pin frontal plates (FrontalLayer)
  *  to objects: plates stay screen-aligned and keep their pixel size whatever the zoom (§20.4). */
 export const screenOf = (cam: Cam, p: P3): [number, number] => {
-  const [rx, ry] = roomPoint(p);
+  const [rx, ry] = projectRoom(p, cam.azimuth);
   const [sx, sy] = cam.screen ?? [540, 760];
   return [sx + cam.zoom * (rx - cam.focus[0]), sy + cam.zoom * (ry - cam.focus[1])];
 };
 
 /** Camera on an axis-aligned box in room units: the safe way to frame an object (all eight corners). */
-export const camOnBox = (min: P3, size: P3, fill = 0.55, screen: [number, number] = [540, 720]): Cam => camOn(boxCorners(min, size), fill, screen);
+export const camOnBox = (min: P3, size: P3, fill = 0.55, screen: [number, number] = [540, 720], azimuth = 45): Cam => camOn(boxCorners(min, size), fill, screen, azimuth);
 
 /** The camera breathes (regulation v3.0, section 9): a slow push-in of `amount` (2–3 %) over a shot, t = 0..1 of the
  *  shot. Framing stays camFit's: only the zoom grows around the same focus. */

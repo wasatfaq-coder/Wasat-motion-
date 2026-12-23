@@ -1,5 +1,6 @@
 import type {Assembly, Dyn, Point3} from './assembly';
 import type {Cam, Rect} from './camera';
+import {sameView} from './room-projection';
 import {SPRING_MECHANICAL, spring} from './physics';
 
 // Beats and transitions for every topic (MASTER_PROMPT_FINAL §19.3, §22.3), and the pose contract that
@@ -45,6 +46,7 @@ export const reelFrames = ({count, hold, move, loop = true}: {count: number; hol
 
 /** Linear blend of two cameras (focus, screen point and zoom). Zoom is blended geometrically. */
 export const blendCam = (a: Cam, b: Cam, t: number): Cam => ({
+  ...sameView(a, b),
   focus: [lerp(a.focus[0], b.focus[0], t), lerp(a.focus[1], b.focus[1], t)],
   zoom: a.zoom * Math.pow(b.zoom / a.zoom, t),
   screen: [lerp((a.screen ?? [540, 760])[0], (b.screen ?? [540, 760])[0], t), lerp((a.screen ?? [540, 760])[1], (b.screen ?? [540, 760])[1], t)],

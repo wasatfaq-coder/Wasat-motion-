@@ -38,7 +38,10 @@ function resultPatch(event, scene) {
   const pixels = [];
   for (let row=box[1];row<box[3];row++)
     for (let col=box[0];col<box[2];col++) pixels.push(row*width+col);
-  return {pixels, sign:w.direction==='lighter'?1:-1, through:event.resultFrame+12,
+  const notBefore = w.notBefore;
+  if (notBefore !== undefined && (!Number.isSafeInteger(notBefore) || notBefore <= event.frame || notBefore > event.resultFrame))
+    throw Error(event.id + ': resultWitness.notBefore must follow action and be at or before resultFrame');
+  return {pixels, sign:w.direction==='lighter'?1:-1, notBefore, through:event.resultFrame+12,
     minimum:Math.max(3, Math.ceil(pixels.length*0.2))};
 }
 
@@ -89,6 +92,11 @@ export function actionEvidence(scene, direction, ordered = false) {
         const {event, label, box, first, patch} = item;
         const delta = changed(first, frame, box);
         item.peak = Math.max(item.peak, delta);
+        // A declared signal receiver must remain in its initial state until arrival.
+        if (patch?.notBefore !== undefined && local < patch.notBefore) {
+          const count = patch.pixels.filter(i => patch.sign * (frame[i] - first[i]) >= 18).length;
+          if (count >= patch.minimum && item.earlyFrame === undefined) item.earlyFrame = local;
+        }
         if (local < event.resultFrame) continue;
         if (local === event.resultFrame) item.resultPixels = delta;
         if (patch) {
@@ -108,7 +116,9 @@ export function actionEvidence(scene, direction, ordered = false) {
           resultPixels: item.resultPixels,
           ...(patch ? {part:event.resultWitness.part, stablePixels:patch.pixels.length,
             requiredPixels:patch.minimum, heldThrough:scene.from+patch.through} : {}),
-          problem: patch
+          problem: item.earlyFrame !== undefined
+            ? label+' @ '+(scene.from+item.earlyFrame)+': result changes before declared arrival'
+            : patch
             ? (patch.pixels.length < patch.minimum
               ? label+' @ '+from+'–'+through+': no persistent change on '+event.resultWitness.part
               : null)

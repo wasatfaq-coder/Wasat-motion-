@@ -203,6 +203,6 @@ export function AnatomyMemoryStreet({state:s}:{state:Frame}){
   <BakerySign/>
   <Neighbour x={176} w={68} h={sizes.neighborHeight}/>
   <Bench/>
-  <AnatomyFacelessActor projection={P} pivot={s.walker.root} skeleton={solve(s.walker)} outfit={{appearance:'pedestrian',hat:'none',accent:'none'}}/>
+  <AnatomyFacelessActor floorZ={0} projection={P} pivot={s.walker.root} skeleton={solve(s.walker)} outfit={{appearance:'pedestrian',hat:'none',accent:'none'}}/>
  </g>;
 }

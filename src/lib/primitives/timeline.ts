@@ -30,7 +30,7 @@ export const station = (A: Assembly, s: Station, xOf: (year: number) => number, 
   const p = `station.${s.id}`;
   const own = {meta: {owner: `${A.name}.${p}`}};
   // the lit station is coral as a whole (platform, edge, post, sign, lamp: one region): the sign alone was too small
-  A.slab(p, {x: x - 6, y: y0 + 15, w: 12, d: 8, r: 0.8}, z0, 3, {tone: 'mid', ground: true, bevel: 0.4, lit: s.lit});
+  A.slab(p, {x: x - 6, y: y0 + 15, w: 12, d: 8, r: 0.8}, z0, 3, {tone: 'mid', ground: true, shadow: 'part', bevel: 0.4, lit: s.lit});
   A.slab(`${p}.edge`, {x: x - 6, y: y0 + 15, w: 12, d: 1, r: 0.2}, z0 + 3, 0.4, {tone: 'hi', bevel: 0.1, lit: s.lit, ...own});
   A.cyl(`${p}.post`, x, y0 + 20, 0.8, z0 + 3, 14, {tone: 'hi', bevel: 0.2, lit: s.lit, ...own});
   // the event's sign is larger (12 × 7): it carries the coral meaning on a long timeline
@@ -74,7 +74,7 @@ export const gear = (A: Assembly, name: string, [cx, cy, z]: Point3, o: {r: numb
 
 /** A plate for a gear train beside the rail (the gears stand on it, `gear(..., [x, y, top])`). */
 export const gearPlate = (A: Assembly, name: string, [x, y, z]: Point3, w: number, d: number) => {
-  A.slab(name, {x, y, w, d, r: 1.2}, z, 1.6, {tone: 'mid', ground: true, bevel: 0.4});
+  A.slab(name, {x, y, w, d, r: 1.2}, z, 1.6, {tone: 'mid', ground: true, shadow: 'part', bevel: 0.4});
   for (const [bx, by] of [
     [x + 2, y + 2],
     [x + w - 2, y + 2],

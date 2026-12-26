@@ -201,7 +201,13 @@ export class Assembly {
     const s = profile.map((p) => p[0]);
     const mid = (Math.min(...s) + Math.max(...s)) / 2;
     const at = G.add3(F.o, G.mul3(F.a, mid)) as Point3;
-    return this.put(n, at, K.solidSvg(paths, this.styled(c)), [this.shape(A.solid(F, profile), c, n)], c);
+    // Only upright lathes have a circular bearing at their lowest station.
+    const bottom = Math.min(...s);
+    const radius = Math.max(...profile.filter(([height]) => height === bottom).map(([, r]) => r));
+    const svg = F.a[2] === 1 && radius > 0
+      ? this.standing(paths, () => K.onTop(K.circleRing(F.o[0], F.o[1], radius, 32), F.o[2] + bottom, this.P, true), c)
+      : K.solidSvg(paths, this.styled(c));
+    return this.put(n, at, svg, [this.shape(A.solid(F, profile), c, n)], c);
   }
 
   /** A flat disc / flange / wheel on any axis (s0..s1 along F.a). */

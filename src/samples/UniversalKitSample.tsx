@@ -104,13 +104,17 @@ const displayCorners = (device: Assembly, screen: typeof PHONE_SCREEN) => {
 const SCREEN_OK = screenCorners(PHONE_SCREEN).length === 4 && screenCorners(MONITOR_SCREEN).length === 4;
 
 // the free spot on the bench top for the inner model (scaleView refuses a spot inside a solid)
-export const SCALE_SPOT: P3 = toRoom([32, 4, T], UNI_U);
+export const SCALE_SPOT: P3 = toRoom([46, 20, T], UNI_U);
 // scaleView also refuses it; the sample shows how a topic tests a candidate spot before using it
-export const SCALE_SPOT_FREE = intrusions([SCALE_SPOT, [1, 1, 1]], solidBoxes(LAB)).length === 0;
+const [bowlMin, bowlSize] = boxOf(FRUIT);
+const modelFactor = 4;
+const mountedMin = SCALE_SPOT.map((v, i) => v + bowlMin[i] / modelFactor) as P3;
+const mountedSize = bowlSize.map(v => v / modelFactor) as P3;
+export const SCALE_SPOT_FREE = intrusions([mountedMin, mountedSize], solidBoxes(LAB)).length === 0;
 
 // a scale chain: the lab bench (outer) and, on it, the fruit bowl model (inner, 4 times smaller)
 const SCALE = [
-  {id: 'bench', label: 'стол', box: boxOf(LAB), inner: {at: SCALE_SPOT, factor: 4}, occupied: solidBoxes(LAB), draw: () => <Kit svg={LAB.svg()} />},
+  {id: 'bench', label: 'стол', box: boxOf(LAB), inner: {at: SCALE_SPOT, factor: modelFactor, mounted: true}, occupied: solidBoxes(LAB), draw: () => <Kit svg={LAB.svg()} />},
   {id: 'bowl', label: 'ваза', box: boxOf(FRUIT), draw: () => <Kit svg={FRUIT.svg()} />},
 ];
 
@@ -140,7 +144,7 @@ export const KIT_PAGES: Page[] = [
   // water dripping from the faucet into the sink; the leading drop is coral (drops have the shape of a drop)
   {id: 'drops', coral: 'the falling drop', bleed: 'a close shot of the sink: the bench runs past the frame', A: LAB, svg: () => LAB.svg({}, {extra: particles(P, 'drip', {at: SPOUT, life: 0.3}, 1.05, {lit: true})}), cam: () => camFit(boxCorners(...sinkRoom()), {rect: safeRect(), fill: 0.86})},
   // money moving: coins run along a dotted arc from the bundle of notes to the coral stack
-  {id: 'cash', coral: 'the coin stack', A: CASH, svg: () => CASH.svg({}, {extra: [{name: 'flow.route', at: [15, 10, 10], annotation: true, svg: flowDots(P, MONEY_ARC, 0, {spacing: 3, size: 2, speed: 0})}, ...coinFlow(P, MONEY_ARC, 0.5)]})},
+  {id: 'cash', coral: 'the coin stack', A: CASH, svg: () => CASH.svg({}, {extra: [{name: 'flow.route', bias: -1000, at: [15, 10, 10], annotation: true, svg: flowDots(P, MONEY_ARC, 0, {spacing: 1.4, size: 2.45, tone: 'hi', speed: 0})}, ...coinFlow(P, MONEY_ARC, 0.5)]})},
   // fire under the flask and steam above it, ordered against the bench by ray tests
   {id: 'lab', coral: 'none: the flame is a few pixels when the whole bench is framed (measured 0 %); the zoom and pull-out pages carry it', A: LAB, svg: () => LAB.svgFaded([...particles(P, 'fire', {at: [52, 16, T + 11.6], spread: 1, rate: 24}, 1.4), ...particles(P, 'steam', {at: [52, 16, T + 31], spread: 1.5}, 1.4), ...particles(P, 'gas', {at: [30, 24, T + 6]}, 1)])},
   {id: 'swatches', coral: NO_CORAL, A: SWATCHES, svg: () => SWATCHES.svg({}, {extra: [{name: 'title', at: [0, 0, 0], svg: `<title>${describe(['wood', 'metal', 'glass'])}</title>`, annotation: true}]})},

@@ -28,6 +28,8 @@ import {AnatomySemanticTransitionSample, ANATOMY_SEMANTIC_SECONDS} from './sampl
 import {AnatomyExplanationProductionSample,ANATOMY_EXPLANATION_FRAMES,AnatomyMemoryStreetSample,routeScore} from './samples/AnatomyExplanationProductionSample';
 
 import {SignalStudy, signalFrames} from './samples/craft/SignalStudy';
+import {TimeStudy} from './samples/craft/TimeStudy';
+import {timeFrames} from './samples/craft/TimeScore';
 import {MajorityStudy, majorityFrames} from './samples/craft/MajorityStudy';
 
 export const RemotionRoot: React.FC = () => (
@@ -60,6 +62,7 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="AnatomyPickCarryPlaceDetail" component={AnatomyPickCarryPlaceDetailSample} {...FORMAT} durationInFrames={ANATOMY_PICK_CARRY_SECONDS * FORMAT.fps} />
   <Composition id="AnatomySemanticTransition" component={AnatomySemanticTransitionSample} {...FORMAT} durationInFrames={Math.round(ANATOMY_SEMANTIC_SECONDS * FORMAT.fps)} />
   <Composition id="AnatomyExplanationProduction" component={AnatomyExplanationProductionSample} {...FORMAT} durationInFrames={ANATOMY_EXPLANATION_FRAMES} />
+  <Composition id="AnatomyTimeStudy" component={TimeStudy} {...FORMAT} durationInFrames={timeFrames}/>
   <Composition id="AnatomyMemoryStreet" component={AnatomyMemoryStreetSample} {...FORMAT} durationInFrames={routeScore.totalFrames} />
   <Composition id="AnatomySignalStudy" component={SignalStudy} {...FORMAT} durationInFrames={signalFrames} />
   <Composition id="AnatomyMajorityStudy" component={MajorityStudy} {...FORMAT} durationInFrames={majorityFrames} />

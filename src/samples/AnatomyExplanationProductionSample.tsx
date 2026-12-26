@@ -55,11 +55,11 @@ function GearStory({frame}:{frame:number}){
   <AnatomyGearbox open={sample.state.cover} turns={turn} close={Math.max(0,Math.min(1,(sample.view.scale-1.6)/1.9))}/>
  </AnatomyExplanation>;
 }
-function RouteStory({frame}:{frame:number}){
+export function RouteStory({frame,opening}:{frame:number;opening?:readonly [string,string]}){
  const state=memoryWalkAt(frame);
  const [first,second]=walkClocks(state.scored.at);
  const seconds=(s:number)=>s.toFixed(1).replace('.',',')+' с';
- return <AnatomyExplanation sample={state.scored} kicker={state.scored.beat==='remembered-incident'?'ВОСПОМИНАНИЕ':'ОДНА УЛИЦА'}
+ return <AnatomyExplanation sample={opening?{...state.scored,caption:opening}:state.scored} kicker={state.scored.beat==='remembered-incident'?'ВОСПОМИНАНИЕ':'ОДНА УЛИЦА'}
   instrument={<Instruments names={['Первая прогулка','Вторая прогулка']}
    values={[seconds(first),seconds(second)]} amounts={[first/WALK_DURATION,second/WALK_DURATION]}/>}>
   <AnatomyMemoryStreet state={state}/>

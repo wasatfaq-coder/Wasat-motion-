@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "topic": "time-why",
+  "status": "pending",
+  "sourceSha256": "57b018f74bb84866d52de02b617c0fc5122cfcd773ea4071975929135626d547",
+  "evidenceSha256": "05719db2e9c703ebd10bba892e526b6abbb40f19738871a6702d3097e10a68d2",
+  "predecessorsSha256": null,
+  "reviewer": {
+    "name": null,
+    "kind": null,
+    "independent": false
+  },
+  "openFindings": [],
+  "scenes": [
+    {
+      "id": "scene-01",
+      "matchesStyle": null,
+      "detailsReadable": null,
+      "supportsVisible": null,
+      "noStandIns": null,
+      "diagramHonest": null,
+      "observation": null,
+      "parts": []
+    },
+    {
+      "id": "scene-02",
+      "matchesStyle": null,
+      "detailsReadable": null,
+      "supportsVisible": null,
+      "noStandIns": null,
+      "diagramHonest": null,
+      "observation": null,
+      "parts": []
+    },
+    {
+      "id": "scene-03",
+      "matchesStyle": null,
+      "detailsReadable": null,
+      "supportsVisible": null,
+      "noStandIns": null,
+      "diagramHonest": null,
+      "observation": null,
+      "parts": []
+    },
+    {
+      "id": "scene-04",
+      "matchesStyle": null,
+      "detailsReadable": null,
+      "supportsVisible": null,
+      "noStandIns": null,
+      "diagramHonest": null,
+      "observation": null,
+      "parts": []
+    },
+    {
+      "id": "scene-05",
+      "matchesStyle": null,
+      "detailsReadable": null,
+      "supportsVisible": null,
+      "noStandIns": null,
+      "diagramHonest": null,
+      "observation": null,
+      "parts": []
+    }
+  ],
+  "checks": [],
+  "guide": {
+    "note": "Independent reviewer only. Author model must NOT set independent=true or write appearance.json.",
+    "styleReference": "styles/anatomy/refs/AnatomyUniversal-2.png",
+    "witnessDirectory": "projects/time-why/content/reviews/appearance-frames",
+    "contactSheet": "out/time-why/appearance-contact-sheet.png",
+    "stepsAfterAnimaticApproval": [
+      "1) Complete independent animatic review and save projects/time-why/content/reviews/anatomy-animatic.json",
+      "2) Run: npm run stage:appearance -- --topic time-why --identity",
+      "3) Copy predecessorsSha256 (and verify sourceSha256/evidenceSha256) into projects/time-why/content/reviews/appearance.json",
+      "4) Fill reviewer (independent: true), concrete observations, and boolean flags per scene",
+      "5) Verify with: npm run stage:appearance -- --topic time-why"
+    ],
+    "frames": [
+      {
+        "scene": "scene-01",
+        "frame": 178,
+        "file": "scene-01-action.png"
+      },
+      {
+        "scene": "scene-01",
+        "frame": 340,
+        "file": "scene-01-result.png"
+      },
+      {
+        "scene": "scene-02",
+        "frame": 843,
+        "file": "scene-02-action.png"
+      },
+      {
+        "scene": "scene-02",
+        "frame": 990,
+        "file": "scene-02-result.png"
+      },
+      {
+        "scene": "scene-03",
+        "frame": 1497,
+        "file": "scene-03-action.png"
+      },
+      {
+        "scene": "scene-03",
+        "frame": 1650,
+        "file": "scene-03-result.png"
+      },
+      {
+        "scene": "scene-04",
+        "frame": 2157,
+        "file": "scene-04-action.png"
+      },
+      {
+        "scene": "scene-04",
+        "frame": 2310,
+        "file": "scene-04-result.png"
+      },
+      {
+        "scene": "scene-05",
+        "frame": 2799,
+        "file": "scene-05-action.png"
+      },
+      {
+        "scene": "scene-05",
+        "frame": 2940,
+        "file": "scene-05-result.png"
+      }
+    ]
+  }
+}

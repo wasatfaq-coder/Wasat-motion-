@@ -1,0 +1,317 @@
+{
+  "version": 1,
+  "status": "pending",
+  "planSha256": "acb839250055402b9145a2b02125a63a606caae49a02b337def0c8db705ea665",
+  "draft": {
+    "sha256": "57d36cf2c38efd79de153833fcdc7f6c2e6b03fb60217f75ea61e7f204516c62",
+    "videoFrames": 3240,
+    "fps": 60,
+    "hasAudio": false,
+    "width": 360,
+    "height": 640,
+    "audioStreams": 0,
+    "streamCount": 1,
+    "nominalFps": 60
+  },
+  "reviewer": {
+    "name": null,
+    "kind": null,
+    "independent": false
+  },
+  "cold": {
+    "mutedFirst": false,
+    "width": 360,
+    "height": 640,
+    "retelling": null,
+    "playback": []
+  },
+  "sound": {
+    "actualNarration": null,
+    "playback": [],
+    "unmappedClauses": []
+  },
+  "scenes": [
+    {
+      "id": "scene-01",
+      "firstLook": {
+        "recordedBeforePlan": null,
+        "firstFrame": null,
+        "firstDetail": null,
+        "subject": null,
+        "focusHeld": null,
+        "throughFrame": null,
+        "throughDetail": null,
+        "distracted": null
+      },
+      "beats": [
+        {
+          "id": "gpu-b1",
+          "visual": "unverified",
+          "observed": null,
+          "actionFrame": null,
+          "resultFrame": null,
+          "resultThrough": null
+        }
+      ]
+    },
+    {
+      "id": "scene-02",
+      "firstLook": {
+        "recordedBeforePlan": null,
+        "firstFrame": null,
+        "firstDetail": null,
+        "subject": null,
+        "focusHeld": null,
+        "throughFrame": null,
+        "throughDetail": null,
+        "distracted": null
+      },
+      "beats": [
+        {
+          "id": "gpu-b2",
+          "visual": "unverified",
+          "observed": null,
+          "actionFrame": null,
+          "resultFrame": null,
+          "resultThrough": null
+        }
+      ]
+    },
+    {
+      "id": "scene-03",
+      "firstLook": {
+        "recordedBeforePlan": null,
+        "firstFrame": null,
+        "firstDetail": null,
+        "subject": null,
+        "focusHeld": null,
+        "throughFrame": null,
+        "throughDetail": null,
+        "distracted": null
+      },
+      "beats": [
+        {
+          "id": "gpu-b3",
+          "visual": "unverified",
+          "observed": null,
+          "actionFrame": null,
+          "resultFrame": null,
+          "resultThrough": null
+        }
+      ]
+    },
+    {
+      "id": "scene-04",
+      "firstLook": {
+        "recordedBeforePlan": null,
+        "firstFrame": null,
+        "firstDetail": null,
+        "subject": null,
+        "focusHeld": null,
+        "throughFrame": null,
+        "throughDetail": null,
+        "distracted": null
+      },
+      "beats": [
+        {
+          "id": "gpu-b4",
+          "visual": "unverified",
+          "observed": null,
+          "actionFrame": null,
+          "resultFrame": null,
+          "resultThrough": null
+        }
+      ]
+    },
+    {
+      "id": "scene-05",
+      "firstLook": {
+        "recordedBeforePlan": null,
+        "firstFrame": null,
+        "firstDetail": null,
+        "subject": null,
+        "focusHeld": null,
+        "throughFrame": null,
+        "throughDetail": null,
+        "distracted": null
+      },
+      "beats": [
+        {
+          "id": "gpu-b5",
+          "visual": "unverified",
+          "observed": null,
+          "actionFrame": null,
+          "resultFrame": null,
+          "resultThrough": null
+        }
+      ]
+    },
+    {
+      "id": "scene-06",
+      "firstLook": {
+        "recordedBeforePlan": null,
+        "firstFrame": null,
+        "firstDetail": null,
+        "subject": null,
+        "focusHeld": null,
+        "throughFrame": null,
+        "throughDetail": null,
+        "distracted": null
+      },
+      "beats": [
+        {
+          "id": "gpu-b6",
+          "visual": "unverified",
+          "observed": null,
+          "actionFrame": null,
+          "resultFrame": null,
+          "resultThrough": null
+        }
+      ]
+    }
+  ],
+  "guide": {
+    "readAfterColdPlayback": true,
+    "mode": "silent",
+    "scenes": [
+      {
+        "id": "scene-01",
+        "beats": [
+          {
+            "id": "gpu-b1",
+            "kind": "change",
+            "from": 0,
+            "through": 479,
+            "clause": null,
+            "event": "ev-wireframe-lock",
+            "action": "Каркас треугольников проступает поверх горы и выделяет участок",
+            "result": "На склоне горы зафиксированы каркас треугольников и контрольная область",
+            "before": "Цельный игровой кадр без видимой сетки треугольников",
+            "after": "На склоне горы зафиксированы каркас треугольников и контрольная область"
+          }
+        ],
+        "firstLook": {
+          "subject": "patch-reticle",
+          "beat": "gpu-b1",
+          "sceneFrom": 0,
+          "plannedActionFrame": 30
+        }
+      },
+      {
+        "id": "scene-02",
+        "beats": [
+          {
+            "id": "gpu-b2",
+            "kind": "change",
+            "from": 480,
+            "through": 1019,
+            "clause": null,
+            "event": "ev-vram-arrival",
+            "action": "Пакеты геометрии и текстуры переходят из видеопамяти в один GPU",
+            "result": "Один графический чип принял вершины горы и карту текстуры",
+            "before": "Один графический чип ждёт данные формы и текстуры из видеопамяти",
+            "after": "Один графический чип принял вершины горы и карту текстуры"
+          }
+        ],
+        "firstLook": {
+          "subject": "gpu-intake-latch",
+          "beat": "gpu-b2",
+          "sceneFrom": 480,
+          "plannedActionFrame": 520
+        }
+      },
+      {
+        "id": "scene-03",
+        "beats": [
+          {
+            "id": "gpu-b3",
+            "kind": "change",
+            "from": 1020,
+            "through": 1559,
+            "clause": null,
+            "event": "ev-cells-locked",
+            "action": "Проекция треугольника накрывает сетку и выделяет две контрольные ячейки",
+            "result": "Две ячейки сетки A и B зафиксированы внутри контура горы",
+            "before": "Пустая пиксельная сетка до наложения проекции треугольника",
+            "after": "Две ячейки сетки A и B зафиксированы внутри контура горы"
+          }
+        ],
+        "firstLook": {
+          "subject": "raster-latch",
+          "beat": "gpu-b3",
+          "sceneFrom": 1020,
+          "plannedActionFrame": 1056
+        }
+      },
+      {
+        "id": "scene-04",
+        "beats": [
+          {
+            "id": "gpu-b4",
+            "kind": "change",
+            "from": 1560,
+            "through": 2159,
+            "clause": null,
+            "event": "ev-lanes-sync",
+            "action": "Две каретки одного GPU одновременно проводят ячейки A и B по параллельным дорожкам",
+            "result": "Оба участка завершили расчёт синхронно в один параллельный такт",
+            "before": "Обе выбранные ячейки стоят на входе параллельных дорожек одного GPU",
+            "after": "Оба участка завершили расчёт синхронно в один параллельный такт"
+          }
+        ],
+        "firstLook": {
+          "subject": "simd-latch",
+          "beat": "gpu-b4",
+          "sceneFrom": 1560,
+          "plannedActionFrame": 1608
+        }
+      },
+      {
+        "id": "scene-05",
+        "beats": [
+          {
+            "id": "gpu-b5",
+            "kind": "change",
+            "from": 2160,
+            "through": 2699,
+            "clause": null,
+            "event": "ev-color-computed",
+            "action": "Луч света и образец текстуры склона перемножаются в фрагментном шейдере",
+            "result": "Выбранные ячейки получили точный итоговый цвет с учётом освещения",
+            "before": "Ячейки без итоговой яркости до расчёта света на текстуре",
+            "after": "Выбранные ячейки получили точный итоговый цвет с учётом освещения"
+          }
+        ],
+        "firstLook": {
+          "subject": "shader-latch",
+          "beat": "gpu-b5",
+          "sceneFrom": 2160,
+          "plannedActionFrame": 2196
+        }
+      },
+      {
+        "id": "scene-06",
+        "beats": [
+          {
+            "id": "gpu-b6",
+            "kind": "change",
+            "from": 2700,
+            "through": 3239,
+            "clause": null,
+            "event": "ev-frame-swap",
+            "action": "Окрашенные ячейки встают в буфер кадра, уходят на экран и обновляются при сдвиге камеры",
+            "result": "Цельный кадр появился на экране и сменился новым после сдвига камеры",
+            "before": "Отдельные рассчитанные пиксели ещё не собраны в готовый кадр на экране",
+            "after": "Цельный кадр появился на экране и сменился новым после сдвига камеры"
+          }
+        ],
+        "firstLook": {
+          "subject": "swap-latch",
+          "beat": "gpu-b6",
+          "sceneFrom": 2700,
+          "plannedActionFrame": 2736
+        }
+      }
+    ]
+  }
+}

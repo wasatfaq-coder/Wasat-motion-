@@ -1,0 +1,19 @@
+{
+  "duration": 46,
+  "hook": {"scene": "scene-01", "event": "ev-fork-open", "at": 0.3},
+  "payoff": {"scene": "scene-05", "event": "ev-path-b-win", "at": 41.5},
+  "events": [
+    {"scene": "scene-01", "event": "ev-fork-open", "at": 0.3, "kind": "transfer"},
+    {"scene": "scene-02", "event": "ev-info-follow", "at": 8.27, "kind": "transfer"},
+    {"scene": "scene-03", "event": "ev-norm-yield", "at": 18.23, "kind": "transform"},
+    {"scene": "scene-04", "event": "ev-motive-split", "at": 28.33, "kind": "change"},
+    {"scene": "scene-05", "event": "ev-path-b-win", "at": 37.23, "kind": "result"}
+  ],
+  "holds": [
+    {"from": 0.3, "to": 8.27, "why": "Трое уходят на путь А, а герой останавливается перед выбором"},
+    {"from": 8.27, "to": 18.23, "why": "Без карты герой использует направление тройки как подсказку"},
+    {"from": 18.23, "to": 28.33, "why": "Даже имея ориентир Б, герой уступает под взглядом тройки"},
+    {"from": 28.33, "to": 37.23, "why": "Сравнение двух карточек разделяет подсказку и давление нормы"},
+    {"from": 37.23, "to": 46.0, "why": "На развилке герой удерживает свой ориентир и проходит путь Б"}
+  ]
+}

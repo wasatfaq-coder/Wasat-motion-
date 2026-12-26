@@ -1,5 +1,6 @@
 import {actionEvidence, actionPlanProblems} from './action-evidence.mjs';
 import {spawn} from 'node:child_process';
+import {ffmpegPassthroughArgs} from './ffmpeg-compat.mjs';
 
 // Small grayscale samples of every decoded frame, not timestamp or bitrate proxies.
 const WIDTH = 90,
@@ -190,8 +191,7 @@ export async function inspectExportMotion(file, timeline, register) {
       `scale=${WIDTH}:${HEIGHT}:flags=area,format=gray`,
       '-filter_threads',
       '1',
-      '-fps_mode',
-      'passthrough',
+      ...ffmpegPassthroughArgs(),
       '-threads',
       '1',
       '-f',

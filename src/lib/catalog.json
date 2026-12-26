@@ -75,6 +75,21 @@
       "kind": "kit",
       "module": "src/lib/anatomy-signal.ts",
       "what": "signalNetwork: timed route, junction, delayed branches and receiver arrival"
+    },
+    "cutaway": {
+      "kind": "kit",
+      "module": "src/lib/anatomy-cutaway.ts",
+      "what": "gearbox cutaway, exploded reassembly, section hatching, DetailLens and dual-angle view-cut"
+    },
+    "cascade": {
+      "kind": "kit",
+      "module": "src/lib/anatomy-cascade.ts",
+      "what": "causal signal-to-linear-drive cascade with physical clamp contact and delayed interlock"
+    },
+    "actorMechanism": {
+      "kind": "kit",
+      "module": "src/lib/anatomy-actor-mechanism.ts",
+      "what": "character lever actuation, signal-triggered gate release, and crowd crossing"
     }
   }
 }

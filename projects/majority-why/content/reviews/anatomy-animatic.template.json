@@ -1,0 +1,271 @@
+{
+  "version": 1,
+  "status": "pending",
+  "planSha256": "118f573f8fef0e4ec38fff095b169a57101037c76c9bc6ed24c6c6ae795d5bd0",
+  "draft": {
+    "sha256": "5d4c1d507c18d1db6697eec3c87d3ce5c1c585f4a1a64808bc546cb3ca631619",
+    "videoFrames": 2760,
+    "fps": 60,
+    "hasAudio": false,
+    "width": 360,
+    "height": 640,
+    "audioStreams": 0,
+    "streamCount": 1,
+    "nominalFps": 60
+  },
+  "reviewer": {
+    "name": null,
+    "kind": null,
+    "independent": false
+  },
+  "cold": {
+    "mutedFirst": false,
+    "width": 360,
+    "height": 640,
+    "retelling": null,
+    "playback": []
+  },
+  "sound": {
+    "actualNarration": null,
+    "playback": [],
+    "unmappedClauses": []
+  },
+  "scenes": [
+    {
+      "id": "scene-01",
+      "firstLook": {
+        "recordedBeforePlan": null,
+        "firstFrame": null,
+        "firstDetail": null,
+        "subject": null,
+        "focusHeld": null,
+        "throughFrame": null,
+        "throughDetail": null,
+        "distracted": null
+      },
+      "beats": [
+        {
+          "id": "maj-b1",
+          "visual": "unverified",
+          "observed": null,
+          "actionFrame": null,
+          "resultFrame": null,
+          "resultThrough": null
+        }
+      ]
+    },
+    {
+      "id": "scene-02",
+      "firstLook": {
+        "recordedBeforePlan": null,
+        "firstFrame": null,
+        "firstDetail": null,
+        "subject": null,
+        "focusHeld": null,
+        "throughFrame": null,
+        "throughDetail": null,
+        "distracted": null
+      },
+      "beats": [
+        {
+          "id": "maj-b2",
+          "visual": "unverified",
+          "observed": null,
+          "actionFrame": null,
+          "resultFrame": null,
+          "resultThrough": null
+        }
+      ]
+    },
+    {
+      "id": "scene-03",
+      "firstLook": {
+        "recordedBeforePlan": null,
+        "firstFrame": null,
+        "firstDetail": null,
+        "subject": null,
+        "focusHeld": null,
+        "throughFrame": null,
+        "throughDetail": null,
+        "distracted": null
+      },
+      "beats": [
+        {
+          "id": "maj-b3",
+          "visual": "unverified",
+          "observed": null,
+          "actionFrame": null,
+          "resultFrame": null,
+          "resultThrough": null
+        }
+      ]
+    },
+    {
+      "id": "scene-04",
+      "firstLook": {
+        "recordedBeforePlan": null,
+        "firstFrame": null,
+        "firstDetail": null,
+        "subject": null,
+        "focusHeld": null,
+        "throughFrame": null,
+        "throughDetail": null,
+        "distracted": null
+      },
+      "beats": [
+        {
+          "id": "maj-b4",
+          "visual": "unverified",
+          "observed": null,
+          "actionFrame": null,
+          "resultFrame": null,
+          "resultThrough": null
+        }
+      ]
+    },
+    {
+      "id": "scene-05",
+      "firstLook": {
+        "recordedBeforePlan": null,
+        "firstFrame": null,
+        "firstDetail": null,
+        "subject": null,
+        "focusHeld": null,
+        "throughFrame": null,
+        "throughDetail": null,
+        "distracted": null
+      },
+      "beats": [
+        {
+          "id": "maj-b5",
+          "visual": "unverified",
+          "observed": null,
+          "actionFrame": null,
+          "resultFrame": null,
+          "resultThrough": null
+        }
+      ]
+    }
+  ],
+  "guide": {
+    "readAfterColdPlayback": true,
+    "mode": "silent",
+    "scenes": [
+      {
+        "id": "scene-01",
+        "beats": [
+          {
+            "id": "maj-b1",
+            "kind": "change",
+            "from": 0,
+            "through": 479,
+            "clause": null,
+            "event": "ev-fork-open",
+            "action": "Трое прохожих проходят по пути А, а герой останавливается на развилке",
+            "result": "Трое закрепились на пути А и поставили героя перед выбором А или Б",
+            "before": "Развилка двух путей перед началом движения группы",
+            "after": "Трое закрепились на пути А и поставили героя перед выбором А или Б"
+          }
+        ],
+        "firstLook": {
+          "subject": "fork-latch",
+          "beat": "maj-b1",
+          "sceneFrom": 0,
+          "plannedActionFrame": 18
+        }
+      },
+      {
+        "id": "scene-02",
+        "beats": [
+          {
+            "id": "maj-b2",
+            "kind": "change",
+            "from": 480,
+            "through": 1079,
+            "clause": null,
+            "event": "ev-info-follow",
+            "action": "Герой без ориентира [?] поворачивает вслед за тройкой и идёт на путь А",
+            "result": "Герой прошёл по пути А, приняв направление тройки за подсказку",
+            "before": "У героя карточка без данных [?], а тройка начинает путь по ветке А",
+            "after": "Герой прошёл по пути А, приняв направление тройки за подсказку"
+          }
+        ],
+        "firstLook": {
+          "subject": "info-latch",
+          "beat": "maj-b2",
+          "sceneFrom": 480,
+          "plannedActionFrame": 496
+        }
+      },
+      {
+        "id": "scene-03",
+        "beats": [
+          {
+            "id": "maj-b3",
+            "kind": "change",
+            "from": 1080,
+            "through": 1679,
+            "clause": null,
+            "event": "ev-norm-yield",
+            "action": "Трое оборачиваются с пути А, герой перечёркивает свой ориентир Б и уходит на путь А",
+            "result": "Герой отказался от своего ориентира Б и присоединился к тройке на пути А",
+            "before": "У героя открыт собственный ориентир на путь Б, а трое уже вышли на путь А",
+            "after": "Герой отказался от своего ориентира Б и присоединился к тройке на пути А"
+          }
+        ],
+        "firstLook": {
+          "subject": "norm-latch",
+          "beat": "maj-b3",
+          "sceneFrom": 1080,
+          "plannedActionFrame": 1094
+        }
+      },
+      {
+        "id": "scene-04",
+        "beats": [
+          {
+            "id": "maj-b4",
+            "kind": "change",
+            "from": 1680,
+            "through": 2219,
+            "clause": null,
+            "event": "ev-motive-split",
+            "action": "Один внешний шаг расходится на две карточки: поиск подсказки [?] и уступку [Б → А]",
+            "result": "Оба мотива разведены наглядно: нехватка данных против желания не выделяться",
+            "before": "Верхний блок фиксирует одинаковое внешнее действие — поворот на путь А",
+            "after": "Оба мотива разведены наглядно: нехватка данных против желания не выделяться"
+          }
+        ],
+        "firstLook": {
+          "subject": "contrast-latch",
+          "beat": "maj-b4",
+          "sceneFrom": 1680,
+          "plannedActionFrame": 1700
+        }
+      },
+      {
+        "id": "scene-05",
+        "beats": [
+          {
+            "id": "maj-b5",
+            "kind": "change",
+            "from": 2220,
+            "through": 2759,
+            "clause": null,
+            "event": "ev-path-b-win",
+            "action": "Герой сохраняет карточку Б активной и проходит путь Б отдельно от тройки",
+            "result": "Герой довёл собственный выбор до конца пути Б, закрыв вопрос развилки",
+            "before": "Тройка снова уходит на путь А, а герой держит свой ориентир Б на развилке",
+            "after": "Герой довёл собственный выбор до конца пути Б, закрыв вопрос развилки"
+          }
+        ],
+        "firstLook": {
+          "subject": "dissent-latch",
+          "beat": "maj-b5",
+          "sceneFrom": 2220,
+          "plannedActionFrame": 2234
+        }
+      }
+    ]
+  }
+}

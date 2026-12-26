@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import {tsImport} from 'tsx/esm/api';
-import {createElement} from 'react';
-import {renderToStaticMarkup} from 'react-dom/server';
+import {require as tsRequire} from 'tsx/cjs/api';
 import {ball, orientedBox} from '../src/vendor/anatomy/audit.mjs';
 import {jointTracker} from './lib/mechanical-joints.mjs';
 
+const {createElement} = tsRequire('react', import.meta.url);
+const {renderToStaticMarkup} = tsRequire('react-dom/server', import.meta.url);
 const {crank: D, crankPose, crankJoints} = await tsImport('../src/lib/anatomy-crank.ts', import.meta.url);
-const {AnatomyCrank} = await tsImport('../src/components/AnatomyCrank.tsx', import.meta.url);
-const {crankStudy, crankFrames, CrankFrame} = await tsImport('../src/samples/craft/CrankStudy.tsx', import.meta.url);
+const {AnatomyCrank} = tsRequire('../src/components/AnatomyCrank.tsx', import.meta.url);
+const {crankStudy, crankFrames, CrankFrame} = tsRequire('../src/samples/craft/CrankStudy.tsx', import.meta.url);
 const {detailView} = await tsImport('../src/lib/anatomy-art.ts', import.meta.url);
 const {SAFE, ZONES} = await tsImport('../src/theme/layout.ts', import.meta.url);
 const {FORMAT} = await tsImport('../src/theme/format.ts', import.meta.url);

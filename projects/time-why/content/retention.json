@@ -1,0 +1,19 @@
+{
+  "duration": 54,
+  "hook": {"scene": "scene-01", "event": "ev-walk-contrast", "at": 0.27},
+  "payoff": {"scene": "scene-05", "event": "ev-clock-payoff", "at": 49.0},
+  "events": [
+    {"scene": "scene-01", "event": "ev-walk-contrast", "at": 0.27, "kind": "reveal"},
+    {"scene": "scene-02", "event": "ev-frames-fold", "at": 11.6, "kind": "transform"},
+    {"scene": "scene-03", "event": "ev-survey-gap", "at": 22.4, "kind": "selection"},
+    {"scene": "scene-04", "event": "ev-hypothesis-grid", "at": 33.4, "kind": "change"},
+    {"scene": "scene-05", "event": "ev-clock-payoff", "at": 44.3, "kind": "result"}
+  ],
+  "holds": [
+    {"from": 0.27, "to": 11.6, "why": "Две равные шестисекундные прогулки по одной улице дают разный след"},
+    {"from": 11.6, "to": 22.4, "why": "Шесть однотипных кадров рутины складываются в узкую стопку памяти"},
+    {"from": 22.4, "to": 33.4, "why": "Опрос 1 865 человек отделяет ровный прошлый год от быстрого десятилетия"},
+    {"from": 33.4, "to": 44.3, "why": "Два расписания показывают рабочую гипотезу о плотности новизны"},
+    {"from": 44.3, "to": 54.0, "why": "Ровный ход часов сопоставлен с разной длиной ленты воспоминаний"}
+  ]
+}

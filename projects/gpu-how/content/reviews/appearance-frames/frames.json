@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "author": "Wasat Motion",
+  "styleReference": "AnatomyUniversal-2.png",
+  "frames": [
+    {
+      "scene": "scene-01",
+      "frame": 135,
+      "file": "scene-01-action.png"
+    },
+    {
+      "scene": "scene-01",
+      "frame": 240,
+      "file": "scene-01-result.png"
+    },
+    {
+      "scene": "scene-02",
+      "frame": 635,
+      "file": "scene-02-action.png"
+    },
+    {
+      "scene": "scene-02",
+      "frame": 750,
+      "file": "scene-02-result.png"
+    },
+    {
+      "scene": "scene-03",
+      "frame": 1168,
+      "file": "scene-03-action.png"
+    },
+    {
+      "scene": "scene-03",
+      "frame": 1280,
+      "file": "scene-03-result.png"
+    },
+    {
+      "scene": "scene-04",
+      "frame": 1734,
+      "file": "scene-04-action.png"
+    },
+    {
+      "scene": "scene-04",
+      "frame": 1860,
+      "file": "scene-04-result.png"
+    },
+    {
+      "scene": "scene-05",
+      "frame": 2308,
+      "file": "scene-05-action.png"
+    },
+    {
+      "scene": "scene-05",
+      "frame": 2420,
+      "file": "scene-05-result.png"
+    },
+    {
+      "scene": "scene-06",
+      "frame": 2853,
+      "file": "scene-06-action.png"
+    },
+    {
+      "scene": "scene-06",
+      "frame": 2970,
+      "file": "scene-06-result.png"
+    }
+  ]
+}

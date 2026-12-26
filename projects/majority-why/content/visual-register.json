@@ -1,0 +1,292 @@
+{
+  "releasePolicyVersion": 1,
+  "scopePolicyVersion": 1,
+  "explanationSelection": {"required": true},
+  "productionFlowVersion": 1,
+  "productionPilot": {"required": true, "version": 1},
+  "appearancePolicyVersion": 1,
+  "appearancePreflight": {"required": true, "version": 1},
+  "frameDeterminism": {"required": true, "version": 1},
+  "defectEvidence": {"required": true, "version": 1},
+  "phoneAudioReview": {"required": true, "version": 1},
+  "codeOnlyVisuals": {"required": true, "characters": []},
+  "screenCopy": {"noMetaLabels": true},
+  "referenceFidelity": {"required": true, "objects": []},
+  "mechanismCraft": {"required": true},
+  "kinematics": {"required": true, "guide": "docs/anatomy-scene-review.md"},
+  "objectBuild": {"required": true},
+  "anatomyStyle": {"required": true},
+  "constructionDetail": {"required": true, "guide": "docs/anatomy-construction-detail.md"},
+  "facelessQA": {"required": true},
+  "poseContactQA": {"required": true},
+  "progression": {
+    "required": true,
+    "scenes": {
+      "scene-01": {"goal": "Показать развилку и уход тройки на путь А", "gives": "Вопрос выбора героя"},
+      "scene-02": {"goal": "Показать информационную конформность без карты", "gives": "Первый мотив — подсказка"},
+      "scene-03": {"goal": "Показать нормативную уступку при знании пути Б", "gives": "Второй мотив — принадлежность"},
+      "scene-04": {"goal": "Развести два мотива одного внешнего шага", "gives": "Чёткое различие причин"},
+      "scene-05": {"goal": "Показать независимый проход героя по пути Б", "gives": "Развязку исходного вопроса"}
+    }
+  },
+  "coralMeaning": "главный герой, его личный ориентир Б и активное решение на развилке",
+  "chapters": [
+    {"n": 1, "title": "Развилка", "field": "light"},
+    {"n": 2, "title": "Подсказка", "field": "light"},
+    {"n": 3, "title": "Принадлежность", "field": "light"},
+    {"n": 4, "title": "Различие и свой шаг", "field": "light"}
+  ],
+  "scenes": {
+    "scene-01": {
+      "chapter": 1,
+      "mode": "schematic",
+      "location": "majority-fork-opening",
+      "coral": true,
+      "realObjects": [],
+      "objects": [],
+      "visualLayers": [
+        {"id": "fork-isometric", "kind": "diagram", "flatReason": "Schematic social-choice diagram on an isometric fork platform with stylized faceless crowd figures."}
+      ],
+      "constructionDetail": {
+        "version": 1,
+        "parts": [],
+        "flatReason": "Schematic isometric fork stage framing three passers-by on Path A and the hero at the split.",
+        "handoff": {"kind": "new", "why": "Opening scene establishes the fork, Path A, Path B, and the 3-to-1 choice."}
+      },
+      "scopeResults": [
+        {"unit": "fork-question", "event": "ev-fork-open", "outcome": "Трое прохожих уходят по пути А и ставят героя перед выбором"}
+      ]
+    },
+    "scene-02": {
+      "chapter": 2,
+      "mode": "schematic",
+      "location": "majority-fork-informational",
+      "transition": "bridge-object",
+      "coral": true,
+      "realObjects": [],
+      "objects": [],
+      "visualLayers": [
+        {"id": "info-fork", "kind": "diagram", "flatReason": "Schematic behavioral diagram illustrating informational conformity with an explicit blank [?] cue card."}
+      ],
+      "constructionDetail": {
+        "version": 1,
+        "parts": [],
+        "flatReason": "Schematic fork diagram pairing the hero's empty [?] marker with following the trio onto Path A.",
+        "handoff": {"kind": "new", "from": "scene-01", "why": "Keeps the exact fork geometry and introduces the no-data [?] informational condition."}
+      },
+      "scopeResults": [
+        {"unit": "info-conformity", "event": "ev-info-follow", "outcome": "Не зная маршрута, герой доверяет тройке и выбирает путь А"}
+      ]
+    },
+    "scene-03": {
+      "chapter": 3,
+      "mode": "schematic",
+      "location": "majority-fork-normative",
+      "transition": "bridge-object",
+      "coral": true,
+      "realObjects": [],
+      "objects": [],
+      "visualLayers": [
+        {"id": "norm-fork", "kind": "diagram", "flatReason": "Schematic behavioral diagram illustrating normative conformity where an explicit Path B marker is overridden."}
+      ],
+      "constructionDetail": {
+        "version": 1,
+        "parts": [],
+        "flatReason": "Schematic fork diagram showing the hero crossing out personal marker B under the trio's gaze.",
+        "handoff": {"kind": "new", "from": "scene-02", "why": "Replays the same fork with one changed variable: the hero now holds an explicit Path B cue."}
+      },
+      "scopeResults": [
+        {"unit": "norm-conformity", "event": "ev-norm-yield", "outcome": "Зная свой ориентир Б, герой поворачивает на путь А ради принадлежности"}
+      ]
+    },
+    "scene-04": {
+      "chapter": 4,
+      "mode": "schematic",
+      "location": "majority-motive-comparison",
+      "transition": "morph-to-scheme",
+      "coral": true,
+      "realObjects": [],
+      "objects": [],
+      "visualLayers": [
+        {"id": "motive-board", "kind": "diagram", "flatReason": "2D dual-track schematic splitting one outward Path A step into informational vs normative cards."}
+      ],
+      "constructionDetail": {
+        "version": 1,
+        "parts": [],
+        "flatReason": "2D comparison diagram carrying the [?] and [Б -> А] markers into parallel explanatory cards.",
+        "handoff": {"kind": "new", "from": "scene-03", "why": "Places both observed Path A outcomes side-by-side to distinguish their underlying motives."}
+      },
+      "scopeResults": [
+        {"unit": "motive-contrast", "event": "ev-motive-split", "outcome": "Сравнение двух дорожек разделяет поиск подсказки и страх оказаться одному"}
+      ]
+    },
+    "scene-05": {
+      "chapter": 4,
+      "mode": "schematic",
+      "location": "majority-fork-independent",
+      "transition": "pull-out",
+      "coral": true,
+      "realObjects": [],
+      "objects": [],
+      "visualLayers": [
+        {"id": "independent-fork", "kind": "diagram", "flatReason": "Schematic fork closing scene showing the hero retaining marker B and walking Path B independently."}
+      ],
+      "constructionDetail": {
+        "version": 1,
+        "parts": [],
+        "flatReason": "Schematic fork payoff returning to the initial intersection with an independent Path B trajectory.",
+        "handoff": {"kind": "new", "from": "scene-04", "why": "Applies the clarified distinction back to the fork so the hero holds Path B."}
+      },
+      "scopeResults": [
+        {"unit": "independent-choice", "event": "ev-path-b-win", "outcome": "Герой удерживает свой ориентир и проходит путь Б независимо от группы"}
+      ]
+    }
+  },
+  "mechanisms": {},
+  "heroes": ["majority-fork-hero"],
+  "locationReuse": [],
+  "eventDirection": {
+    "required": true,
+    "verticalStaging": true,
+    "directorCard": {"required": true, "finishRequired": true},
+    "demonstrations": {"enabled": true, "noteIfUnused": "Controlled fork replays isolate informational vs normative motives via one explicit cue change."},
+    "trackSync": {"enabled": true, "mode": "silent"},
+    "presentation": {
+      "enabled": true,
+      "mainQuestion": "Почему человек на развилке повторяет выбор группы?",
+      "visualAnswer": "Один и тот же шаг на путь А возникает из поиска подсказки [?] или уступки норме [Б → А], а опора на свой ориентир открывает путь Б.",
+      "openingProof": "В первые две секунды трое уходят по пути А и ставят героя на развилке перед выбором."
+    },
+    "referenceGate": {
+      "enabled": true,
+      "mode": "silent",
+      "maker": "Wasat Motion",
+      "references": ["docs/anatomy-roadmap.md"],
+      "targets": ["question-timing", "active-objects", "detail-and-staging", "phone-legibility", "word-action", "visible-result"]
+    },
+    "storySeries": {
+      "enabled": true,
+      "opening": "scene-01",
+      "handoffs": [
+        {"from": "scene-01", "to": "scene-02", "carry": "развилка А/Б и тройка на пути А"},
+        {"from": "scene-02", "to": "scene-03", "carry": "тот же шаг на путь А со сменой ориентира героя"},
+        {"from": "scene-03", "to": "scene-04", "carry": "карточки [?] и [Б → А] для прямого сопоставления"},
+        {"from": "scene-04", "to": "scene-05", "carry": "осознанный ориентир Б обратно на развилку"}
+      ],
+      "noCarryReason": null
+    },
+    "animatic": {"required": true, "firstLookRequired": true},
+    "questionChain": {
+      "required": true,
+      "hook": "scene-01/ev-fork-open",
+      "close": "scene-05/ev-path-b-win"
+    },
+    "scenes": {
+      "scene-01": {
+        "focalSubject": "fork-latch",
+        "directorCard": {"event": "ev-fork-open"},
+        "events": [
+          {
+            "id": "ev-fork-open",
+            "kind": "transfer",
+            "frame": 18,
+            "resultFrame": 240,
+            "evidenceBox": [48, 1500, 240, 1656],
+            "change": {"anchor": "fork-latch", "focus": {"part": "fork-latch"}, "visibleThrough": 460},
+            "resultWitness": {"part": "fork-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
+            "input": "Развилка двух путей перед началом движения группы",
+            "action": "Трое прохожих проходят по пути А, а герой останавливается на развилке",
+            "result": "Трое закрепились на пути А и поставили героя перед выбором А или Б"
+          }
+        ],
+        "referenceBeats": [
+          {"id": "maj-b1", "kind": "change", "event": "ev-fork-open", "from": 0, "through": 479, "before": "Развилка двух путей перед началом движения группы", "after": "Трое закрепились на пути А и поставили героя перед выбором А или Б"}
+        ]
+      },
+      "scene-02": {
+        "focalSubject": "info-latch",
+        "directorCard": {"event": "ev-info-follow"},
+        "events": [
+          {
+            "id": "ev-info-follow",
+            "kind": "transfer",
+            "frame": 16,
+            "resultFrame": 300,
+            "evidenceBox": [48, 1500, 240, 1656],
+            "change": {"anchor": "info-latch", "focus": {"part": "info-latch"}, "visibleThrough": 580},
+            "resultWitness": {"part": "info-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
+            "input": "У героя карточка без данных [?], а тройка начинает путь по ветке А",
+            "action": "Герой без ориентира [?] поворачивает вслед за тройкой и идёт на путь А",
+            "result": "Герой прошёл по пути А, приняв направление тройки за подсказку"
+          }
+        ],
+        "referenceBeats": [
+          {"id": "maj-b2", "kind": "change", "event": "ev-info-follow", "from": 0, "through": 599, "before": "У героя карточка без данных [?], а тройка начинает путь по ветке А", "after": "Герой прошёл по пути А, приняв направление тройки за подсказку"}
+        ]
+      },
+      "scene-03": {
+        "focalSubject": "norm-latch",
+        "directorCard": {"event": "ev-norm-yield"},
+        "events": [
+          {
+            "id": "ev-norm-yield",
+            "kind": "transform",
+            "frame": 14,
+            "resultFrame": 310,
+            "evidenceBox": [48, 1500, 240, 1656],
+            "change": {"anchor": "norm-latch", "focus": {"part": "norm-latch"}, "visibleThrough": 580},
+            "resultWitness": {"part": "norm-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
+            "input": "У героя открыт собственный ориентир на путь Б, а трое уже вышли на путь А",
+            "action": "Трое оборачиваются с пути А, герой перечёркивает свой ориентир Б и уходит на путь А",
+            "result": "Герой отказался от своего ориентира Б и присоединился к тройке на пути А"
+          }
+        ],
+        "referenceBeats": [
+          {"id": "maj-b3", "kind": "change", "event": "ev-norm-yield", "from": 0, "through": 599, "before": "У героя открыт собственный ориентир на путь Б, а трое уже вышли на путь А", "after": "Герой отказался от своего ориентира Б и присоединился к тройке на пути А"}
+        ]
+      },
+      "scene-04": {
+        "focalSubject": "contrast-latch",
+        "directorCard": {"event": "ev-motive-split"},
+        "events": [
+          {
+            "id": "ev-motive-split",
+            "kind": "change",
+            "frame": 20,
+            "resultFrame": 270,
+            "evidenceBox": [48, 1500, 240, 1656],
+            "change": {"anchor": "contrast-latch", "focus": {"part": "contrast-latch"}, "visibleThrough": 520},
+            "resultWitness": {"part": "contrast-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
+            "input": "Верхний блок фиксирует одинаковое внешнее действие — поворот на путь А",
+            "action": "Один внешний шаг расходится на две карточки: поиск подсказки [?] и уступку [Б → А]",
+            "result": "Оба мотива разведены наглядно: нехватка данных против желания не выделяться"
+          }
+        ],
+        "referenceBeats": [
+          {"id": "maj-b4", "kind": "change", "event": "ev-motive-split", "from": 0, "through": 539, "before": "Верхний блок фиксирует одинаковое внешнее действие — поворот на путь А", "after": "Оба мотива разведены наглядно: нехватка данных против желания не выделяться"}
+        ]
+      },
+      "scene-05": {
+        "focalSubject": "dissent-latch",
+        "directorCard": {"event": "ev-path-b-win"},
+        "events": [
+          {
+            "id": "ev-path-b-win",
+            "kind": "result",
+            "frame": 14,
+            "resultFrame": 270,
+            "evidenceBox": [48, 1500, 240, 1656],
+            "change": {"anchor": "dissent-latch", "focus": {"part": "dissent-latch"}, "visibleThrough": 520},
+            "resultWitness": {"part": "dissent-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
+            "input": "Тройка снова уходит на путь А, а герой держит свой ориентир Б на развилке",
+            "action": "Герой сохраняет карточку Б активной и проходит путь Б отдельно от тройки",
+            "result": "Герой довёл собственный выбор до конца пути Б, закрыв вопрос развилки"
+          }
+        ],
+        "referenceBeats": [
+          {"id": "maj-b5", "kind": "change", "event": "ev-path-b-win", "from": 0, "through": 539, "before": "Тройка снова уходит на путь А, а герой держит свой ориентир Б на развилке", "after": "Герой довёл собственный выбор до конца пути Б, закрыв вопрос развилки"}
+        ]
+      }
+    }
+  }
+}

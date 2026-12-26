@@ -4,6 +4,9 @@ import {UNI_P as P} from '../../src/samples/kit/projection';
 import {CrankFrame} from '../../src/samples/craft/CrankStudy';
 import {SwitchStudy} from '../../src/samples/craft/SwitchStudy';
 import {SignalFrame} from '../../src/samples/craft/SignalStudy';
+import {CutawayFrame} from '../../src/samples/craft/CutawayStudy';
+import {CascadeFrame} from '../../src/samples/craft/CascadeStudy';
+import {ActorMechanismFrame} from '../../src/samples/craft/ActorMechanismStudy';
 import {AnatomyFacelessActor} from '../../src/components/AnatomyFacelessActor';
 import {memoryWalkAt} from '../../src/lib/anatomy-memory-walk';
 import {solve} from '../../src/lib/rig';
@@ -46,6 +49,9 @@ const extra = [
   () => <Detail id="swatches" box={[[0, 0, 0], [3.2, 1.6, 0.6]]}/>,
   () => <Walker frame={121}/>,
   () => <Walker frame={131}/>,
+  () => <CutawayFrame frame={340}/>,
+  () => <CascadeFrame frame={250}/>,
+  () => <ActorMechanismFrame frame={160}/>,
 ];
 function Catalogue() {
   const index = useCurrentFrame() - KIT_PAGES.length;

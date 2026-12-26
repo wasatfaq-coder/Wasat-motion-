@@ -1,0 +1,96 @@
+{
+  "audioMode": "silent",
+  "mainClaim": "gpu-parallel-simd",
+  "scenes": [
+    {
+      "id": "scene-01",
+      "unit": "frame-problem",
+      "source": ["gpu-pipeline-stages"],
+      "durationInFrames": 480,
+      "beats": [
+        {"id": "wireframe-start", "frame": 30},
+        {"id": "wireframe-lock", "frame": 240}
+      ],
+      "fragments": [
+        {"display": "Кадр не хранится готовым.", "startFrame": 0},
+        {"display": "Сцена раскладывается на треугольники.", "startFrame": 120},
+        {"display": "Отмечены два участка горы.", "startFrame": 240}
+      ]
+    },
+    {
+      "id": "scene-02",
+      "unit": "hardware-inside",
+      "source": ["gpu-memory-bus"],
+      "durationInFrames": 540,
+      "beats": [
+        {"id": "vram-read", "frame": 40},
+        {"id": "vram-arrival", "frame": 270}
+      ],
+      "fragments": [
+        {"display": "Внутри платы один графический чип.", "startFrame": 0},
+        {"display": "Он читает вершины из видеопамяти.", "startFrame": 140},
+        {"display": "Форма и текстура приняты чипом.", "startFrame": 270}
+      ]
+    },
+    {
+      "id": "scene-03",
+      "unit": "raster-grid",
+      "source": ["gpu-rasterization"],
+      "durationInFrames": 540,
+      "beats": [
+        {"id": "raster-project", "frame": 36},
+        {"id": "cells-locked", "frame": 260}
+      ],
+      "fragments": [
+        {"display": "Треугольник ложится на сетку.", "startFrame": 0},
+        {"display": "Сетка проверяет накрытые пиксели.", "startFrame": 130},
+        {"display": "Выбраны контрольные ячейки A и B.", "startFrame": 260}
+      ]
+    },
+    {
+      "id": "scene-04",
+      "unit": "parallel-lanes",
+      "source": ["gpu-parallel-simd"],
+      "durationInFrames": 600,
+      "beats": [
+        {"id": "lanes-launch", "frame": 48},
+        {"id": "lanes-sync", "frame": 300}
+      ],
+      "fragments": [
+        {"display": "Один чип ведёт две дорожки.", "startFrame": 0},
+        {"display": "Оба участка идут одновременно.", "startFrame": 150},
+        {"display": "Расчёт завершён в один такт.", "startFrame": 300}
+      ]
+    },
+    {
+      "id": "scene-05",
+      "unit": "shade-light",
+      "source": ["gpu-fragment-shader"],
+      "durationInFrames": 540,
+      "beats": [
+        {"id": "shade-mix", "frame": 36},
+        {"id": "color-computed", "frame": 260}
+      ],
+      "fragments": [
+        {"display": "Шейдер берёт текстуру склона.", "startFrame": 0},
+        {"display": "Угол света меняет яркость.", "startFrame": 130},
+        {"display": "Каждая ячейка получает свой цвет.", "startFrame": 260}
+      ]
+    },
+    {
+      "id": "scene-06",
+      "unit": "buffer-output",
+      "source": ["gpu-framebuffer-swap"],
+      "durationInFrames": 540,
+      "beats": [
+        {"id": "buffer-pack", "frame": 36},
+        {"id": "frame-swap", "frame": 270}
+      ],
+      "fragments": [
+        {"display": "Пиксели собираются в буфере кадра.", "startFrame": 0},
+        {"display": "Готовый кадр уходит на экран.", "startFrame": 135},
+        {"display": "Сдвиг камеры меняет кадр.", "startFrame": 270}
+      ]
+    }
+  ]
+}

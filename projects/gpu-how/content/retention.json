@@ -1,0 +1,21 @@
+{
+  "duration": 54,
+  "hook": {"scene": "scene-01", "event": "ev-wireframe-lock", "at": 0.5},
+  "payoff": {"scene": "scene-06", "event": "ev-frame-swap", "at": 49.5},
+  "events": [
+    {"scene": "scene-01", "event": "ev-wireframe-lock", "at": 0.5, "kind": "reveal"},
+    {"scene": "scene-02", "event": "ev-vram-arrival", "at": 8.67, "kind": "transfer"},
+    {"scene": "scene-03", "event": "ev-cells-locked", "at": 17.6, "kind": "selection"},
+    {"scene": "scene-04", "event": "ev-lanes-sync", "at": 26.8, "kind": "change"},
+    {"scene": "scene-05", "event": "ev-color-computed", "at": 36.6, "kind": "transform"},
+    {"scene": "scene-06", "event": "ev-frame-swap", "at": 45.6, "kind": "result"}
+  ],
+  "holds": [
+    {"from": 0.5, "to": 8.67, "why": "Зритель считывает треугольный каркас и фиксацию контрольного участка горы"},
+    {"from": 8.67, "to": 17.6, "why": "Пакеты геометрии и текстуры проходят из видеопамяти в один графический чип"},
+    {"from": 17.6, "to": 26.8, "why": "Проекция треугольника проходит по сетке и фиксирует ячейки A и B"},
+    {"from": 26.8, "to": 36.6, "why": "Две каретки синхронно проходят параллельные дорожки одного GPU"},
+    {"from": 36.6, "to": 45.6, "why": "Текстура склона и свет рассчитывают итоговый оттенок ячеек"},
+    {"from": 45.6, "to": 54.0, "why": "Буфер уходит на экран и пересчитывает кадр после сдвига камеры"}
+  ]
+}

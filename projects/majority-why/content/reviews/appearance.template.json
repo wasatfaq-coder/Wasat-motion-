@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "topic": "majority-why",
+  "status": "pending",
+  "sourceSha256": "a0c9f5052d308c814acf3c37bbfa706183dd02b6ec7514241df22f795f681680",
+  "evidenceSha256": "5635cd2a157d4aef321d6074b4d47d212461690b0c71fb6b6f30edf9edf1b306",
+  "predecessorsSha256": null,
+  "reviewer": {
+    "name": null,
+    "kind": null,
+    "independent": false
+  },
+  "openFindings": [],
+  "scenes": [
+    {
+      "id": "scene-01",
+      "matchesStyle": null,
+      "detailsReadable": null,
+      "supportsVisible": null,
+      "noStandIns": null,
+      "diagramHonest": null,
+      "observation": null,
+      "parts": []
+    },
+    {
+      "id": "scene-02",
+      "matchesStyle": null,
+      "detailsReadable": null,
+      "supportsVisible": null,
+      "noStandIns": null,
+      "diagramHonest": null,
+      "observation": null,
+      "parts": []
+    },
+    {
+      "id": "scene-03",
+      "matchesStyle": null,
+      "detailsReadable": null,
+      "supportsVisible": null,
+      "noStandIns": null,
+      "diagramHonest": null,
+      "observation": null,
+      "parts": []
+    },
+    {
+      "id": "scene-04",
+      "matchesStyle": null,
+      "detailsReadable": null,
+      "supportsVisible": null,
+      "noStandIns": null,
+      "diagramHonest": null,
+      "observation": null,
+      "parts": []
+    },
+    {
+      "id": "scene-05",
+      "matchesStyle": null,
+      "detailsReadable": null,
+      "supportsVisible": null,
+      "noStandIns": null,
+      "diagramHonest": null,
+      "observation": null,
+      "parts": []
+    }
+  ],
+  "checks": [],
+  "guide": {
+    "note": "Independent reviewer only. Author model must NOT set independent=true or write appearance.json.",
+    "styleReference": "styles/anatomy/refs/AnatomyUniversal-2.png",
+    "witnessDirectory": "projects/majority-why/content/reviews/appearance-frames",
+    "contactSheet": "out/majority-why/appearance-contact-sheet.png",
+    "stepsAfterAnimaticApproval": [
+      "1) Complete independent animatic review and save projects/majority-why/content/reviews/anatomy-animatic.json",
+      "2) Run: npm run stage:appearance -- --topic majority-why --identity",
+      "3) Copy predecessorsSha256 (and verify sourceSha256/evidenceSha256) into projects/majority-why/content/reviews/appearance.json",
+      "4) Fill reviewer (independent: true), concrete observations, and boolean flags per scene",
+      "5) Verify with: npm run stage:appearance -- --topic majority-why"
+    ],
+    "frames": [
+      {
+        "scene": "scene-01",
+        "frame": 129,
+        "file": "scene-01-action.png"
+      },
+      {
+        "scene": "scene-01",
+        "frame": 240,
+        "file": "scene-01-result.png"
+      },
+      {
+        "scene": "scene-02",
+        "frame": 638,
+        "file": "scene-02-action.png"
+      },
+      {
+        "scene": "scene-02",
+        "frame": 780,
+        "file": "scene-02-result.png"
+      },
+      {
+        "scene": "scene-03",
+        "frame": 1242,
+        "file": "scene-03-action.png"
+      },
+      {
+        "scene": "scene-03",
+        "frame": 1390,
+        "file": "scene-03-result.png"
+      },
+      {
+        "scene": "scene-04",
+        "frame": 1825,
+        "file": "scene-04-action.png"
+      },
+      {
+        "scene": "scene-04",
+        "frame": 1950,
+        "file": "scene-04-result.png"
+      },
+      {
+        "scene": "scene-05",
+        "frame": 2362,
+        "file": "scene-05-action.png"
+      },
+      {
+        "scene": "scene-05",
+        "frame": 2490,
+        "file": "scene-05-result.png"
+      }
+    ]
+  }
+}

@@ -1,0 +1,292 @@
+{
+  "releasePolicyVersion": 1,
+  "scopePolicyVersion": 1,
+  "explanationSelection": {"required": true},
+  "productionFlowVersion": 1,
+  "productionPilot": {"required": true, "version": 1},
+  "appearancePolicyVersion": 1,
+  "appearancePreflight": {"required": true, "version": 1},
+  "frameDeterminism": {"required": true, "version": 1},
+  "defectEvidence": {"required": true, "version": 1},
+  "phoneAudioReview": {"required": true, "version": 1},
+  "codeOnlyVisuals": {"required": true, "characters": []},
+  "screenCopy": {"noMetaLabels": true},
+  "referenceFidelity": {"required": true, "objects": []},
+  "mechanismCraft": {"required": true},
+  "kinematics": {"required": true, "guide": "docs/anatomy-scene-review.md"},
+  "objectBuild": {"required": true},
+  "anatomyStyle": {"required": true},
+  "constructionDetail": {"required": true, "guide": "docs/anatomy-construction-detail.md"},
+  "facelessQA": {"required": true},
+  "poseContactQA": {"required": true},
+  "progression": {
+    "required": true,
+    "scenes": {
+      "scene-01": {"goal": "Показать две 6-секундные прогулки с разным числом событий", "gives": "Контраст часов и памяти"},
+      "scene-02": {"goal": "Показать сжатие однотипных кадров в узкую стопку", "gives": "Механизм плотности памяти"},
+      "scene-03": {"goal": "Показать реальные данные опроса 1 865 человек", "gives": "Разрыв года и десятилетия"},
+      "scene-04": {"goal": "Показать рабочую гипотезу новизны с честной оговоркой", "gives": "Различие вех без догмы"},
+      "scene-05": {"goal": "Сопоставить ровные часы с разной длиной ленты памяти", "gives": "Ответ на исходный вопрос"}
+    }
+  },
+  "coralMeaning": "новые различимые события, возрастной сдвиг десятилетия и активный ход времени",
+  "chapters": [
+    {"n": 1, "title": "Две прогулки", "field": "light"},
+    {"n": 2, "title": "Сжатие повторов", "field": "light"},
+    {"n": 3, "title": "Данные и гипотеза", "field": "light"},
+    {"n": 4, "title": "Часы и память", "field": "light"}
+  ],
+  "scenes": {
+    "scene-01": {
+      "chapter": 1,
+      "mode": "schematic",
+      "location": "time-memory-street-walks",
+      "coral": true,
+      "realObjects": [],
+      "objects": [],
+      "visualLayers": [
+        {"id": "memory-street-panel", "kind": "diagram", "flatReason": "Framed isometric street comparison paired with synchronized 6.0s clock bars."}
+      ],
+      "constructionDetail": {
+        "version": 1,
+        "parts": [],
+        "flatReason": "Framed street replay with paired 6.0s timers contrasting zero vs bakery-opening events.",
+        "handoff": {"kind": "new", "why": "Opening scene introduces equal physical duration vs unequal remembered events."}
+      },
+      "scopeResults": [
+        {"unit": "two-walks", "event": "ev-walk-contrast", "outcome": "Две шестисекундные прогулки оставляют разное число различимых событий"}
+      ]
+    },
+    "scene-02": {
+      "chapter": 2,
+      "mode": "schematic",
+      "location": "time-memory-filmstrip-compression",
+      "transition": "morph-to-scheme",
+      "coral": true,
+      "realObjects": [],
+      "objects": [],
+      "visualLayers": [
+        {"id": "filmstrip-compression", "kind": "diagram", "flatReason": "2D schematic filmstrip comparing six collapsing routine frames against six distinct novel frames."}
+      ],
+      "constructionDetail": {
+        "version": 1,
+        "parts": [],
+        "flatReason": "Schematic dual-reel comparison illustrating retrospective compression of repetitive frames.",
+        "handoff": {"kind": "new", "from": "scene-01", "why": "Scales the two-walk event difference into six routine vs six novel memory frames."}
+      },
+      "scopeResults": [
+        {"unit": "memory-compression", "event": "ev-frames-fold", "outcome": "Повторяющиеся кадры прогулки складываются в узкую стопку памяти"}
+      ]
+    },
+    "scene-03": {
+      "chapter": 3,
+      "mode": "schematic",
+      "location": "time-wittmann-survey-charts",
+      "transition": "bridge-object",
+      "coral": true,
+      "realObjects": [],
+      "objects": [],
+      "visualLayers": [
+        {"id": "survey-bars", "kind": "diagram", "flatReason": "Data visualization of Wittmann & Lehnhoff (2005, N=1865) separating past-year and past-decade age trends."}
+      ],
+      "constructionDetail": {
+        "version": 1,
+        "parts": [],
+        "flatReason": "Paired horizontal bar charts plotting age-group survey responses for past year vs past 10 years.",
+        "handoff": {"kind": "new", "from": "scene-02", "why": "Tests the memory-compression intuition against empirical age survey evidence."}
+      },
+      "scopeResults": [
+        {"unit": "survey-evidence", "event": "ev-survey-gap", "outcome": "Оценки прошлого года схожи, а десятилетие старшим кажется быстрее"}
+      ]
+    },
+    "scene-04": {
+      "chapter": 3,
+      "mode": "schematic",
+      "location": "time-routine-hypothesis-grid",
+      "transition": "bridge-object",
+      "coral": true,
+      "realObjects": [],
+      "objects": [],
+      "visualLayers": [
+        {"id": "schedule-grid", "kind": "diagram", "flatReason": "Schematic 12-month schedule comparison explicitly labeled as one working hypothesis."}
+      ],
+      "constructionDetail": {
+        "version": 1,
+        "parts": [],
+        "flatReason": "Two 12-month calendar grids illustrating anchor-event density under an explicit scientific hedge.",
+        "handoff": {"kind": "new", "from": "scene-03", "why": "Illustrates one proposed mechanism for the decade speedup while marking it as a hypothesis."}
+      },
+      "scopeResults": [
+        {"unit": "routine-hypothesis", "event": "ev-hypothesis-grid", "outcome": "Два расписания с разной новизной иллюстрируют рабочую гипотезу о памяти"}
+      ]
+    },
+    "scene-05": {
+      "chapter": 4,
+      "mode": "schematic",
+      "location": "time-clock-vs-memory-payoff",
+      "transition": "pull-out",
+      "coral": true,
+      "realObjects": [],
+      "objects": [],
+      "visualLayers": [
+        {"id": "clock-memory-comparison", "kind": "diagram", "flatReason": "Schematic mechanical clock dial over paired retrospective memory length bars closing the core question."}
+      ],
+      "constructionDetail": {
+        "version": 1,
+        "parts": [],
+        "flatReason": "Steady 12-month clock dial paired with compressed routine and expanded novelty memory strips.",
+        "handoff": {"kind": "new", "from": "scene-04", "why": "Unifies objective clock duration with retrospective memory length to close the opening question."}
+      },
+      "scopeResults": [
+        {"unit": "clock-vs-memory", "event": "ev-clock-payoff", "outcome": "Одинаковый ход часов сопоставляется с разной длиной ленты воспоминаний"}
+      ]
+    }
+  },
+  "mechanisms": {},
+  "heroes": ["time-memory-comparison"],
+  "locationReuse": [],
+  "eventDirection": {
+    "required": true,
+    "verticalStaging": true,
+    "directorCard": {"required": true, "finishRequired": true},
+    "demonstrations": {"enabled": true, "noteIfUnused": "Controlled equal-duration visual comparisons separate steady clocks from retrospective memory density."},
+    "trackSync": {"enabled": true, "mode": "silent"},
+    "presentation": {
+      "enabled": true,
+      "mainQuestion": "Почему одинаковые годы в памяти кажутся короче с возрастом?",
+      "visualAnswer": "Часы идут ровно, а ретроспективная длина интервала зависит от различимых событий и возраста без единственной доказанной причины.",
+      "openingProof": "В первых кадрах две шестисекундные прогулки по одной улице оставляют разное число заметных событий."
+    },
+    "referenceGate": {
+      "enabled": true,
+      "mode": "silent",
+      "maker": "Wasat Motion",
+      "references": ["docs/anatomy-roadmap.md"],
+      "targets": ["question-timing", "active-objects", "detail-and-staging", "phone-legibility", "word-action", "visible-result"]
+    },
+    "storySeries": {
+      "enabled": true,
+      "opening": "scene-01",
+      "handoffs": [
+        {"from": "scene-01", "to": "scene-02", "carry": "равное время и разное число событий"},
+        {"from": "scene-02", "to": "scene-03", "carry": "сжатие повторов в проверку данными опроса"},
+        {"from": "scene-03", "to": "scene-04", "carry": "разрыв десятилетия в рабочую гипотезу расписаний"},
+        {"from": "scene-04", "to": "scene-05", "carry": "опорные вехи года в итоговое сравнение часов и памяти"}
+      ],
+      "noCarryReason": null
+    },
+    "animatic": {"required": true, "firstLookRequired": true},
+    "questionChain": {
+      "required": true,
+      "hook": "scene-01/ev-walk-contrast",
+      "close": "scene-05/ev-clock-payoff"
+    },
+    "scenes": {
+      "scene-01": {
+        "focalSubject": "walk-latch",
+        "directorCard": {"event": "ev-walk-contrast"},
+        "events": [
+          {
+            "id": "ev-walk-contrast",
+            "kind": "reveal",
+            "frame": 16,
+            "resultFrame": 340,
+            "evidenceBox": [48, 1500, 240, 1656],
+            "change": {"anchor": "walk-latch", "focus": {"part": "walk-latch"}, "visibleThrough": 640},
+            "resultWitness": {"part": "walk-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
+            "input": "Первая шестисекундная прогулка проходит по привычной улице без заметных событий",
+            "action": "На второй шестисекундной прогулке открывается ставня пекарни и появляется поднос с хлебом",
+            "result": "При равных 6,0 с на часах вторая прогулка оставляет конкретный различимый эпизод"
+          }
+        ],
+        "referenceBeats": [
+          {"id": "time-b1", "kind": "change", "event": "ev-walk-contrast", "from": 0, "through": 659, "before": "Первая шестисекундная прогулка проходит по привычной улице без заметных событий", "after": "При равных 6,0 с на часах вторая прогулка оставляет конкретный различимый эпизод"}
+        ]
+      },
+      "scene-02": {
+        "focalSubject": "strip-latch",
+        "directorCard": {"event": "ev-frames-fold"},
+        "events": [
+          {
+            "id": "ev-frames-fold",
+            "kind": "transform",
+            "frame": 36,
+            "resultFrame": 330,
+            "evidenceBox": [48, 1500, 240, 1656],
+            "change": {"anchor": "strip-latch", "focus": {"part": "strip-latch"}, "visibleThrough": 640},
+            "resultWitness": {"part": "strip-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
+            "input": "Обе ленты из шести дней имеют одинаковую исходную ширину на экране",
+            "action": "Шесть однотипных кадров рутины сдвигаются в одну узкую стопку, а шесть разных остаются развёрнутыми",
+            "result": "Лента рутины сжалась в один след, а лента новых событий сохранила ширину всех шести кадров"
+          }
+        ],
+        "referenceBeats": [
+          {"id": "time-b2", "kind": "change", "event": "ev-frames-fold", "from": 0, "through": 659, "before": "Обе ленты из шести дней имеют одинаковую исходную ширину на экране", "after": "Лента рутины сжалась в один след, а лента новых событий сохранила ширину всех шести кадров"}
+        ]
+      },
+      "scene-03": {
+        "focalSubject": "survey-latch",
+        "directorCard": {"event": "ev-survey-gap"},
+        "events": [
+          {
+            "id": "ev-survey-gap",
+            "kind": "selection",
+            "frame": 24,
+            "resultFrame": 330,
+            "evidenceBox": [48, 1500, 240, 1656],
+            "change": {"anchor": "survey-latch", "focus": {"part": "survey-latch"}, "visibleThrough": 640},
+            "resultWitness": {"part": "survey-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
+            "input": "Пустые шкалы четырёх возрастных групп для прошлого года и прошлых десяти лет",
+            "action": "Полосы оценок заполняются по возрастам, разводя ровный прошлый год и растущее десятилетие",
+            "result": "На диаграмме прошлый год почти не меняется с возрастом, а прошлые десять лет ускоряются"
+          }
+        ],
+        "referenceBeats": [
+          {"id": "time-b3", "kind": "change", "event": "ev-survey-gap", "from": 0, "through": 659, "before": "Пустые шкалы четырёх возрастных групп для прошлого года и прошлых десяти лет", "after": "На диаграмме прошлый год почти не меняется с возрастом, а прошлые десять лет ускоряются"}
+        ]
+      },
+      "scene-04": {
+        "focalSubject": "hypothesis-latch",
+        "directorCard": {"event": "ev-hypothesis-grid"},
+        "events": [
+          {
+            "id": "ev-hypothesis-grid",
+            "kind": "change",
+            "frame": 24,
+            "resultFrame": 330,
+            "evidenceBox": [48, 1500, 240, 1656],
+            "change": {"anchor": "hypothesis-latch", "focus": {"part": "hypothesis-latch"}, "visibleThrough": 640},
+            "resultWitness": {"part": "hypothesis-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
+            "input": "Две пустые сетки по 12 месяцев под плашкой научной оговорки",
+            "action": "Сетки заполняются опорными вехами: две вехи в рутинном году против восьми в насыщенном",
+            "result": "Сравнение расписаний наглядно показывает рабочую гипотезу о плотности новизны без догмы"
+          }
+        ],
+        "referenceBeats": [
+          {"id": "time-b4", "kind": "change", "event": "ev-hypothesis-grid", "from": 0, "through": 659, "before": "Две пустые сетки по 12 месяцев под плашкой научной оговорки", "after": "Сравнение расписаний наглядно показывает рабочую гипотезу о плотности новизны без догмы"}
+        ]
+      },
+      "scene-05": {
+        "focalSubject": "clock-latch",
+        "directorCard": {"event": "ev-clock-payoff"},
+        "events": [
+          {
+            "id": "ev-clock-payoff",
+            "kind": "result",
+            "frame": 18,
+            "resultFrame": 300,
+            "evidenceBox": [48, 1500, 240, 1656],
+            "change": {"anchor": "clock-latch", "focus": {"part": "clock-latch"}, "visibleThrough": 580},
+            "resultWitness": {"part": "clock-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
+            "input": "Стрелка часов стоит на старте года, обе полосы памяти пусты",
+            "action": "Стрелка ровно проходит все 12 месяцев, пока внизу формируются короткая и длинная ленты памяти",
+            "result": "Одинаковый ход часов сопоставлен с разной длиной ленты памяти, закрывая исходный вопрос"
+          }
+        ],
+        "referenceBeats": [
+          {"id": "time-b5", "kind": "change", "event": "ev-clock-payoff", "from": 0, "through": 599, "before": "Стрелка часов стоит на старте года, обе полосы памяти пусты", "after": "Одинаковый ход часов сопоставлен с разной длиной ленты памяти, закрывая исходный вопрос"}
+        ]
+      }
+    }
+  }
+}

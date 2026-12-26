@@ -1,0 +1,10 @@
+{
+  "firstVoiceStartFrames": 6,
+  "lastTailMs": 300,
+  "pauses": {},
+  "extraTailFrames": {},
+  "spokenNumbers": {
+    "3D": "три дэ",
+    "2D": "два дэ"
+  }
+}

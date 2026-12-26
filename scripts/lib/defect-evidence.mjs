@@ -4,6 +4,7 @@ import {createReadStream} from 'node:fs';
 import {realpath,stat} from 'node:fs/promises';
 import path from 'node:path';
 import {promisify} from 'node:util';
+import {ffmpegPassthroughArgs} from './ffmpeg-compat.mjs';
 
 const exec = promisify(execFile);
 const tools = {maxBuffer: 8 * 1024 * 1024, timeout: 240_000};
@@ -61,7 +62,7 @@ async function hashFrames(file, indexes) {
   const select = indexes.map(n => 'eq(n\\,'+n+')').join('+');
   const {stdout} = await exec('ffmpeg',['-hide_banner','-v','error','-xerror','-threads','1','-i',file,
     '-map','0:v:0','-an','-sn','-dn','-filter_threads','1','-vf','select='+select+',format=rgb24',
-    '-c:v','rawvideo','-threads:v','1','-fps_mode','passthrough',
+    '-c:v','rawvideo','-threads:v','1',...ffmpegPassthroughArgs(),
     '-frames:v',String(indexes.length),'-f','framehash','-hash','sha256','-'],tools);
   const tb = stdout.match(/^#tb\s+0:\s*(\d+\/\d+)/m)?.[1];
   const rows = stdout.split('\n').filter(line => /^0,/.test(line)).map(line => line.split(',').map(col => col.trim()));

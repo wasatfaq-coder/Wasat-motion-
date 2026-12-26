@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "scene": "scene-02",
+  "mode": "silent",
+  "sha256": "473f22da7576ca850fe4b331d58bc05c8b5245699c5901a7a06357e9ae263cec",
+  "sourceSha256": "0c6fbb2a0ae773336dbb730a15e3d75c491f67f5831818ff535546ae46dc28ec",
+  "frames": 660,
+  "fps": 60,
+  "hardestBecause": "Scene 02 simultaneously animates six uniform routine film frames collapsing into a single narrow stack while keeping six unique novel frames expanded with distinct glyphs and paired length rulers.",
+  "witness": {
+    "before": {
+      "frame": 12,
+      "observed": "Both top routine strip and bottom novelty strip span full six-frame width while the footer readout shows light fill ЛЕНТА."
+    },
+    "action": {
+      "frame": 220,
+      "observed": "The six uniform routine cards slide leftward into an overlapping stack as the gray memory ruler shrinks while the six distinct novel cards illuminate in coral."
+    },
+    "result": {
+      "frame": 430,
+      "observed": "Routine frames rest as a compact single stack beside the full six-card novelty strip and the footer readout flips dark with coral accent 1 vs 6 / СЖАТО ✓."
+    }
+  },
+  "muteResult": "Six identical cards physically collapsing into one stack directly above six distinct cards explains retrospective memory compression without sound.",
+  "mobileReadability": "Checked on 360x640 PNG stills across all five scenes: headers, street viewport, filmstrip icons, survey bars, hypothesis calendar cells, clock dial, and footer captions read cleanly without clipping or collision.",
+  "seamCheck": "Footer readout sits below y=1485 with generous margin beneath the dual comparison strips and zero overlap across frames.",
+  "annotationCheck": "Headers 6 ОДИНАКОВЫХ ДНЕЙ (РУТИНА) and 6 РАЗНЫХ ДНЕЙ (НОВИЗНА) align cleanly with right-aligned summary labels Итог: 1 общий след and Итог: 6 отдельных кадров.",
+  "geometry": {
+    "kind": "graphic",
+    "noMechanismReason": "Schematic dual-reel memory-density diagram illustrating retrospective compression rather than a physical articulated linkage."
+  },
+  "timing": {
+    "actualRenderSeconds": 32.22,
+    "environment": "Local headless Chrome for Testing 155 + Remotion 4.0.549 + FFmpeg 4.4.2 (scale 1/3, concurrency 2)",
+    "measuredCommand": "node scripts/prepare-stage5-review-packs.mjs --topic time-why",
+    "estimateMinutes": {
+      "render": [
+        3,
+        6
+      ],
+      "revisions": [
+        2,
+        5
+      ],
+      "review": [
+        3,
+        6
+      ]
+    }
+  },
+  "findings": [
+    {
+      "finding": "Initial 360x640 still check flagged right-edge title clipping on scenes 01/03/05 and colliding chart headers on scene-03.",
+      "resolution": "Reduced display title font size to 50px, tightened titles, widened the street pill, and separated chart titles from right-aligned summary labels before rendering pilot.mp4 and animatic.mp4.",
+      "status": "resolved"
+    }
+  ]
+}

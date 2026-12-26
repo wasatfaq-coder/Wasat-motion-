@@ -6,6 +6,7 @@ import {createReadStream} from 'node:fs';
 import {mkdir, readFile, readdir, rename, rm, writeFile} from 'node:fs/promises';
 import {basename, dirname, join, resolve} from 'node:path';
 import {parseArgs} from 'node:util';
+import {ffmpegPassthroughArgs} from './lib/ffmpeg-compat.mjs';
 
 const list=(x)=>Array.isArray(x)?x:[];
 const id=(x)=>typeof x==='string'&&x.trim().length>0;
@@ -116,7 +117,7 @@ export async function exportAnatomyBeats({video,timeline,register,out}){
     const select=plan.selected.map(n=>`eq(n,${n})`).join('+');
     await writeFile(filterFile,`select='${select}',scale=${WIDTH}:${HEIGHT}:flags=lanczos:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${WIDTH}:${HEIGHT}:(ow-iw)/2:(oh-ih)/2,setsar=1`,{flag:'wx'});
     execFileSync('ffmpeg',['-hide_banner','-v','error','-xerror','-nostdin','-n','-i',video,'-map','0:v:0','-an',
-      '-filter_script:v',filterFile,'-fps_mode','passthrough',
+      '-filter_script:v',filterFile,...ffmpegPassthroughArgs(),
       '-frames:v',String(plan.selected.length),'-c:v','png','-threads','1','-start_number','0',join(bundle,'pick-%06d.png')],{stdio:['ignore','ignore','pipe']});
     const rendered=new Set(await readdir(bundle));
     if(rendered.size!==plan.selected.length||plan.selected.some((_,i)=>!rendered.has(`pick-${pad(i)}.png`)))

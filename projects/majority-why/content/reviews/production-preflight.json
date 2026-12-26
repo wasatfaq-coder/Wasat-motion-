@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "scene": "scene-03",
+  "mode": "silent",
+  "sha256": "e7b70708d491b3d85161f6c9c9a34935cc2dd40a096c9c01f9f594fc515d2b70",
+  "sourceSha256": "9f991c54908b349d124c47b9996566e70c46b706a10a64f2110e8b5cf8e117f3",
+  "frames": 600,
+  "fps": 60,
+  "hardestBecause": "Scene 03 renders four articulated isometric crowd figures on the fork platform while distinguishing normative conformity from informational conformity purely visually via the hero's explicit Path B cue card turning to Path A.",
+  "witness": {
+    "before": {
+      "frame": 10,
+      "observed": "Hero stands at the fork with highlighted coral card Мой: Б while the three passers-by start walking along Path A and the footer readout shows light fill СВОЙ Б."
+    },
+    "action": {
+      "frame": 250,
+      "observed": "The trio turns back from Path A while the hero's cue card switches to dashed Б ✕ → А and the hero pivots toward Path A."
+    },
+    "result": {
+      "frame": 360,
+      "observed": "Hero completes the turn toward the trio on Path A and the footer readout flips dark with coral accent Б ✕ → А / УСТУПКА ✓."
+    }
+  },
+  "muteResult": "Explicit Path B card changing to Б ✕ → А while the trio turns back clearly distinguishes normative yielding from no-data following without voiceover.",
+  "mobileReadability": "Checked on 360x640 PNG stills for scenes 01, 03, 04, and 05: isometric figures, signposts ПУТЬ А / ПУТЬ Б, cue cards, and footer captions read cleanly without overlap or clipping.",
+  "seamCheck": "Footer readout sits below the dotted canvas at y=1485 and ПУТЬ Б pin sits below the lower signpost so it never touches the walking hero.",
+  "annotationCheck": "Upper-left gauge СВОЙ ОРИЕНТИР: ПУТЬ Б and overhead hero badge Б ✕ → А directly track the state transition on the fork.",
+  "geometry": {
+    "kind": "graphic",
+    "noMechanismReason": "Schematic social-choice isometric platform with stylized crowd figures illustrating behavioral motives rather than a mechanical linkage."
+  },
+  "timing": {
+    "actualRenderSeconds": 59.23,
+    "environment": "Local headless Chrome for Testing 155 + Remotion 4.0.549 + FFmpeg 4.4.2 (scale 1/3, concurrency 2)",
+    "measuredCommand": "node scripts/prepare-stage5-review-packs.mjs --topic majority-why",
+    "estimateMinutes": {
+      "render": [
+        4,
+        7
+      ],
+      "revisions": [
+        2,
+        5
+      ],
+      "review": [
+        3,
+        6
+      ]
+    }
+  },
+  "findings": [
+    {
+      "finding": "Initial 360x640 still inspection showed small isometric scale, ПУТЬ Б pin overlapping the hero in scene-05, and long card text in scene-04.",
+      "resolution": "Scaled projection to 13.8, placed ПУТЬ Б pin beneath the lower signpost, and tightened scene-04 card headings before rendering pilot.mp4 and animatic.mp4.",
+      "status": "resolved"
+    }
+  ]
+}

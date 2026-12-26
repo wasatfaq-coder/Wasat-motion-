@@ -1,0 +1,72 @@
+{
+  "sources": [
+    {
+      "id": "khronos-opengl-spec",
+      "title": "The OpenGL Graphics System: A Specification (Version 4.6 Core Profile)",
+      "url": "https://registry.khronos.org/OpenGL/specs/gl/glspec46.core.pdf",
+      "locator": "Chapter 2 (OpenGL Fundamentals) & Chapter 14 (Fixed-Function Primitive Assembly and Rasterization)"
+    },
+    {
+      "id": "khronos-vulkan-spec",
+      "title": "Vulkan 1.3 Specification — Graphics Pipelines & Framebuffers",
+      "url": "https://registry.khronos.org/vulkan/specs/1.3/html/vkspec.html",
+      "locator": "Section 9 (Pipelines), Section 27 (Rasterization) & Section 28 (Fragment Operations)"
+    },
+    {
+      "id": "nvidia-cuda-arch",
+      "title": "NVIDIA CUDA C++ Programming Guide — SIMT Parallel Execution Architecture",
+      "url": "https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html",
+      "locator": "Section 1 (Introduction: GPU vs CPU) & Section 5 (Hardware Implementation: SIMT)"
+    }
+  ],
+  "verification": [
+    {
+      "id": "gpu-pipeline-stages",
+      "claim": "Real-time 3D frames are assembled dynamically from vertex primitives and shader passes rather than stored as pre-rendered bitmaps.",
+      "source": "khronos-opengl-spec",
+      "locator": "Chapter 2.1, Overview of the Graphics Pipeline",
+      "trust": "review",
+      "status": "verified"
+    },
+    {
+      "id": "gpu-memory-bus",
+      "claim": "A single GPU processor reads vertex buffers and texture maps from dedicated video memory (VRAM) during draw calls.",
+      "source": "khronos-vulkan-spec",
+      "locator": "Section 11 (Resource Creation: Buffers and Images)",
+      "trust": "review",
+      "status": "verified"
+    },
+    {
+      "id": "gpu-rasterization",
+      "claim": "Rasterization projects assembled triangles onto the discrete 2D pixel grid and determines covered fragment coordinates.",
+      "source": "khronos-opengl-spec",
+      "locator": "Chapter 14.6, Polygons and Triangle Rasterization",
+      "trust": "review",
+      "status": "verified"
+    },
+    {
+      "id": "gpu-parallel-simd",
+      "claim": "A single GPU executes thousands of fragment threads concurrently across parallel SIMT execution lanes.",
+      "source": "nvidia-cuda-arch",
+      "locator": "Section 1.1 & Section 5.1 (SIMT Architecture)",
+      "trust": "review",
+      "status": "verified"
+    },
+    {
+      "id": "gpu-fragment-shader",
+      "claim": "Fragment shaders sample texture data and evaluate lighting equations to compute each covered pixel's final color.",
+      "source": "khronos-vulkan-spec",
+      "locator": "Section 28 (Fragment Operations and Fragment Shading)",
+      "trust": "review",
+      "status": "verified"
+    },
+    {
+      "id": "gpu-framebuffer-swap",
+      "claim": "Shaded pixels are written to the framebuffer and swapped to the display; moving the camera triggers recalculation of the next frame.",
+      "source": "khronos-vulkan-spec",
+      "locator": "Section 34 (Window System Integration and Swapchain Presentation)",
+      "trust": "review",
+      "status": "verified"
+    }
+  ]
+}

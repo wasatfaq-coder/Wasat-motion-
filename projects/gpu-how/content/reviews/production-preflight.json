@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "scene": "scene-04",
+  "mode": "silent",
+  "sha256": "42cdff76959a7562623b2c95e7dd4fdb9f3e28b7becf3df27a425787895817b2",
+  "sourceSha256": "986152bf57dfef558cb347de5d7cbfde221ead056f96afff57d5f0672426dcea",
+  "frames": 600,
+  "fps": 60,
+  "hardestBecause": "Scene 04 simultaneously animates two tracked mountain patches along parallel SIMD lanes inside one GPU die while proving synchronous completion without suggesting multiple chips.",
+  "witness": {
+    "before": {
+      "frame": 10,
+      "observed": "Both carriages sit at the entry of the two parallel SIMD rails while the footer stage block shows light fill with В ПУТИ."
+    },
+    "action": {
+      "frame": 180,
+      "observed": "Patches A and B travel in lockstep down the two parallel lanes of the single GPU chip."
+    },
+    "result": {
+      "frame": 340,
+      "observed": "Both patches complete the parallel pass and the footer readout flips dark with coral accent ×2 SIMD / СИНХРОН ✓."
+    }
+  },
+  "muteResult": "Two parallel carriages moving together on one board clearly prove simultaneous single-GPU calculation without sound.",
+  "mobileReadability": "Checked at 360x640 PNG: title, subtitle, single-GPU badge, A/B carriages, and footer readout are sharp with zero right-edge clipping.",
+  "seamCheck": "Footer readout sits cleanly below the dotted graphics panel at y=1485 with zero overlap on the isometric GPU rails.",
+  "annotationCheck": "Badge ОДИН GPU · SIMD-ДОРОЖКИ and carriage markers A/Б point directly to the two parallel tracks on one chip.",
+  "geometry": {
+    "kind": "graphic",
+    "noMechanismReason": "Schematic SIMT parallel-lane diagram illustrating logical GPU execution tracks rather than a physical articulated linkage."
+  },
+  "timing": {
+    "actualRenderSeconds": 35.04,
+    "environment": "Local headless Chrome for Testing 155 + Remotion 4.0.549 + FFmpeg 4.4.2 (scale 1/3, concurrency 2)",
+    "measuredCommand": "node scripts/prepare-stage5-review-packs.mjs --topic gpu-how",
+    "estimateMinutes": {
+      "render": [
+        3,
+        6
+      ],
+      "revisions": [
+        2,
+        5
+      ],
+      "review": [
+        3,
+        6
+      ]
+    }
+  },
+  "findings": [
+    {
+      "finding": "Initial pass had right-edge subtitle clipping and an overlapping dark latch over the graphics canvas.",
+      "resolution": "Shortened captions to fit safely inside 1080px width and moved the stage status readout to a dedicated footer band below y=1485.",
+      "status": "resolved"
+    }
+  ]
+}

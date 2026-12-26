@@ -9,8 +9,9 @@ export const views = {
   organic: 'fruit', data: 'balance', document: 'docs', mapTable: 'map', timeline: 'chron',
   symbols: 'trapdoor', nature: 'drops', crowd: 'crowd', device: 'monitor', money: 'cash',
   units: 'units', character: 'walker', crank: 'crank', switch: 'switch', signal: 'signal',
+  cutaway: 'cutaway', cascade: 'cascade', actorMechanism: 'actor-mechanism',
 };
-export const extras = ['units', 'walker', 'crank', 'switch', 'signal', 'gears', 'hinges', 'finish', 'stride', 'landing'];
+export const extras = ['units', 'walker', 'crank', 'switch', 'signal', 'gears', 'hinges', 'finish', 'stride', 'landing', 'cutaway', 'cascade', 'actor-mechanism'];
 
 // Measure real edge contrast across the same neighbouring pixels after decoding.
 // Ignore captions so text cannot rescue a missing diagram. This is a regression

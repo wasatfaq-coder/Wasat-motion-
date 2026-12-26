@@ -6,11 +6,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const findBrowser = () => {
-  const base = '/opt/pw-browsers';
-  if (!fs.existsSync(base)) return null;
-  const d = fs.readdirSync(base).find((n) => n.startsWith('chromium_headless_shell') && fs.statSync(path.join(base, n)).isDirectory());
-  if (!d) return null;
-  const sub = fs.readdirSync(path.join(base, d)).find((n) => n.startsWith('chrome-'));
-  const exe = sub ? path.join(base, d, sub, 'chrome-headless-shell') : null;
-  return exe && fs.existsSync(exe) ? exe : null;
+  const roots = [process.env.PLAYWRIGHT_BROWSERS_PATH, '/opt/pw-browsers', '/ms-playwright'].filter(Boolean);
+  for (const base of new Set(roots)) {
+    if (!fs.existsSync(base)) continue;
+    const d = fs
+      .readdirSync(base)
+      .find((n) => n.startsWith('chromium_headless_shell') && fs.statSync(path.join(base, n)).isDirectory());
+    if (!d) continue;
+    const sub = fs.readdirSync(path.join(base, d)).find((n) => n.startsWith('chrome-'));
+    const exe = sub ? path.join(base, d, sub, 'chrome-headless-shell') : null;
+    if (exe && fs.existsSync(exe)) return exe;
+  }
+  return null;
 };

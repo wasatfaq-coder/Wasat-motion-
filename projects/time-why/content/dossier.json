@@ -1,0 +1,64 @@
+{
+  "sources": [
+    {
+      "id": "block-zakay-1997",
+      "title": "Richard A. Block & Dan Zakay (1997), Prospective and retrospective duration judgments: A meta-analytic review",
+      "url": "https://doi.org/10.3758/BF03209393",
+      "locator": "Psychonomic Bulletin & Review, 4(2), pp. 184–197"
+    },
+    {
+      "id": "wittmann-lehnhoff-2005-paper",
+      "title": "Marc Wittmann & Sandra Lehnhoff (2005), Age Effects in Perception of Time",
+      "url": "https://doi.org/10.2466/pms.101.3.921-936",
+      "locator": "Psychological Reports / Perceptual and Motor Skills, 101(3), pp. 921–936 (survey N = 1,865, ages 14–94)"
+    },
+    {
+      "id": "friedman-janssen-2010-paper",
+      "title": "William J. Friedman & Steve M. J. Janssen (2010), Aging and the speed of time",
+      "url": "https://doi.org/10.1016/j.actpsy.2010.01.004",
+      "locator": "Acta Psychologica, 134(2), pp. 130–141"
+    }
+  ],
+  "verification": [
+    {
+      "id": "block-zakay-retro",
+      "claim": "Retrospective duration judgments depend on contextual changes and remembered events rather than on an internal clock ticking faster or slower.",
+      "source": "block-zakay-1997",
+      "locator": "Meta-analysis of retrospective vs prospective timing paradigms, pp. 185–194",
+      "trust": "review",
+      "status": "verified"
+    },
+    {
+      "id": "novelty-memory-density",
+      "claim": "Intervals filled with more distinct, segmented contextual changes leave denser memory traces and feel longer in retrospect than uniform intervals.",
+      "source": "block-zakay-1997",
+      "locator": "Contextual-change model of retrospective memory density, pp. 189–193",
+      "trust": "review",
+      "status": "verified"
+    },
+    {
+      "id": "wittmann-lehnhoff-2005",
+      "claim": "In a large survey of 1,865 respondents aged 14–94, ratings of how fast the past year passed changed little with age, whereas ratings of the past 10 years increased noticeably with age.",
+      "source": "wittmann-lehnhoff-2005-paper",
+      "locator": "Results section comparing past-week, past-year, and past-10-year subjective speed ratings, pp. 925–932",
+      "trust": "review",
+      "status": "verified"
+    },
+    {
+      "id": "friedman-janssen-2010",
+      "claim": "Reduced novelty and higher routine density are proposed as one working hypothesis contributing to why long past intervals feel compressed, though no single cause explains the full effect.",
+      "source": "friedman-janssen-2010-paper",
+      "locator": "Discussion of competing hypotheses including routine/novelty, time-pressure, and retrospective memory, pp. 137–140",
+      "trust": "single",
+      "status": "verified"
+    },
+    {
+      "id": "time-dual-conclusion",
+      "claim": "Physical clock time runs at a steady rate while retrospective subjective duration reflects the richness of retrievable memories alongside age-related horizon effects.",
+      "source": "block-zakay-1997",
+      "locator": "General conclusions separating objective duration from retrospective memory reconstruction, pp. 193–195",
+      "trust": "review",
+      "status": "verified"
+    }
+  ]
+}

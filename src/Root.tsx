@@ -1,6 +1,16 @@
 import React from 'react';
 import {Composition} from 'remotion';
 import {FORMAT} from './theme/format';
+import {ActionStudy as TimeWhyStudy, studyFrames as TimeWhyStudyFrames} from './projects/time-why/ActionStudy';
+import {TimeWhyMain, TimeWhySelected} from './projects/time-why/Main';
+import {TimeWhyCover} from './projects/time-why/Cover';
+import {ActionStudy as MajorityWhyStudy, studyFrames as MajorityWhyStudyFrames} from './projects/majority-why/ActionStudy';
+import {MajorityWhyMain, MajorityWhySelected} from './projects/majority-why/Main';
+import {MajorityWhyCover} from './projects/majority-why/Cover';
+import {ActionStudy as GpuHowStudy, studyFrames as GpuHowStudyFrames} from './projects/gpu-how/ActionStudy';
+import {GpuHowMain, GpuHowSelected} from './projects/gpu-how/Main';
+import {GpuHowCover} from './projects/gpu-how/Cover';
+import {episodeSchema} from './components/Episode';
 import {AnatomyStyleSample} from './samples/AnatomyStyleSample';
 import {AnatomyKitSample} from './samples/AnatomyKitSample';
 import {KIT_PAGES, UniversalKitSample} from './samples/UniversalKitSample';
@@ -31,6 +41,9 @@ import {SignalStudy, signalFrames} from './samples/craft/SignalStudy';
 import {TimeStudy} from './samples/craft/TimeStudy';
 import {timeFrames} from './samples/craft/TimeScore';
 import {MajorityStudy, majorityFrames} from './samples/craft/MajorityStudy';
+import {CutawayStudy, cutawayFrames} from './samples/craft/CutawayStudy';
+import {CascadeStudy, cascadeFrames} from './samples/craft/CascadeStudy';
+import {ActorMechanismStudy, actorMechanismFrames} from './samples/craft/ActorMechanismStudy';
 
 export const RemotionRoot: React.FC = () => (
   <>
@@ -66,6 +79,48 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="AnatomyMemoryStreet" component={AnatomyMemoryStreetSample} {...FORMAT} durationInFrames={routeScore.totalFrames} />
   <Composition id="AnatomySignalStudy" component={SignalStudy} {...FORMAT} durationInFrames={signalFrames} />
   <Composition id="AnatomyMajorityStudy" component={MajorityStudy} {...FORMAT} durationInFrames={majorityFrames} />
+  <Composition id="AnatomyCutawayStudy" component={CutawayStudy} {...FORMAT} durationInFrames={cutawayFrames} />
+  <Composition id="AnatomyCascadeStudy" component={CascadeStudy} {...FORMAT} durationInFrames={cascadeFrames} />
+  <Composition id="AnatomyActorMechanismStudy" component={ActorMechanismStudy} {...FORMAT} durationInFrames={actorMechanismFrames} />
+  <Composition id="GpuHowActionStudy" component={GpuHowStudy} {...FORMAT} durationInFrames={GpuHowStudyFrames} />
+  <Composition
+    id="GpuHowMain"
+    component={GpuHowMain}
+    schema={episodeSchema}
+    width={FORMAT.width}
+    height={FORMAT.height}
+    fps={FORMAT.fps}
+    durationInFrames={1}
+    defaultProps={{muteVoice: false, hideCaptions: false, onlyScenes: []}}
+    calculateMetadata={({props}) => ({durationInFrames: Math.max(1, GpuHowSelected(props.onlyScenes).reduce((a, s) => a + s.durationInFrames, 0))})}
+  />
+  <Composition id="GpuHowCover" component={GpuHowCover} schema={anatomyCoverSchema} width={FORMAT.width} height={FORMAT.height} fps={FORMAT.fps} durationInFrames={1} defaultProps={{variant: 'a' as const}} />
+  <Composition id="MajorityWhyActionStudy" component={MajorityWhyStudy} {...FORMAT} durationInFrames={MajorityWhyStudyFrames} />
+  <Composition
+    id="MajorityWhyMain"
+    component={MajorityWhyMain}
+    schema={episodeSchema}
+    width={FORMAT.width}
+    height={FORMAT.height}
+    fps={FORMAT.fps}
+    durationInFrames={1}
+    defaultProps={{muteVoice: false, hideCaptions: false, onlyScenes: []}}
+    calculateMetadata={({props}) => ({durationInFrames: Math.max(1, MajorityWhySelected(props.onlyScenes).reduce((a, s) => a + s.durationInFrames, 0))})}
+  />
+  <Composition id="MajorityWhyCover" component={MajorityWhyCover} schema={anatomyCoverSchema} width={FORMAT.width} height={FORMAT.height} fps={FORMAT.fps} durationInFrames={1} defaultProps={{variant: 'a' as const}} />
+  <Composition id="TimeWhyActionStudy" component={TimeWhyStudy} {...FORMAT} durationInFrames={TimeWhyStudyFrames} />
+  <Composition
+    id="TimeWhyMain"
+    component={TimeWhyMain}
+    schema={episodeSchema}
+    width={FORMAT.width}
+    height={FORMAT.height}
+    fps={FORMAT.fps}
+    durationInFrames={1}
+    defaultProps={{muteVoice: false, hideCaptions: false, onlyScenes: []}}
+    calculateMetadata={({props}) => ({durationInFrames: Math.max(1, TimeWhySelected(props.onlyScenes).reduce((a, s) => a + s.durationInFrames, 0))})}
+  />
+  <Composition id="TimeWhyCover" component={TimeWhyCover} schema={anatomyCoverSchema} width={FORMAT.width} height={FORMAT.height} fps={FORMAT.fps} durationInFrames={1} defaultProps={{variant: 'a' as const}} />
   {/* topic compositions: scripts/new-topic.mjs inserts new topics above this line */}
   </>
 );

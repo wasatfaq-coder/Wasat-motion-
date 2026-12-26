@@ -1,0 +1,81 @@
+{
+  "audioMode": "silent",
+  "mainClaim": "deutsch-gerard-dual",
+  "scenes": [
+    {
+      "id": "scene-01",
+      "unit": "fork-question",
+      "source": ["asch-1951"],
+      "durationInFrames": 480,
+      "beats": [
+        {"id": "trio-start", "frame": 18},
+        {"id": "fork-open", "frame": 240}
+      ],
+      "fragments": [
+        {"display": "На развилке два пути: А и Б.", "startFrame": 0},
+        {"display": "Трое уверенно идут на путь А.", "startFrame": 120},
+        {"display": "Почему герой повторяет их шаг?", "startFrame": 240}
+      ]
+    },
+    {
+      "id": "scene-02",
+      "unit": "info-conformity",
+      "source": ["deutsch-gerard-info"],
+      "durationInFrames": 600,
+      "beats": [
+        {"id": "info-cue", "frame": 16},
+        {"id": "info-follow", "frame": 300}
+      ],
+      "fragments": [
+        {"display": "У героя нет своей карты.", "startFrame": 0},
+        {"display": "Группа служит подсказкой.", "startFrame": 150},
+        {"display": "Он идёт за тройкой ради ориентира.", "startFrame": 300}
+      ]
+    },
+    {
+      "id": "scene-03",
+      "unit": "norm-conformity",
+      "source": ["deutsch-gerard-norm"],
+      "durationInFrames": 600,
+      "beats": [
+        {"id": "norm-cue", "frame": 14},
+        {"id": "norm-yield", "frame": 310}
+      ],
+      "fragments": [
+        {"display": "Теперь герой знает свой путь Б.", "startFrame": 0},
+        {"display": "Но трое смотрят с пути А.", "startFrame": 155},
+        {"display": "Он уступает, чтобы не выделяться.", "startFrame": 310}
+      ]
+    },
+    {
+      "id": "scene-04",
+      "unit": "motive-contrast",
+      "source": ["deutsch-gerard-dual"],
+      "durationInFrames": 540,
+      "beats": [
+        {"id": "contrast-open", "frame": 20},
+        {"id": "motive-split", "frame": 270}
+      ],
+      "fragments": [
+        {"display": "Снаружи шаг один — путь А.", "startFrame": 0},
+        {"display": "Внутри две разные причины.", "startFrame": 135},
+        {"display": "Поиск подсказки или давление нормы.", "startFrame": 270}
+      ]
+    },
+    {
+      "id": "scene-05",
+      "unit": "independent-choice",
+      "source": ["asch-dissent"],
+      "durationInFrames": 540,
+      "beats": [
+        {"id": "dissent-hold", "frame": 14},
+        {"id": "path-b-win", "frame": 270}
+      ],
+      "fragments": [
+        {"display": "Различив мотивы, легче выбрать.", "startFrame": 0},
+        {"display": "Герой удерживает свой ориентир Б.", "startFrame": 135},
+        {"display": "Своя опора открывает путь Б.", "startFrame": 270}
+      ]
+    }
+  ]
+}

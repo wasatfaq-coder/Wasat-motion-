@@ -1,0 +1,705 @@
+{
+ "fps": 60,
+ "audioMode": "silent",
+ "hasAudio": false,
+ "scenes": [
+  {
+   "id": "scene-01",
+   "from": 0,
+   "durationInFrames": 480,
+   "audio": "",
+   "audioDurationInFrames": 0,
+   "voiceStartFrame": 0,
+   "audioSegments": [],
+   "beats": [
+    {
+     "id": "trio-start",
+     "word": "",
+     "frame": 18,
+     "status": "visual"
+    },
+    {
+     "id": "fork-open",
+     "word": "",
+     "frame": 240,
+     "status": "visual"
+    }
+   ],
+   "pages": [
+    {
+     "text": "На развилке два пути: А и Б.",
+     "startFrame": 0,
+     "endFrame": 120,
+     "words": [
+      {
+       "text": "На",
+       "startFrame": 0,
+       "endFrame": 120,
+       "status": "visual"
+      },
+      {
+       "text": "развилке",
+       "startFrame": 0,
+       "endFrame": 120,
+       "status": "visual"
+      },
+      {
+       "text": "два",
+       "startFrame": 0,
+       "endFrame": 120,
+       "status": "visual"
+      },
+      {
+       "text": "пути:",
+       "startFrame": 0,
+       "endFrame": 120,
+       "status": "visual"
+      },
+      {
+       "text": "А",
+       "startFrame": 0,
+       "endFrame": 120,
+       "status": "visual"
+      },
+      {
+       "text": "и",
+       "startFrame": 0,
+       "endFrame": 120,
+       "status": "visual"
+      },
+      {
+       "text": "Б.",
+       "startFrame": 0,
+       "endFrame": 120,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Трое уверенно идут на путь А.",
+     "startFrame": 120,
+     "endFrame": 240,
+     "words": [
+      {
+       "text": "Трое",
+       "startFrame": 120,
+       "endFrame": 240,
+       "status": "visual"
+      },
+      {
+       "text": "уверенно",
+       "startFrame": 120,
+       "endFrame": 240,
+       "status": "visual"
+      },
+      {
+       "text": "идут",
+       "startFrame": 120,
+       "endFrame": 240,
+       "status": "visual"
+      },
+      {
+       "text": "на",
+       "startFrame": 120,
+       "endFrame": 240,
+       "status": "visual"
+      },
+      {
+       "text": "путь",
+       "startFrame": 120,
+       "endFrame": 240,
+       "status": "visual"
+      },
+      {
+       "text": "А.",
+       "startFrame": 120,
+       "endFrame": 240,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Почему герой повторяет их шаг?",
+     "startFrame": 240,
+     "endFrame": 480,
+     "words": [
+      {
+       "text": "Почему",
+       "startFrame": 240,
+       "endFrame": 480,
+       "status": "visual"
+      },
+      {
+       "text": "герой",
+       "startFrame": 240,
+       "endFrame": 480,
+       "status": "visual"
+      },
+      {
+       "text": "повторяет",
+       "startFrame": 240,
+       "endFrame": 480,
+       "status": "visual"
+      },
+      {
+       "text": "их",
+       "startFrame": 240,
+       "endFrame": 480,
+       "status": "visual"
+      },
+      {
+       "text": "шаг?",
+       "startFrame": 240,
+       "endFrame": 480,
+       "status": "visual"
+      }
+     ]
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "scene-02",
+   "from": 480,
+   "durationInFrames": 600,
+   "audio": "",
+   "audioDurationInFrames": 0,
+   "voiceStartFrame": 0,
+   "audioSegments": [],
+   "beats": [
+    {
+     "id": "info-cue",
+     "word": "",
+     "frame": 16,
+     "status": "visual"
+    },
+    {
+     "id": "info-follow",
+     "word": "",
+     "frame": 300,
+     "status": "visual"
+    }
+   ],
+   "pages": [
+    {
+     "text": "У героя нет своей карты.",
+     "startFrame": 0,
+     "endFrame": 150,
+     "words": [
+      {
+       "text": "У",
+       "startFrame": 0,
+       "endFrame": 150,
+       "status": "visual"
+      },
+      {
+       "text": "героя",
+       "startFrame": 0,
+       "endFrame": 150,
+       "status": "visual"
+      },
+      {
+       "text": "нет",
+       "startFrame": 0,
+       "endFrame": 150,
+       "status": "visual"
+      },
+      {
+       "text": "своей",
+       "startFrame": 0,
+       "endFrame": 150,
+       "status": "visual"
+      },
+      {
+       "text": "карты.",
+       "startFrame": 0,
+       "endFrame": 150,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Группа служит подсказкой.",
+     "startFrame": 150,
+     "endFrame": 300,
+     "words": [
+      {
+       "text": "Группа",
+       "startFrame": 150,
+       "endFrame": 300,
+       "status": "visual"
+      },
+      {
+       "text": "служит",
+       "startFrame": 150,
+       "endFrame": 300,
+       "status": "visual"
+      },
+      {
+       "text": "подсказкой.",
+       "startFrame": 150,
+       "endFrame": 300,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Он идёт за тройкой ради ориентира.",
+     "startFrame": 300,
+     "endFrame": 600,
+     "words": [
+      {
+       "text": "Он",
+       "startFrame": 300,
+       "endFrame": 600,
+       "status": "visual"
+      },
+      {
+       "text": "идёт",
+       "startFrame": 300,
+       "endFrame": 600,
+       "status": "visual"
+      },
+      {
+       "text": "за",
+       "startFrame": 300,
+       "endFrame": 600,
+       "status": "visual"
+      },
+      {
+       "text": "тройкой",
+       "startFrame": 300,
+       "endFrame": 600,
+       "status": "visual"
+      },
+      {
+       "text": "ради",
+       "startFrame": 300,
+       "endFrame": 600,
+       "status": "visual"
+      },
+      {
+       "text": "ориентира.",
+       "startFrame": 300,
+       "endFrame": 600,
+       "status": "visual"
+      }
+     ]
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "scene-03",
+   "from": 1080,
+   "durationInFrames": 600,
+   "audio": "",
+   "audioDurationInFrames": 0,
+   "voiceStartFrame": 0,
+   "audioSegments": [],
+   "beats": [
+    {
+     "id": "norm-cue",
+     "word": "",
+     "frame": 14,
+     "status": "visual"
+    },
+    {
+     "id": "norm-yield",
+     "word": "",
+     "frame": 310,
+     "status": "visual"
+    }
+   ],
+   "pages": [
+    {
+     "text": "Теперь герой знает свой путь Б.",
+     "startFrame": 0,
+     "endFrame": 155,
+     "words": [
+      {
+       "text": "Теперь",
+       "startFrame": 0,
+       "endFrame": 155,
+       "status": "visual"
+      },
+      {
+       "text": "герой",
+       "startFrame": 0,
+       "endFrame": 155,
+       "status": "visual"
+      },
+      {
+       "text": "знает",
+       "startFrame": 0,
+       "endFrame": 155,
+       "status": "visual"
+      },
+      {
+       "text": "свой",
+       "startFrame": 0,
+       "endFrame": 155,
+       "status": "visual"
+      },
+      {
+       "text": "путь",
+       "startFrame": 0,
+       "endFrame": 155,
+       "status": "visual"
+      },
+      {
+       "text": "Б.",
+       "startFrame": 0,
+       "endFrame": 155,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Но трое смотрят с пути А.",
+     "startFrame": 155,
+     "endFrame": 310,
+     "words": [
+      {
+       "text": "Но",
+       "startFrame": 155,
+       "endFrame": 310,
+       "status": "visual"
+      },
+      {
+       "text": "трое",
+       "startFrame": 155,
+       "endFrame": 310,
+       "status": "visual"
+      },
+      {
+       "text": "смотрят",
+       "startFrame": 155,
+       "endFrame": 310,
+       "status": "visual"
+      },
+      {
+       "text": "с",
+       "startFrame": 155,
+       "endFrame": 310,
+       "status": "visual"
+      },
+      {
+       "text": "пути",
+       "startFrame": 155,
+       "endFrame": 310,
+       "status": "visual"
+      },
+      {
+       "text": "А.",
+       "startFrame": 155,
+       "endFrame": 310,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Он уступает, чтобы не выделяться.",
+     "startFrame": 310,
+     "endFrame": 600,
+     "words": [
+      {
+       "text": "Он",
+       "startFrame": 310,
+       "endFrame": 600,
+       "status": "visual"
+      },
+      {
+       "text": "уступает,",
+       "startFrame": 310,
+       "endFrame": 600,
+       "status": "visual"
+      },
+      {
+       "text": "чтобы",
+       "startFrame": 310,
+       "endFrame": 600,
+       "status": "visual"
+      },
+      {
+       "text": "не",
+       "startFrame": 310,
+       "endFrame": 600,
+       "status": "visual"
+      },
+      {
+       "text": "выделяться.",
+       "startFrame": 310,
+       "endFrame": 600,
+       "status": "visual"
+      }
+     ]
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "scene-04",
+   "from": 1680,
+   "durationInFrames": 540,
+   "audio": "",
+   "audioDurationInFrames": 0,
+   "voiceStartFrame": 0,
+   "audioSegments": [],
+   "beats": [
+    {
+     "id": "contrast-open",
+     "word": "",
+     "frame": 20,
+     "status": "visual"
+    },
+    {
+     "id": "motive-split",
+     "word": "",
+     "frame": 270,
+     "status": "visual"
+    }
+   ],
+   "pages": [
+    {
+     "text": "Снаружи шаг один — путь А.",
+     "startFrame": 0,
+     "endFrame": 135,
+     "words": [
+      {
+       "text": "Снаружи",
+       "startFrame": 0,
+       "endFrame": 135,
+       "status": "visual"
+      },
+      {
+       "text": "шаг",
+       "startFrame": 0,
+       "endFrame": 135,
+       "status": "visual"
+      },
+      {
+       "text": "один",
+       "startFrame": 0,
+       "endFrame": 135,
+       "status": "visual"
+      },
+      {
+       "text": "путь",
+       "startFrame": 0,
+       "endFrame": 135,
+       "status": "visual"
+      },
+      {
+       "text": "А.",
+       "startFrame": 0,
+       "endFrame": 135,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Внутри две разные причины.",
+     "startFrame": 135,
+     "endFrame": 270,
+     "words": [
+      {
+       "text": "Внутри",
+       "startFrame": 135,
+       "endFrame": 270,
+       "status": "visual"
+      },
+      {
+       "text": "две",
+       "startFrame": 135,
+       "endFrame": 270,
+       "status": "visual"
+      },
+      {
+       "text": "разные",
+       "startFrame": 135,
+       "endFrame": 270,
+       "status": "visual"
+      },
+      {
+       "text": "причины.",
+       "startFrame": 135,
+       "endFrame": 270,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Поиск подсказки или давление нормы.",
+     "startFrame": 270,
+     "endFrame": 540,
+     "words": [
+      {
+       "text": "Поиск",
+       "startFrame": 270,
+       "endFrame": 540,
+       "status": "visual"
+      },
+      {
+       "text": "подсказки",
+       "startFrame": 270,
+       "endFrame": 540,
+       "status": "visual"
+      },
+      {
+       "text": "или",
+       "startFrame": 270,
+       "endFrame": 540,
+       "status": "visual"
+      },
+      {
+       "text": "давление",
+       "startFrame": 270,
+       "endFrame": 540,
+       "status": "visual"
+      },
+      {
+       "text": "нормы.",
+       "startFrame": 270,
+       "endFrame": 540,
+       "status": "visual"
+      }
+     ]
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "scene-05",
+   "from": 2220,
+   "durationInFrames": 540,
+   "audio": "",
+   "audioDurationInFrames": 0,
+   "voiceStartFrame": 0,
+   "audioSegments": [],
+   "beats": [
+    {
+     "id": "dissent-hold",
+     "word": "",
+     "frame": 14,
+     "status": "visual"
+    },
+    {
+     "id": "path-b-win",
+     "word": "",
+     "frame": 270,
+     "status": "visual"
+    }
+   ],
+   "pages": [
+    {
+     "text": "Различив мотивы, легче выбрать.",
+     "startFrame": 0,
+     "endFrame": 135,
+     "words": [
+      {
+       "text": "Различив",
+       "startFrame": 0,
+       "endFrame": 135,
+       "status": "visual"
+      },
+      {
+       "text": "мотивы,",
+       "startFrame": 0,
+       "endFrame": 135,
+       "status": "visual"
+      },
+      {
+       "text": "легче",
+       "startFrame": 0,
+       "endFrame": 135,
+       "status": "visual"
+      },
+      {
+       "text": "выбрать.",
+       "startFrame": 0,
+       "endFrame": 135,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Герой удерживает свой ориентир Б.",
+     "startFrame": 135,
+     "endFrame": 270,
+     "words": [
+      {
+       "text": "Герой",
+       "startFrame": 135,
+       "endFrame": 270,
+       "status": "visual"
+      },
+      {
+       "text": "удерживает",
+       "startFrame": 135,
+       "endFrame": 270,
+       "status": "visual"
+      },
+      {
+       "text": "свой",
+       "startFrame": 135,
+       "endFrame": 270,
+       "status": "visual"
+      },
+      {
+       "text": "ориентир",
+       "startFrame": 135,
+       "endFrame": 270,
+       "status": "visual"
+      },
+      {
+       "text": "Б.",
+       "startFrame": 135,
+       "endFrame": 270,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Своя опора открывает путь Б.",
+     "startFrame": 270,
+     "endFrame": 540,
+     "words": [
+      {
+       "text": "Своя",
+       "startFrame": 270,
+       "endFrame": 540,
+       "status": "visual"
+      },
+      {
+       "text": "опора",
+       "startFrame": 270,
+       "endFrame": 540,
+       "status": "visual"
+      },
+      {
+       "text": "открывает",
+       "startFrame": 270,
+       "endFrame": 540,
+       "status": "visual"
+      },
+      {
+       "text": "путь",
+       "startFrame": 270,
+       "endFrame": 540,
+       "status": "visual"
+      },
+      {
+       "text": "Б.",
+       "startFrame": 270,
+       "endFrame": 540,
+       "status": "visual"
+      }
+     ]
+    }
+   ],
+   "sfx": []
+  }
+ ],
+ "totalFrames": 2760
+}

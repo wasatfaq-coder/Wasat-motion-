@@ -3,6 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
+import {ffmpegPassthroughArgs} from './ffmpeg-compat.mjs';
 
 export const SCHEMA='wasat.frame-determinism.v1';
 export const TOLERANCE=Object.freeze({width:180,height:320,mean:3,outlierDelta:18,outlierFraction:.025,tileMean:12,tileSide:12});
@@ -94,7 +95,7 @@ export function movieRasters(file,witnesses){
  }
  const predicate=witnesses.map(w=>`eq(n\\,${w.frame})`).join('+'),{width,height}=TOLERANCE;
  const buf=exec('ffmpeg',['-v','error','-xerror','-nostdin','-threads','2','-i',file,'-map','0:v:0','-filter_threads','1',
-  '-vf',`select=${predicate},scale=${width}:${height}:flags=area:in_color_matrix=bt709`,'-fps_mode','passthrough',
+  '-vf',`select=${predicate},scale=${width}:${height}:flags=area:in_color_matrix=bt709`,...ffmpegPassthroughArgs(),
   '-frames:v',String(witnesses.length),'-an','-sn','-dn','-pix_fmt','rgb24','-f','rawvideo','-']);
  const bytes=width*height*3;
  if(buf.length!==bytes*witnesses.length)throw new Error('not every witness index exists in the exact MP4');

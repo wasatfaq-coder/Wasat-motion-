@@ -19,6 +19,7 @@ import {createReadStream} from 'node:fs';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {join, resolve} from 'node:path';
+import {ffmpegPassthroughArgs} from './lib/ffmpeg-compat.mjs';
 
 const NOTE_DOC =
   'Review notes tracker (shorts-quality-gate): {id, round, scene, frame, severity, rule, text, fix, status}. Status: open | fixed | verified | wontfix | escalate. verified stores evidence and the checked file version (sha256). fixed waits for a re-check.';
@@ -69,7 +70,7 @@ try {
       '-hide_banner', '-v', 'error', '-xerror', '-y', '-i', input,
       '-map', '0:v:0', '-map', '0:a:0?',
       '-vf', `scale=360:640:flags=lanczos,blackframe=amount=98:threshold=24,signalstats,metadata=mode=print:file=${findingsName}`,
-      '-fps_mode', 'passthrough', '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'copy',
+      ...ffmpegPassthroughArgs(), '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'copy',
       'preview-360x640.mp4',
     ],
     {cwd: outDir, stdio: ['ignore', 'ignore', 'pipe']},

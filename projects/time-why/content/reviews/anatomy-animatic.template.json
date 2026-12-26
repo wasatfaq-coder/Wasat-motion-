@@ -1,0 +1,271 @@
+{
+  "version": 1,
+  "status": "pending",
+  "planSha256": "3350aa5b9ad0fa74219166676a082df209da780fd1c9a03cbb6ce4dfade55f9c",
+  "draft": {
+    "sha256": "ca2bc04afa325a74d429a5d0e0d77603384fdde5a4cdaadffc3392b71365fbc6",
+    "videoFrames": 3240,
+    "fps": 60,
+    "hasAudio": false,
+    "width": 360,
+    "height": 640,
+    "audioStreams": 0,
+    "streamCount": 1,
+    "nominalFps": 60
+  },
+  "reviewer": {
+    "name": null,
+    "kind": null,
+    "independent": false
+  },
+  "cold": {
+    "mutedFirst": false,
+    "width": 360,
+    "height": 640,
+    "retelling": null,
+    "playback": []
+  },
+  "sound": {
+    "actualNarration": null,
+    "playback": [],
+    "unmappedClauses": []
+  },
+  "scenes": [
+    {
+      "id": "scene-01",
+      "firstLook": {
+        "recordedBeforePlan": null,
+        "firstFrame": null,
+        "firstDetail": null,
+        "subject": null,
+        "focusHeld": null,
+        "throughFrame": null,
+        "throughDetail": null,
+        "distracted": null
+      },
+      "beats": [
+        {
+          "id": "time-b1",
+          "visual": "unverified",
+          "observed": null,
+          "actionFrame": null,
+          "resultFrame": null,
+          "resultThrough": null
+        }
+      ]
+    },
+    {
+      "id": "scene-02",
+      "firstLook": {
+        "recordedBeforePlan": null,
+        "firstFrame": null,
+        "firstDetail": null,
+        "subject": null,
+        "focusHeld": null,
+        "throughFrame": null,
+        "throughDetail": null,
+        "distracted": null
+      },
+      "beats": [
+        {
+          "id": "time-b2",
+          "visual": "unverified",
+          "observed": null,
+          "actionFrame": null,
+          "resultFrame": null,
+          "resultThrough": null
+        }
+      ]
+    },
+    {
+      "id": "scene-03",
+      "firstLook": {
+        "recordedBeforePlan": null,
+        "firstFrame": null,
+        "firstDetail": null,
+        "subject": null,
+        "focusHeld": null,
+        "throughFrame": null,
+        "throughDetail": null,
+        "distracted": null
+      },
+      "beats": [
+        {
+          "id": "time-b3",
+          "visual": "unverified",
+          "observed": null,
+          "actionFrame": null,
+          "resultFrame": null,
+          "resultThrough": null
+        }
+      ]
+    },
+    {
+      "id": "scene-04",
+      "firstLook": {
+        "recordedBeforePlan": null,
+        "firstFrame": null,
+        "firstDetail": null,
+        "subject": null,
+        "focusHeld": null,
+        "throughFrame": null,
+        "throughDetail": null,
+        "distracted": null
+      },
+      "beats": [
+        {
+          "id": "time-b4",
+          "visual": "unverified",
+          "observed": null,
+          "actionFrame": null,
+          "resultFrame": null,
+          "resultThrough": null
+        }
+      ]
+    },
+    {
+      "id": "scene-05",
+      "firstLook": {
+        "recordedBeforePlan": null,
+        "firstFrame": null,
+        "firstDetail": null,
+        "subject": null,
+        "focusHeld": null,
+        "throughFrame": null,
+        "throughDetail": null,
+        "distracted": null
+      },
+      "beats": [
+        {
+          "id": "time-b5",
+          "visual": "unverified",
+          "observed": null,
+          "actionFrame": null,
+          "resultFrame": null,
+          "resultThrough": null
+        }
+      ]
+    }
+  ],
+  "guide": {
+    "readAfterColdPlayback": true,
+    "mode": "silent",
+    "scenes": [
+      {
+        "id": "scene-01",
+        "beats": [
+          {
+            "id": "time-b1",
+            "kind": "change",
+            "from": 0,
+            "through": 659,
+            "clause": null,
+            "event": "ev-walk-contrast",
+            "action": "На второй шестисекундной прогулке открывается ставня пекарни и появляется поднос с хлебом",
+            "result": "При равных 6,0 с на часах вторая прогулка оставляет конкретный различимый эпизод",
+            "before": "Первая шестисекундная прогулка проходит по привычной улице без заметных событий",
+            "after": "При равных 6,0 с на часах вторая прогулка оставляет конкретный различимый эпизод"
+          }
+        ],
+        "firstLook": {
+          "subject": "walk-latch",
+          "beat": "time-b1",
+          "sceneFrom": 0,
+          "plannedActionFrame": 16
+        }
+      },
+      {
+        "id": "scene-02",
+        "beats": [
+          {
+            "id": "time-b2",
+            "kind": "change",
+            "from": 660,
+            "through": 1319,
+            "clause": null,
+            "event": "ev-frames-fold",
+            "action": "Шесть однотипных кадров рутины сдвигаются в одну узкую стопку, а шесть разных остаются развёрнутыми",
+            "result": "Лента рутины сжалась в один след, а лента новых событий сохранила ширину всех шести кадров",
+            "before": "Обе ленты из шести дней имеют одинаковую исходную ширину на экране",
+            "after": "Лента рутины сжалась в один след, а лента новых событий сохранила ширину всех шести кадров"
+          }
+        ],
+        "firstLook": {
+          "subject": "strip-latch",
+          "beat": "time-b2",
+          "sceneFrom": 660,
+          "plannedActionFrame": 696
+        }
+      },
+      {
+        "id": "scene-03",
+        "beats": [
+          {
+            "id": "time-b3",
+            "kind": "change",
+            "from": 1320,
+            "through": 1979,
+            "clause": null,
+            "event": "ev-survey-gap",
+            "action": "Полосы оценок заполняются по возрастам, разводя ровный прошлый год и растущее десятилетие",
+            "result": "На диаграмме прошлый год почти не меняется с возрастом, а прошлые десять лет ускоряются",
+            "before": "Пустые шкалы четырёх возрастных групп для прошлого года и прошлых десяти лет",
+            "after": "На диаграмме прошлый год почти не меняется с возрастом, а прошлые десять лет ускоряются"
+          }
+        ],
+        "firstLook": {
+          "subject": "survey-latch",
+          "beat": "time-b3",
+          "sceneFrom": 1320,
+          "plannedActionFrame": 1344
+        }
+      },
+      {
+        "id": "scene-04",
+        "beats": [
+          {
+            "id": "time-b4",
+            "kind": "change",
+            "from": 1980,
+            "through": 2639,
+            "clause": null,
+            "event": "ev-hypothesis-grid",
+            "action": "Сетки заполняются опорными вехами: две вехи в рутинном году против восьми в насыщенном",
+            "result": "Сравнение расписаний наглядно показывает рабочую гипотезу о плотности новизны без догмы",
+            "before": "Две пустые сетки по 12 месяцев под плашкой научной оговорки",
+            "after": "Сравнение расписаний наглядно показывает рабочую гипотезу о плотности новизны без догмы"
+          }
+        ],
+        "firstLook": {
+          "subject": "hypothesis-latch",
+          "beat": "time-b4",
+          "sceneFrom": 1980,
+          "plannedActionFrame": 2004
+        }
+      },
+      {
+        "id": "scene-05",
+        "beats": [
+          {
+            "id": "time-b5",
+            "kind": "change",
+            "from": 2640,
+            "through": 3239,
+            "clause": null,
+            "event": "ev-clock-payoff",
+            "action": "Стрелка ровно проходит все 12 месяцев, пока внизу формируются короткая и длинная ленты памяти",
+            "result": "Одинаковый ход часов сопоставлен с разной длиной ленты памяти, закрывая исходный вопрос",
+            "before": "Стрелка часов стоит на старте года, обе полосы памяти пусты",
+            "after": "Одинаковый ход часов сопоставлен с разной длиной ленты памяти, закрывая исходный вопрос"
+          }
+        ],
+        "firstLook": {
+          "subject": "clock-latch",
+          "beat": "time-b5",
+          "sceneFrom": 2640,
+          "plannedActionFrame": 2658
+        }
+      }
+    ]
+  }
+}

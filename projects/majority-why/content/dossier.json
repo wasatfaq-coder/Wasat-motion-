@@ -1,0 +1,64 @@
+{
+  "sources": [
+    {
+      "id": "asch-1951-group-pressure",
+      "title": "Solomon E. Asch (1951), Effects of Group Pressure upon the Modification and Distortion of Judgments",
+      "url": "https://psycnet.apa.org/record/1952-00803-001",
+      "locator": "In H. Guetzkow (Ed.), Groups, Leadership and Men, pp. 177–190"
+    },
+    {
+      "id": "deutsch-gerard-1955",
+      "title": "Morton Deutsch & Harold B. Gerard (1955), A Study of Normative and Informational Social Influences upon Individual Judgment",
+      "url": "https://doi.org/10.1037/h0046408",
+      "locator": "Journal of Abnormal and Social Psychology, 51(3), pp. 629–636"
+    },
+    {
+      "id": "asch-1955-opinions-pressure",
+      "title": "Solomon E. Asch (1955), Opinions and Social Pressure",
+      "url": "https://www.scientificamerican.com/article/opinions-and-social-pressure/",
+      "locator": "Scientific American, 193(5), pp. 31–35 (independent judgment and dissent conditions)"
+    }
+  ],
+  "verification": [
+    {
+      "id": "asch-1951",
+      "claim": "Unanimous small majorities (three or more people choosing the same option) reliably create conformity pressure on a lone decision-maker.",
+      "source": "asch-1951-group-pressure",
+      "locator": "Section on group size and unanimous majority (n = 3 vs larger groups), pp. 179–185",
+      "trust": "review",
+      "status": "verified"
+    },
+    {
+      "id": "deutsch-gerard-info",
+      "claim": "Informational social influence occurs when an individual lacks certainty and accepts another person's or group's choice as evidence about reality.",
+      "source": "deutsch-gerard-1955",
+      "locator": "Definition of informational social influence, p. 629",
+      "trust": "review",
+      "status": "verified"
+    },
+    {
+      "id": "deutsch-gerard-norm",
+      "claim": "Normative social influence occurs when an individual conforms to the positive expectations of a group despite holding a different private judgment.",
+      "source": "deutsch-gerard-1955",
+      "locator": "Definition of normative social influence and public vs anonymous judgment results, pp. 629–635",
+      "trust": "review",
+      "status": "verified"
+    },
+    {
+      "id": "deutsch-gerard-dual",
+      "claim": "The same outward act of following a majority can arise from two distinct psychological processes: informational reliance or normative belonging.",
+      "source": "deutsch-gerard-1955",
+      "locator": "Discussion of dual social influences, pp. 634–636",
+      "trust": "review",
+      "status": "verified"
+    },
+    {
+      "id": "asch-dissent",
+      "claim": "Maintaining an explicit private anchor or breaking group unanimity sharply reduces conformity and supports independent choice.",
+      "source": "asch-1955-opinions-pressure",
+      "locator": "Discussion of private writing and independent dissent conditions, pp. 33–35",
+      "trust": "review",
+      "status": "verified"
+    }
+  ]
+}

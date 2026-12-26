@@ -4,6 +4,7 @@ import {tsImport} from 'tsx/esm/api';
 import {fileURLToPath} from 'node:url';
 import {checkCatalogPhone} from './lib/catalog-phone.mjs';
 import {readPng} from './lib/png.mjs';
+import {ffmpegPassthroughArgs} from './lib/ffmpeg-compat.mjs';
 const file = process.argv[2];
 if (!file) throw Error('Use node scripts/check-catalog-video.mjs FILE.mp4');
 const {KIT_PAGES} = await tsImport('../src/samples/UniversalKitSample.tsx', import.meta.url);
@@ -23,8 +24,7 @@ const run = spawnSync(
     String(KIT_PAGES.length + 1),
     '-vf',
     'scale=360:640:flags=lanczos',
-    '-fps_mode',
-    'passthrough',
+    ...ffmpegPassthroughArgs(),
     '-pix_fmt',
     'rgb24',
     '-f',

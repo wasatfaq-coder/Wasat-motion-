@@ -1,0 +1,693 @@
+{
+ "fps": 60,
+ "audioMode": "silent",
+ "hasAudio": false,
+ "scenes": [
+  {
+   "id": "scene-01",
+   "from": 0,
+   "durationInFrames": 660,
+   "audio": "",
+   "audioDurationInFrames": 0,
+   "voiceStartFrame": 0,
+   "audioSegments": [],
+   "beats": [
+    {
+     "id": "walk-start",
+     "word": "",
+     "frame": 16,
+     "status": "visual"
+    },
+    {
+     "id": "walk-contrast",
+     "word": "",
+     "frame": 340,
+     "status": "visual"
+    }
+   ],
+   "pages": [
+    {
+     "text": "Две прогулки по шесть секунд.",
+     "startFrame": 0,
+     "endFrame": 170,
+     "words": [
+      {
+       "text": "Две",
+       "startFrame": 0,
+       "endFrame": 170,
+       "status": "visual"
+      },
+      {
+       "text": "прогулки",
+       "startFrame": 0,
+       "endFrame": 170,
+       "status": "visual"
+      },
+      {
+       "text": "по",
+       "startFrame": 0,
+       "endFrame": 170,
+       "status": "visual"
+      },
+      {
+       "text": "шесть",
+       "startFrame": 0,
+       "endFrame": 170,
+       "status": "visual"
+      },
+      {
+       "text": "секунд.",
+       "startFrame": 0,
+       "endFrame": 170,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Первая проходит без событий.",
+     "startFrame": 170,
+     "endFrame": 340,
+     "words": [
+      {
+       "text": "Первая",
+       "startFrame": 170,
+       "endFrame": 340,
+       "status": "visual"
+      },
+      {
+       "text": "проходит",
+       "startFrame": 170,
+       "endFrame": 340,
+       "status": "visual"
+      },
+      {
+       "text": "без",
+       "startFrame": 170,
+       "endFrame": 340,
+       "status": "visual"
+      },
+      {
+       "text": "событий.",
+       "startFrame": 170,
+       "endFrame": 340,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Вторая оставляет событие в памяти.",
+     "startFrame": 340,
+     "endFrame": 660,
+     "words": [
+      {
+       "text": "Вторая",
+       "startFrame": 340,
+       "endFrame": 660,
+       "status": "visual"
+      },
+      {
+       "text": "оставляет",
+       "startFrame": 340,
+       "endFrame": 660,
+       "status": "visual"
+      },
+      {
+       "text": "событие",
+       "startFrame": 340,
+       "endFrame": 660,
+       "status": "visual"
+      },
+      {
+       "text": "в",
+       "startFrame": 340,
+       "endFrame": 660,
+       "status": "visual"
+      },
+      {
+       "text": "памяти.",
+       "startFrame": 340,
+       "endFrame": 660,
+       "status": "visual"
+      }
+     ]
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "scene-02",
+   "from": 660,
+   "durationInFrames": 660,
+   "audio": "",
+   "audioDurationInFrames": 0,
+   "voiceStartFrame": 0,
+   "audioSegments": [],
+   "beats": [
+    {
+     "id": "frames-start",
+     "word": "",
+     "frame": 36,
+     "status": "visual"
+    },
+    {
+     "id": "frames-fold",
+     "word": "",
+     "frame": 330,
+     "status": "visual"
+    }
+   ],
+   "pages": [
+    {
+     "text": "Повторы сливаются в памяти.",
+     "startFrame": 0,
+     "endFrame": 165,
+     "words": [
+      {
+       "text": "Повторы",
+       "startFrame": 0,
+       "endFrame": 165,
+       "status": "visual"
+      },
+      {
+       "text": "сливаются",
+       "startFrame": 0,
+       "endFrame": 165,
+       "status": "visual"
+      },
+      {
+       "text": "в",
+       "startFrame": 0,
+       "endFrame": 165,
+       "status": "visual"
+      },
+      {
+       "text": "памяти.",
+       "startFrame": 0,
+       "endFrame": 165,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "В памяти они сжимаются в стопку.",
+     "startFrame": 165,
+     "endFrame": 330,
+     "words": [
+      {
+       "text": "В",
+       "startFrame": 165,
+       "endFrame": 330,
+       "status": "visual"
+      },
+      {
+       "text": "памяти",
+       "startFrame": 165,
+       "endFrame": 330,
+       "status": "visual"
+      },
+      {
+       "text": "они",
+       "startFrame": 165,
+       "endFrame": 330,
+       "status": "visual"
+      },
+      {
+       "text": "сжимаются",
+       "startFrame": 165,
+       "endFrame": 330,
+       "status": "visual"
+      },
+      {
+       "text": "в",
+       "startFrame": 165,
+       "endFrame": 330,
+       "status": "visual"
+      },
+      {
+       "text": "стопку.",
+       "startFrame": 165,
+       "endFrame": 330,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Новые события держат ширину.",
+     "startFrame": 330,
+     "endFrame": 660,
+     "words": [
+      {
+       "text": "Новые",
+       "startFrame": 330,
+       "endFrame": 660,
+       "status": "visual"
+      },
+      {
+       "text": "события",
+       "startFrame": 330,
+       "endFrame": 660,
+       "status": "visual"
+      },
+      {
+       "text": "держат",
+       "startFrame": 330,
+       "endFrame": 660,
+       "status": "visual"
+      },
+      {
+       "text": "ширину.",
+       "startFrame": 330,
+       "endFrame": 660,
+       "status": "visual"
+      }
+     ]
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "scene-03",
+   "from": 1320,
+   "durationInFrames": 660,
+   "audio": "",
+   "audioDurationInFrames": 0,
+   "voiceStartFrame": 0,
+   "audioSegments": [],
+   "beats": [
+    {
+     "id": "survey-start",
+     "word": "",
+     "frame": 24,
+     "status": "visual"
+    },
+    {
+     "id": "survey-gap",
+     "word": "",
+     "frame": 330,
+     "status": "visual"
+    }
+   ],
+   "pages": [
+    {
+     "text": "Опрос 1 865 человек разных возрастов.",
+     "startFrame": 0,
+     "endFrame": 165,
+     "words": [
+      {
+       "text": "Опрос",
+       "startFrame": 0,
+       "endFrame": 165,
+       "status": "visual"
+      },
+      {
+       "text": "1",
+       "startFrame": 0,
+       "endFrame": 165,
+       "status": "visual"
+      },
+      {
+       "text": "865",
+       "startFrame": 0,
+       "endFrame": 165,
+       "status": "visual"
+      },
+      {
+       "text": "человек",
+       "startFrame": 0,
+       "endFrame": 165,
+       "status": "visual"
+      },
+      {
+       "text": "разных",
+       "startFrame": 0,
+       "endFrame": 165,
+       "status": "visual"
+      },
+      {
+       "text": "возрастов.",
+       "startFrame": 0,
+       "endFrame": 165,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Прошлый год оценивают схоже.",
+     "startFrame": 165,
+     "endFrame": 330,
+     "words": [
+      {
+       "text": "Прошлый",
+       "startFrame": 165,
+       "endFrame": 330,
+       "status": "visual"
+      },
+      {
+       "text": "год",
+       "startFrame": 165,
+       "endFrame": 330,
+       "status": "visual"
+      },
+      {
+       "text": "оценивают",
+       "startFrame": 165,
+       "endFrame": 330,
+       "status": "visual"
+      },
+      {
+       "text": "схоже.",
+       "startFrame": 165,
+       "endFrame": 330,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "А прошлые десять лет кажутся быстрее.",
+     "startFrame": 330,
+     "endFrame": 660,
+     "words": [
+      {
+       "text": "А",
+       "startFrame": 330,
+       "endFrame": 660,
+       "status": "visual"
+      },
+      {
+       "text": "прошлые",
+       "startFrame": 330,
+       "endFrame": 660,
+       "status": "visual"
+      },
+      {
+       "text": "десять",
+       "startFrame": 330,
+       "endFrame": 660,
+       "status": "visual"
+      },
+      {
+       "text": "лет",
+       "startFrame": 330,
+       "endFrame": 660,
+       "status": "visual"
+      },
+      {
+       "text": "кажутся",
+       "startFrame": 330,
+       "endFrame": 660,
+       "status": "visual"
+      },
+      {
+       "text": "быстрее.",
+       "startFrame": 330,
+       "endFrame": 660,
+       "status": "visual"
+      }
+     ]
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "scene-04",
+   "from": 1980,
+   "durationInFrames": 660,
+   "audio": "",
+   "audioDurationInFrames": 0,
+   "voiceStartFrame": 0,
+   "audioSegments": [],
+   "beats": [
+    {
+     "id": "hypothesis-open",
+     "word": "",
+     "frame": 24,
+     "status": "visual"
+    },
+    {
+     "id": "hypothesis-grid",
+     "word": "",
+     "frame": 330,
+     "status": "visual"
+    }
+   ],
+   "pages": [
+    {
+     "text": "С возрастом новых вех часто меньше.",
+     "startFrame": 0,
+     "endFrame": 165,
+     "words": [
+      {
+       "text": "С",
+       "startFrame": 0,
+       "endFrame": 165,
+       "status": "visual"
+      },
+      {
+       "text": "возрастом",
+       "startFrame": 0,
+       "endFrame": 165,
+       "status": "visual"
+      },
+      {
+       "text": "новых",
+       "startFrame": 0,
+       "endFrame": 165,
+       "status": "visual"
+      },
+      {
+       "text": "вех",
+       "startFrame": 0,
+       "endFrame": 165,
+       "status": "visual"
+      },
+      {
+       "text": "часто",
+       "startFrame": 0,
+       "endFrame": 165,
+       "status": "visual"
+      },
+      {
+       "text": "меньше.",
+       "startFrame": 0,
+       "endFrame": 165,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Это одна из рабочих гипотез.",
+     "startFrame": 165,
+     "endFrame": 330,
+     "words": [
+      {
+       "text": "Это",
+       "startFrame": 165,
+       "endFrame": 330,
+       "status": "visual"
+      },
+      {
+       "text": "одна",
+       "startFrame": 165,
+       "endFrame": 330,
+       "status": "visual"
+      },
+      {
+       "text": "из",
+       "startFrame": 165,
+       "endFrame": 330,
+       "status": "visual"
+      },
+      {
+       "text": "рабочих",
+       "startFrame": 165,
+       "endFrame": 330,
+       "status": "visual"
+      },
+      {
+       "text": "гипотез.",
+       "startFrame": 165,
+       "endFrame": 330,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Она не единственная причина эффекта.",
+     "startFrame": 330,
+     "endFrame": 660,
+     "words": [
+      {
+       "text": "Она",
+       "startFrame": 330,
+       "endFrame": 660,
+       "status": "visual"
+      },
+      {
+       "text": "не",
+       "startFrame": 330,
+       "endFrame": 660,
+       "status": "visual"
+      },
+      {
+       "text": "единственная",
+       "startFrame": 330,
+       "endFrame": 660,
+       "status": "visual"
+      },
+      {
+       "text": "причина",
+       "startFrame": 330,
+       "endFrame": 660,
+       "status": "visual"
+      },
+      {
+       "text": "эффекта.",
+       "startFrame": 330,
+       "endFrame": 660,
+       "status": "visual"
+      }
+     ]
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "scene-05",
+   "from": 2640,
+   "durationInFrames": 600,
+   "audio": "",
+   "audioDurationInFrames": 0,
+   "voiceStartFrame": 0,
+   "audioSegments": [],
+   "beats": [
+    {
+     "id": "clock-start",
+     "word": "",
+     "frame": 18,
+     "status": "visual"
+    },
+    {
+     "id": "clock-payoff",
+     "word": "",
+     "frame": 300,
+     "status": "visual"
+    }
+   ],
+   "pages": [
+    {
+     "text": "Физические часы всегда идут ровно.",
+     "startFrame": 0,
+     "endFrame": 150,
+     "words": [
+      {
+       "text": "Физические",
+       "startFrame": 0,
+       "endFrame": 150,
+       "status": "visual"
+      },
+      {
+       "text": "часы",
+       "startFrame": 0,
+       "endFrame": 150,
+       "status": "visual"
+      },
+      {
+       "text": "всегда",
+       "startFrame": 0,
+       "endFrame": 150,
+       "status": "visual"
+      },
+      {
+       "text": "идут",
+       "startFrame": 0,
+       "endFrame": 150,
+       "status": "visual"
+      },
+      {
+       "text": "ровно.",
+       "startFrame": 0,
+       "endFrame": 150,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Но длина года в оглядке разная.",
+     "startFrame": 150,
+     "endFrame": 300,
+     "words": [
+      {
+       "text": "Но",
+       "startFrame": 150,
+       "endFrame": 300,
+       "status": "visual"
+      },
+      {
+       "text": "длина",
+       "startFrame": 150,
+       "endFrame": 300,
+       "status": "visual"
+      },
+      {
+       "text": "года",
+       "startFrame": 150,
+       "endFrame": 300,
+       "status": "visual"
+      },
+      {
+       "text": "в",
+       "startFrame": 150,
+       "endFrame": 300,
+       "status": "visual"
+      },
+      {
+       "text": "оглядке",
+       "startFrame": 150,
+       "endFrame": 300,
+       "status": "visual"
+      },
+      {
+       "text": "разная.",
+       "startFrame": 150,
+       "endFrame": 300,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Её задаёт плотность воспоминаний.",
+     "startFrame": 300,
+     "endFrame": 600,
+     "words": [
+      {
+       "text": "Её",
+       "startFrame": 300,
+       "endFrame": 600,
+       "status": "visual"
+      },
+      {
+       "text": "задаёт",
+       "startFrame": 300,
+       "endFrame": 600,
+       "status": "visual"
+      },
+      {
+       "text": "плотность",
+       "startFrame": 300,
+       "endFrame": 600,
+       "status": "visual"
+      },
+      {
+       "text": "воспоминаний.",
+       "startFrame": 300,
+       "endFrame": 600,
+       "status": "visual"
+      }
+     ]
+    }
+   ],
+   "sfx": []
+  }
+ ],
+ "totalFrames": 3240
+}

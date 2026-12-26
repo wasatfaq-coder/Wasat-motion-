@@ -5,6 +5,7 @@ import {resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {renderHash} from './check-reference-release.mjs';
 import {stagingFileSha,stagingObjectSha} from './lib/anatomy-staging-plan.mjs';
+import {ffmpegPassthroughArgs} from './lib/ffmpeg-compat.mjs';
 
 const W=360,H=640,PIXELS=W*H,FRAME=PIXELS*3;
 const ratio=(s)=>{const [a,b]=String(s).split('/').map(Number);return a/b;};
@@ -45,7 +46,7 @@ const active=({fraction,meanColor})=>fraction>=.022&&meanColor>=.60;
 async function decodeSelected(video,frames,visit){
  const select=frames.map(f=>'eq(n,'+f+')').join('+');
  const child=spawn('ffmpeg',['-hide_banner','-v','error','-nostdin','-threads','2','-i',video,'-an','-sn',
-  '-vf',"select='"+select+"',scale=360:640:flags=area,format=rgb24",'-fps_mode','passthrough',
+  '-vf',"select='"+select+"',scale=360:640:flags=area,format=rgb24",...ffmpegPassthroughArgs(),
   '-threads','1','-frames:v',String(frames.length),'-c:v','rawvideo','-f','rawvideo','-'],{stdio:['ignore','pipe','pipe']});
  let error='';
  child.stderr.setEncoding('utf8').on('data',s=>{error=(error+s).slice(-4096);});

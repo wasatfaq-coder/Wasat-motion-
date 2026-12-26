@@ -1,0 +1,82 @@
+{
+  "audioMode": "silent",
+  "mainClaim": "wittmann-lehnhoff-2005",
+  "scenes": [
+    {
+      "id": "scene-01",
+      "unit": "two-walks",
+      "source": ["block-zakay-retro"],
+      "durationInFrames": 660,
+      "beats": [
+        {"id": "walk-start", "frame": 16},
+        {"id": "walk-contrast", "frame": 340}
+      ],
+      "fragments": [
+        {"display": "Две прогулки по шесть секунд.", "startFrame": 0},
+        {"display": "Первая проходит без событий.", "startFrame": 170},
+        {"display": "Вторая оставляет событие в памяти.", "startFrame": 340}
+      ]
+    },
+    {
+      "id": "scene-02",
+      "unit": "memory-compression",
+      "source": ["novelty-memory-density"],
+      "durationInFrames": 660,
+      "beats": [
+        {"id": "frames-start", "frame": 36},
+        {"id": "frames-fold", "frame": 330}
+      ],
+      "fragments": [
+        {"display": "Повторы сливаются в памяти.", "startFrame": 0},
+        {"display": "В памяти они сжимаются в стопку.", "startFrame": 165},
+        {"display": "Новые события держат ширину.", "startFrame": 330}
+      ]
+    },
+    {
+      "id": "scene-03",
+      "unit": "survey-evidence",
+      "source": ["wittmann-lehnhoff-2005"],
+      "durationInFrames": 660,
+      "beats": [
+        {"id": "survey-start", "frame": 24},
+        {"id": "survey-gap", "frame": 330}
+      ],
+      "fragments": [
+        {"display": "Опрос 1 865 человек разных возрастов.", "startFrame": 0},
+        {"display": "Прошлый год оценивают схоже.", "startFrame": 165},
+        {"display": "А прошлые десять лет кажутся быстрее.", "startFrame": 330}
+      ]
+    },
+    {
+      "id": "scene-04",
+      "unit": "routine-hypothesis",
+      "source": ["friedman-janssen-2010"],
+      "hedge": "одна из рабочих гипотез",
+      "durationInFrames": 660,
+      "beats": [
+        {"id": "hypothesis-open", "frame": 24},
+        {"id": "hypothesis-grid", "frame": 330}
+      ],
+      "fragments": [
+        {"display": "С возрастом новых вех часто меньше.", "startFrame": 0},
+        {"display": "Это одна из рабочих гипотез.", "startFrame": 165},
+        {"display": "Она не единственная причина эффекта.", "startFrame": 330}
+      ]
+    },
+    {
+      "id": "scene-05",
+      "unit": "clock-vs-memory",
+      "source": ["time-dual-conclusion"],
+      "durationInFrames": 600,
+      "beats": [
+        {"id": "clock-start", "frame": 18},
+        {"id": "clock-payoff", "frame": 300}
+      ],
+      "fragments": [
+        {"display": "Физические часы всегда идут ровно.", "startFrame": 0},
+        {"display": "Но длина года в оглядке разная.", "startFrame": 150},
+        {"display": "Её задаёт плотность воспоминаний.", "startFrame": 300}
+      ]
+    }
+  ]
+}

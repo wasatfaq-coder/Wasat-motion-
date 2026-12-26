@@ -1,0 +1,336 @@
+{
+  "releasePolicyVersion": 1,
+  "scopePolicyVersion": 1,
+  "explanationSelection": {"required": true},
+  "productionFlowVersion": 1,
+  "productionPilot": {"required": true, "version": 1},
+  "appearancePolicyVersion": 1,
+  "appearancePreflight": {"required": true, "version": 1},
+  "frameDeterminism": {"required": true, "version": 1},
+  "defectEvidence": {"required": true, "version": 1},
+  "phoneAudioReview": {"required": true, "version": 1},
+  "codeOnlyVisuals": {"required": true, "characters": []},
+  "screenCopy": {"noMetaLabels": true},
+  "referenceFidelity": {"required": true, "objects": []},
+  "mechanismCraft": {"required": true},
+  "kinematics": {"required": true, "guide": "docs/anatomy-scene-review.md"},
+  "objectBuild": {"required": true},
+  "anatomyStyle": {"required": true},
+  "constructionDetail": {"required": true, "guide": "docs/anatomy-construction-detail.md"},
+  "facelessQA": {"required": true},
+  "poseContactQA": {"required": true},
+  "progression": {
+    "required": true,
+    "scenes": {
+      "scene-01": {"goal": "Показать раскладку кадра на треугольники", "gives": "Два отмеченных участка горы"},
+      "scene-02": {"goal": "Показать один GPU и чтение видеопамяти", "gives": "Вершины и текстуру в чипе"},
+      "scene-03": {"goal": "Проецировать треугольник на сетку пикселей", "gives": "Выделенные ячейки A и B"},
+      "scene-04": {"goal": "Показать параллельный расчёт в одном GPU", "gives": "Одновременный выход двух дорожек"},
+      "scene-05": {"goal": "Рассчитать цвет по текстуре и свету", "gives": "Окрашенные пиксели склона"},
+      "scene-06": {"goal": "Собрать буфер на экране и обновить кадр", "gives": "Ответ на исходный вопрос о кадре"}
+    }
+  },
+  "coralMeaning": "выбранные контрольные участки и активный расчёт конвейера",
+  "chapters": [
+    {"n": 1, "title": "Целое и загадка", "field": "light"},
+    {"n": 2, "title": "Что внутри", "field": "light"},
+    {"n": 3, "title": "Как движется", "field": "light"},
+    {"n": 4, "title": "Деталь, на которой всё держится", "field": "light"}
+  ],
+  "scenes": {
+    "scene-01": {
+      "chapter": 1,
+      "mode": "schematic",
+      "location": "gpu-opening-monitor-diagram",
+      "coral": true,
+      "realObjects": [],
+      "objects": [],
+      "visualLayers": [
+        {"id": "frame-wireframe", "kind": "diagram", "flatReason": "Schematic graphics pipeline view decomposing a 2D monitor frame into triangle wireframe."}
+      ],
+      "constructionDetail": {
+        "version": 1,
+        "parts": [],
+        "flatReason": "Frontal schematic diagram of frame wireframe decomposition with tracked patch reticle.",
+        "handoff": {"kind": "new", "why": "Opening schematic introduces the frame and selects two mountain patches."}
+      },
+      "scopeResults": [
+        {"unit": "frame-problem", "event": "ev-wireframe-lock", "outcome": "Игровой кадр раскладывается на треугольный каркас и запускает расчёт"}
+      ]
+    },
+    "scene-02": {
+      "chapter": 2,
+      "mode": "schematic",
+      "location": "gpu-single-chip-vram-diagram",
+      "transition": "through-the-cut",
+      "coral": true,
+      "realObjects": [],
+      "objects": [],
+      "visualLayers": [
+        {"id": "board-schematic", "kind": "diagram", "flatReason": "Explicitly labeled schematic hardware diagram separating VRAM banks and the single GPU die."}
+      ],
+      "constructionDetail": {
+        "version": 1,
+        "parts": [],
+        "flatReason": "Explicitly marked schematic board cutaway showing data packets flowing from VRAM into one GPU.",
+        "handoff": {"kind": "new", "from": "scene-01", "why": "Carries the tracked mountain geometry and texture from the opening frame into VRAM."}
+      },
+      "scopeResults": [
+        {"unit": "hardware-inside", "event": "ev-vram-arrival", "outcome": "Под кожухом чип считывает вершины и текстуру из видеопамяти"}
+      ]
+    },
+    "scene-03": {
+      "chapter": 3,
+      "mode": "schematic",
+      "location": "gpu-raster-grid-diagram",
+      "transition": "zoom-into-detail",
+      "coral": true,
+      "realObjects": [],
+      "objects": [],
+      "visualLayers": [
+        {"id": "raster-grid", "kind": "diagram", "flatReason": "2D discrete pixel raster grid projecting triangle coverage for cells A and B."}
+      ],
+      "constructionDetail": {
+        "version": 1,
+        "parts": [],
+        "flatReason": "2D rasterization grid mapping continuous triangle edges onto discrete pixel cells.",
+        "handoff": {"kind": "new", "from": "scene-02", "why": "Projects the vertex data received by the GPU onto the 2D screen pixel grid."}
+      },
+      "scopeResults": [
+        {"unit": "raster-grid", "event": "ev-cells-locked", "outcome": "Проекция треугольника отмечает конкретные ячейки пиксельной сетки"}
+      ]
+    },
+    "scene-04": {
+      "chapter": 3,
+      "mode": "schematic",
+      "location": "gpu-parallel-simd-diagram",
+      "transition": "bridge-object",
+      "coral": true,
+      "realObjects": [],
+      "objects": [],
+      "visualLayers": [
+        {"id": "simd-lanes", "kind": "diagram", "flatReason": "Schematic SIMT parallel execution diagram showing two lanes inside one single GPU chip."}
+      ],
+      "constructionDetail": {
+        "version": 1,
+        "parts": [],
+        "flatReason": "Schematic parallel-lane pipeline inside a single GPU die processing two patches together.",
+        "handoff": {"kind": "new", "from": "scene-03", "why": "Feeds the two rasterized cells A and B directly into parallel GPU execution lanes."}
+      },
+      "scopeResults": [
+        {"unit": "parallel-lanes", "event": "ev-lanes-sync", "outcome": "Два участка проходят параллельные дорожки одного графического чипа"}
+      ]
+    },
+    "scene-05": {
+      "chapter": 3,
+      "mode": "schematic",
+      "location": "gpu-fragment-shader-diagram",
+      "transition": "morph-to-scheme",
+      "coral": true,
+      "realObjects": [],
+      "objects": [],
+      "visualLayers": [
+        {"id": "shader-node", "kind": "diagram", "flatReason": "Schematic fragment shading stage multiplying slope texture sample by directional lighting."}
+      ],
+      "constructionDetail": {
+        "version": 1,
+        "parts": [],
+        "flatReason": "Schematic fragment shading diagram illustrating texture lookup and light modulation.",
+        "handoff": {"kind": "new", "from": "scene-04", "why": "Carries the two parallel lane outputs into texture and light color calculation."}
+      },
+      "scopeResults": [
+        {"unit": "shade-light", "event": "ev-color-computed", "outcome": "Текстура и направление света задают итоговый цвет выбранных ячеек"}
+      ]
+    },
+    "scene-06": {
+      "chapter": 4,
+      "mode": "schematic",
+      "location": "gpu-framebuffer-swap-diagram",
+      "transition": "pull-out",
+      "coral": true,
+      "realObjects": [],
+      "objects": [],
+      "visualLayers": [
+        {"id": "framebuffer-output", "kind": "diagram", "flatReason": "Schematic framebuffer-to-monitor output and camera shift recomputation view."}
+      ],
+      "constructionDetail": {
+        "version": 1,
+        "parts": [],
+        "flatReason": "Schematic framebuffer assembly and monitor presentation closing the pipeline loop.",
+        "handoff": {"kind": "new", "from": "scene-05", "why": "Places the shaded pixels back into the framebuffer and displays the updated frame."}
+      },
+      "scopeResults": [
+        {"unit": "buffer-output", "event": "ev-frame-swap", "outcome": "Заполненный буфер выводится на экран и пересчитывается при сдвиге камеры"}
+      ]
+    }
+  },
+  "mechanisms": {},
+  "heroes": ["gpu-pipeline-frame"],
+  "locationReuse": [],
+  "eventDirection": {
+    "required": true,
+    "verticalStaging": true,
+    "directorCard": {"required": true, "finishRequired": true},
+    "demonstrations": {"enabled": true, "noteIfUnused": "Schematic pipeline scenes carry continuous tracked patches across all 6 steps."},
+    "trackSync": {"enabled": true, "mode": "silent"},
+    "presentation": {
+      "enabled": true,
+      "mainQuestion": "Как видеокарта превращает 3D-сцену в пиксели на экране?",
+      "visualAnswer": "Один GPU переводит треугольники в сетку и параллельно считает цвет ячеек перед выводом в буфер.",
+      "openingProof": "На первых двух секундах игровой кадр раскрывает треугольный каркас и контрольную область."
+    },
+    "referenceGate": {
+      "enabled": true,
+      "mode": "silent",
+      "maker": "Wasat Motion",
+      "references": ["docs/anatomy-roadmap.md"],
+      "targets": ["question-timing", "active-objects", "detail-and-staging", "phone-legibility", "word-action", "visible-result"]
+    },
+    "storySeries": {
+      "enabled": true,
+      "opening": "scene-01",
+      "handoffs": [
+        {"from": "scene-01", "to": "scene-02", "carry": "выделенная гора и её вершины"},
+        {"from": "scene-02", "to": "scene-03", "carry": "вершины горы из видеопамяти"},
+        {"from": "scene-03", "to": "scene-04", "carry": "две отмеченные ячейки A и B"},
+        {"from": "scene-04", "to": "scene-05", "carry": "параллельно обработанные ячейки"},
+        {"from": "scene-05", "to": "scene-06", "carry": "окрашенные пиксели склона"}
+      ],
+      "noCarryReason": null
+    },
+    "animatic": {"required": true, "firstLookRequired": true},
+    "questionChain": {
+      "required": true,
+      "hook": "scene-01/ev-wireframe-lock",
+      "close": "scene-06/ev-frame-swap"
+    },
+    "scenes": {
+      "scene-01": {
+        "focalSubject": "patch-reticle",
+        "directorCard": {"event": "ev-wireframe-lock"},
+        "events": [
+          {
+            "id": "ev-wireframe-lock",
+            "kind": "reveal",
+            "frame": 30,
+            "resultFrame": 240,
+            "evidenceBox": [48, 1500, 240, 1656],
+            "change": {"anchor": "patch-reticle", "focus": {"part": "patch-reticle"}, "visibleThrough": 460},
+            "resultWitness": {"part": "patch-reticle", "box": [64, 1515, 224, 1635], "direction": "darker"},
+            "input": "Цельный игровой кадр без видимой сетки треугольников",
+            "action": "Каркас треугольников проступает поверх горы и выделяет участок",
+            "result": "На склоне горы зафиксированы каркас треугольников и контрольная область"
+          }
+        ],
+        "referenceBeats": [
+          {"id": "gpu-b1", "kind": "change", "event": "ev-wireframe-lock", "from": 0, "through": 479, "before": "Цельный игровой кадр без видимой сетки треугольников", "after": "На склоне горы зафиксированы каркас треугольников и контрольная область"}
+        ]
+      },
+      "scene-02": {
+        "focalSubject": "gpu-intake-latch",
+        "directorCard": {"event": "ev-vram-arrival"},
+        "events": [
+          {
+            "id": "ev-vram-arrival",
+            "kind": "transfer",
+            "frame": 40,
+            "resultFrame": 270,
+            "evidenceBox": [48, 1500, 240, 1656],
+            "change": {"anchor": "gpu-intake-latch", "focus": {"part": "gpu-intake-latch"}, "visibleThrough": 520},
+            "resultWitness": {"part": "gpu-intake-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
+            "input": "Один графический чип ждёт данные формы и текстуры из видеопамяти",
+            "action": "Пакеты геометрии и текстуры переходят из видеопамяти в один GPU",
+            "result": "Один графический чип принял вершины горы и карту текстуры"
+          }
+        ],
+        "referenceBeats": [
+          {"id": "gpu-b2", "kind": "change", "event": "ev-vram-arrival", "from": 0, "through": 539, "before": "Один графический чип ждёт данные формы и текстуры из видеопамяти", "after": "Один графический чип принял вершины горы и карту текстуры"}
+        ]
+      },
+      "scene-03": {
+        "focalSubject": "raster-latch",
+        "directorCard": {"event": "ev-cells-locked"},
+        "events": [
+          {
+            "id": "ev-cells-locked",
+            "kind": "selection",
+            "frame": 36,
+            "resultFrame": 260,
+            "evidenceBox": [48, 1500, 240, 1656],
+            "change": {"anchor": "raster-latch", "focus": {"part": "raster-latch"}, "visibleThrough": 520},
+            "resultWitness": {"part": "raster-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
+            "input": "Пустая пиксельная сетка до наложения проекции треугольника",
+            "action": "Проекция треугольника накрывает сетку и выделяет две контрольные ячейки",
+            "result": "Две ячейки сетки A и B зафиксированы внутри контура горы"
+          }
+        ],
+        "referenceBeats": [
+          {"id": "gpu-b3", "kind": "change", "event": "ev-cells-locked", "from": 0, "through": 539, "before": "Пустая пиксельная сетка до наложения проекции треугольника", "after": "Две ячейки сетки A и B зафиксированы внутри контура горы"}
+        ]
+      },
+      "scene-04": {
+        "focalSubject": "simd-latch",
+        "directorCard": {"event": "ev-lanes-sync"},
+        "events": [
+          {
+            "id": "ev-lanes-sync",
+            "kind": "change",
+            "frame": 48,
+            "resultFrame": 300,
+            "evidenceBox": [48, 1500, 240, 1656],
+            "change": {"anchor": "simd-latch", "focus": {"part": "simd-latch"}, "visibleThrough": 580},
+            "resultWitness": {"part": "simd-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
+            "input": "Обе выбранные ячейки стоят на входе параллельных дорожек одного GPU",
+            "action": "Две каретки одного GPU одновременно проводят ячейки A и B по параллельным дорожкам",
+            "result": "Оба участка завершили расчёт синхронно в один параллельный такт"
+          }
+        ],
+        "referenceBeats": [
+          {"id": "gpu-b4", "kind": "change", "event": "ev-lanes-sync", "from": 0, "through": 599, "before": "Обе выбранные ячейки стоят на входе параллельных дорожек одного GPU", "after": "Оба участка завершили расчёт синхронно в один параллельный такт"}
+        ]
+      },
+      "scene-05": {
+        "focalSubject": "shader-latch",
+        "directorCard": {"event": "ev-color-computed"},
+        "events": [
+          {
+            "id": "ev-color-computed",
+            "kind": "transform",
+            "frame": 36,
+            "resultFrame": 260,
+            "evidenceBox": [48, 1500, 240, 1656],
+            "change": {"anchor": "shader-latch", "focus": {"part": "shader-latch"}, "visibleThrough": 520},
+            "resultWitness": {"part": "shader-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
+            "input": "Ячейки без итоговой яркости до расчёта света на текстуре",
+            "action": "Луч света и образец текстуры склона перемножаются в фрагментном шейдере",
+            "result": "Выбранные ячейки получили точный итоговый цвет с учётом освещения"
+          }
+        ],
+        "referenceBeats": [
+          {"id": "gpu-b5", "kind": "change", "event": "ev-color-computed", "from": 0, "through": 539, "before": "Ячейки без итоговой яркости до расчёта света на текстуре", "after": "Выбранные ячейки получили точный итоговый цвет с учётом освещения"}
+        ]
+      },
+      "scene-06": {
+        "focalSubject": "swap-latch",
+        "directorCard": {"event": "ev-frame-swap"},
+        "events": [
+          {
+            "id": "ev-frame-swap",
+            "kind": "result",
+            "frame": 36,
+            "resultFrame": 270,
+            "evidenceBox": [48, 1500, 240, 1656],
+            "change": {"anchor": "swap-latch", "focus": {"part": "swap-latch"}, "visibleThrough": 520},
+            "resultWitness": {"part": "swap-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
+            "input": "Отдельные рассчитанные пиксели ещё не собраны в готовый кадр на экране",
+            "action": "Окрашенные ячейки встают в буфер кадра, уходят на экран и обновляются при сдвиге камеры",
+            "result": "Цельный кадр появился на экране и сменился новым после сдвига камеры"
+          }
+        ],
+        "referenceBeats": [
+          {"id": "gpu-b6", "kind": "change", "event": "ev-frame-swap", "from": 0, "through": 539, "before": "Отдельные рассчитанные пиксели ещё не собраны в готовый кадр на экране", "after": "Цельный кадр появился на экране и сменился новым после сдвига камеры"}
+        ]
+      }
+    }
+  }
+}

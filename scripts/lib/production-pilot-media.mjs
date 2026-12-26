@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {pilotScene, pilotSourceFingerprint, productionPilotProblems} from './production-pilot.mjs';
+import {ffmpegPassthroughArgs} from './ffmpeg-compat.mjs';
 
 const load = file => fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
 const exec = (command,args) => execFileSync(command,args,{maxBuffer:24*1024*1024,timeout:120_000});
@@ -33,7 +34,7 @@ function witnessMedia(file,clip,report) {
   if (frames.every((n,i)=>Number.isSafeInteger(n)&&n>=0&&n<clip.frames&&(i===0||n>frames[i-1]))) {
     const exp=frames.map(n=>'eq(n\\,'+n+')').join('+');
     const pixels=exec('ffmpeg',['-v','error','-threads','2','-i',file,'-map','0:v:0','-filter_threads','1',
-      '-vf','select='+exp+',scale=96:170:flags=area,format=gray','-fps_mode','passthrough',
+      '-vf','select='+exp+',scale=96:170:flags=area,format=gray',...ffmpegPassthroughArgs(),
       '-an','-f','rawvideo','-']);
     const size=96*170;
     if (pixels.length!==size*3) throw Error('could not decode the three cited pilot frames');

@@ -60,6 +60,13 @@ for (const [id] of Object.entries(assemblies)) {
 assert.equal(builds.size, 0, 'Unreviewed assembly in showcase');
 const money = KIT_PAGES.find(p => p.id === "cash").svg();
 assert(money.includes("iso-dots") && money.indexOf("iso-dots") < money.indexOf("iso-solid"), "route must sit behind coins");
+const chron = KIT_PAGES.find(p => p.id === 'chron').A;
+for (const name of ['chron.gear.a', 'chron.gear.b']) {
+  const {svg} = chron.R.items.find(i => i.name === name);
+  assert(svg.includes('iso-underpaint') && svg.indexOf('iso-underpaint') < svg.indexOf('iso-fill'),
+    name + ': hidden tooth flanks must not cross the top face');
+}
+assert(KIT_PAGES.find(p => p.id === 'swatches').svg().includes('sample-grain'));
 const monitor = KIT_PAGES.find(p => p.id === 'monitor').A;
 assert.throws(() => checkBuild('monitor', monitor.R.items.filter(p => !p.name.endsWith('.hinge'))), /missing monitorhinge/);
 const P = monitor.P;

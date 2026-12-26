@@ -104,7 +104,7 @@ const displayCorners = (device: Assembly, screen: typeof PHONE_SCREEN) => {
 const SCREEN_OK = screenCorners(PHONE_SCREEN).length === 4 && screenCorners(MONITOR_SCREEN).length === 4;
 
 // the free spot on the bench top for the inner model (scaleView refuses a spot inside a solid)
-export const SCALE_SPOT: P3 = toRoom([46, 20, T], UNI_U);
+export const SCALE_SPOT: P3 = toRoom([49.5, 20.7, T], UNI_U);
 // scaleView also refuses it; the sample shows how a topic tests a candidate spot before using it
 const [bowlMin, bowlSize] = boxOf(FRUIT);
 const modelFactor = 4;
@@ -154,7 +154,7 @@ export const KIT_PAGES: Page[] = [
   {id: 'cutaway', coral: 'the drawer pulled out', bleed: 'a section close-up on the cabinet: the sheet runs past the frame', cam: () => camFit(boxCorners(...CABINET_ROOM()), {rect: safeRect(), fill: 0.9}), A: DOCS, svg: () => DOCS.svg(peel(['drawer', 'stamp'], 0.5), {hide: cutaway(DOCS, [1, 0, 0], 113, 109, 1), extra: [{name: 'swap', at: [0, 0, 0], svg: `<g opacity="${swap(0.5).in.toFixed(2)}"></g>`, annotation: true}]})},
   {id: 'zoom', coral: 'the flame', bleed: 'a zoom into the burner: the bench runs past the frame', A: LAB, svg: () => LAB.svgFaded(particles(P, 'fire', {at: [52, 16, T + 11.6], spread: 1, rate: 24}, 1.4, {lit: true})), cam: () => zoomInto(boxOf(LAB), burner, 1).cam},
   {id: 'pullout', coral: 'none: the flame shrinks as the camera pulls back to the whole bench; the zoom page carries it', bleed: 'a pull-out from the burner: the bench runs past the frame', A: LAB, svg: () => LAB.svgFaded(particles(P, 'fire', {at: [52, 16, T + 11.6], spread: 1, rate: 24}, 1.4)), cam: () => pullOut(burner, boxOf(LAB), 0.65).cam},
-  {id: 'scale', coral: NO_CORAL, bleed: 'a scale step: the outer bench runs past the frame', A: LAB, svg: () => '', node: () => <ScaleLayers layers={scaleView(SCALE, 0.6).layers} />, cam: () => scaleView(SCALE, 0.6).cam},
+  {id: 'scale', coral: NO_CORAL, bleed: 'a scale step: the outer bench runs past the frame', A: LAB, svg: () => '', node: () => <ScaleLayers layers={scaleView(SCALE, 0.69).layers} />, cam: () => scaleView(SCALE, 0.69).cam},
   // the map helpers: a plan point of the projection and a simplified ring drawn on the table top round the islands
   // (a ring under a raised island has no one depth: it lies on the table, over the sea and under the land)
   {id: 'mapplan', coral: 'the one region', bleed: 'a close-up on half of the table: its far end runs past the frame', cam: () => camFit(boxCorners(...halfOf(boxOf(MAP_TABLE))), {rect: safeRect(), fill: 0.9}), A: MAP_TABLE, svg: () => MAP_TABLE.svg({}, {extra: [{name: 'plan', at: [45, 30, MAP_INFO.top + 0.05], bias: 3, annotation: true, svg: K.lineSvg(K.onTop(simplify([[0.4, 0.4], [15, 0.6], [29.6, 0.4], [29.6, 19.6], [0.4, 19.6]].map(([a, b]) => planOf([[0, 0], [30, 20]], 90, 60)([a, b])), 0.5), MAP_INFO.top + 0.05, P, true), {tone: 'lo'})}]})},

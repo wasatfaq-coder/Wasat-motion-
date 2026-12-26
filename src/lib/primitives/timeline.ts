@@ -68,7 +68,7 @@ export const gear = (A: Assembly, name: string, [cx, cy, z]: Point3, o: {r: numb
     }
   const own = {meta: {owner: `${A.name}.${name}`}, ...(o.piece ? {piece: o.piece} : {})};
   A.cyl(`${name}.spacer`, cx, cy, o.r * 0.3, z, 1, {tone: 'mid', bevel: 0.2, ...own});
-  A.extruded(name, ring, z + 1, h, {tone: 'hi', lit: o.lit, ...(o.piece ? {piece: o.piece} : {})});
+  A.extruded(name, ring, z + 1, h, {tone: 'hi', concave: true, crease: 'lo', lit: o.lit, ...(o.piece ? {piece: o.piece} : {})});
   A.cyl(`${name}.cap`, cx, cy, o.r * 0.22, z + 1 + h, 0.6, {tone: 'lo', bevel: 0.15, ...own});
 };
 

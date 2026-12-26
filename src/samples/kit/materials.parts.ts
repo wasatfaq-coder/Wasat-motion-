@@ -22,7 +22,7 @@ names.forEach((m, i) => {
   // clip them to the owning slab's projected top, including around the round corners.
   const clip = `material-swatch-${m}-top`;
   const over = marks && `<defs><clipPath id="${clip}"><path d="${K.planOutline(plan, z + thickness, P)}"/></clipPath></defs>` +
-    `<g clip-path="url(#${clip})">${marks.replace(/<path class="iso-line"(?=\s)/g, '<path class="iso-line" data-free=""')}</g>`;
+    `<g class="sample-grain" clip-path="url(#${clip})">${marks.replace(/<path class="iso-line"(?=\s)/g, '<path class="iso-line" data-free=""')}</g>`;
   board.slab(`swatch.${m}`, plan, z, thickness, {...mat(m), over});
   // a label tab on the tile's front edge (the material's name goes on a frontal plate pinned to it)
   board.slab(`tab${i}`, {x: x + 4, y: y + 11.6, w: 6, d: 1.2, r: 0.3}, 2.8, 0.4, {tone: 'hi', bevel: 0.1});

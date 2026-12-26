@@ -12,8 +12,8 @@
         {"id": "wireframe-lock", "frame": 240}
       ],
       "fragments": [
-        {"display": "Кадр не хранится готовым.", "startFrame": 0},
-        {"display": "Сцена раскладывается на треугольники.", "startFrame": 120},
+        {"display": "CPU шлёт команду на кадр.", "startFrame": 0},
+        {"display": "Кадр раскладывается на треугольники.", "startFrame": 120},
         {"display": "Отмечены два участка горы.", "startFrame": 240}
       ]
     },
@@ -34,51 +34,66 @@
     },
     {
       "id": "scene-03",
-      "unit": "raster-grid",
-      "source": ["gpu-rasterization"],
+      "unit": "frame-problem",
+      "source": ["gpu-pipeline-stages"],
       "durationInFrames": 540,
       "beats": [
-        {"id": "raster-project", "frame": 36},
-        {"id": "cells-locked", "frame": 260}
+        {"id": "mesh-vertices", "frame": 36},
+        {"id": "mesh-assembled", "frame": 270}
       ],
       "fragments": [
-        {"display": "Треугольник ложится на сетку.", "startFrame": 0},
-        {"display": "Сетка проверяет накрытые пиксели.", "startFrame": 130},
-        {"display": "Выбраны контрольные ячейки A и B.", "startFrame": 260}
+        {"display": "Чип расставляет вершины в 3D.", "startFrame": 0},
+        {"display": "Рёбра связывают точки в каркас.", "startFrame": 135},
+        {"display": "Из каркаса подняты грани горы.", "startFrame": 270}
       ]
     },
     {
       "id": "scene-04",
-      "unit": "parallel-lanes",
-      "source": ["gpu-parallel-simd"],
-      "durationInFrames": 600,
+      "unit": "raster-grid",
+      "source": ["gpu-rasterization"],
+      "durationInFrames": 510,
       "beats": [
-        {"id": "lanes-launch", "frame": 48},
-        {"id": "lanes-sync", "frame": 300}
+        {"id": "raster-project", "frame": 36},
+        {"id": "cells-locked", "frame": 250}
       ],
       "fragments": [
-        {"display": "Один чип ведёт две дорожки.", "startFrame": 0},
-        {"display": "Оба участка идут одновременно.", "startFrame": 150},
-        {"display": "Расчёт завершён в один такт.", "startFrame": 300}
+        {"display": "Треугольник ложится на сетку.", "startFrame": 0},
+        {"display": "Сетка проверяет накрытые пиксели.", "startFrame": 125},
+        {"display": "Выбраны контрольные ячейки A и B.", "startFrame": 250}
       ]
     },
     {
       "id": "scene-05",
-      "unit": "shade-light",
-      "source": ["gpu-fragment-shader"],
-      "durationInFrames": 540,
+      "unit": "parallel-lanes",
+      "source": ["gpu-parallel-simd"],
+      "durationInFrames": 570,
       "beats": [
-        {"id": "shade-mix", "frame": 36},
-        {"id": "color-computed", "frame": 260}
+        {"id": "lanes-launch", "frame": 48},
+        {"id": "lanes-sync", "frame": 280}
       ],
       "fragments": [
-        {"display": "Шейдер берёт текстуру склона.", "startFrame": 0},
-        {"display": "Угол света меняет яркость.", "startFrame": 130},
-        {"display": "Каждая ячейка получает свой цвет.", "startFrame": 260}
+        {"display": "Один чип ведёт две дорожки.", "startFrame": 0},
+        {"display": "Оба участка идут одновременно.", "startFrame": 140},
+        {"display": "Расчёт завершён в один такт.", "startFrame": 280}
       ]
     },
     {
       "id": "scene-06",
+      "unit": "shade-light",
+      "source": ["gpu-fragment-shader"],
+      "durationInFrames": 510,
+      "beats": [
+        {"id": "shade-mix", "frame": 36},
+        {"id": "color-computed", "frame": 250}
+      ],
+      "fragments": [
+        {"display": "Шейдер берёт текстуру склона.", "startFrame": 0},
+        {"display": "Угол света меняет яркость.", "startFrame": 125},
+        {"display": "Каждая ячейка получает свой цвет.", "startFrame": 250}
+      ]
+    },
+    {
+      "id": "scene-07",
       "unit": "buffer-output",
       "source": ["gpu-framebuffer-swap"],
       "durationInFrames": 540,

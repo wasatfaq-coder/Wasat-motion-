@@ -256,21 +256,26 @@ export const SCENE_ANATOMY_REFS: Readonly<Record<string, Readonly<Record<string,
       rationale: 'Isometric cutaway assembly, exploded shroud clearance, and inner die depth.',
     },
     'scene-03': {
+      ref: 'AnatomyUniversal-20.png',
+      category: 'cutaway-mechanism',
+      rationale: 'Isometric 3D vertex/edge/face assembly with crisp normal vector hierarchy.',
+    },
+    'scene-04': {
       ref: 'AnatomyUniversal-18.png',
       category: 'layered-panel',
       rationale: 'Crisp grid thickness, subtle internal seams, and active cell contrast.',
     },
-    'scene-04': {
+    'scene-05': {
       ref: 'AnatomyUniversal-16.png',
       category: 'signal-flow',
       rationale: 'Parallel directional route markers and trajectory readability.',
     },
-    'scene-05': {
+    'scene-06': {
       ref: 'AnatomyUniversal-18.png',
       category: 'layered-panel',
       rationale: 'Tonal planes and clean directional lighting steps.',
     },
-    'scene-06': {
+    'scene-07': {
       ref: 'AnatomyUniversal-2.png',
       category: 'isometric-platform',
       rationale: 'Balanced framing, clear coral focal cue, and final readout legibility.',

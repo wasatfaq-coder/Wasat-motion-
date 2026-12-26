@@ -610,7 +610,7 @@ export const Scene05ClockVsMemory: React.FC<{scene: SceneData}> = ({scene}) => {
       title="Часы ровные, память сжимает"
       subtitle="Время не ускоряется — меняется след в памяти"
       progress={(scene.from + frame) / 3240}
-      badge="ИТОГ · ЧАСЫ ≠ ОГЛЯДКА"
+      badge={`ИТОГ · РАКУРС ${state.azimuth}°`}
       statusCode="12 МЕС"
       statusLabel={active ? 'ОТВЕТ ✓' : 'ХОД'}
       caption={active ? 'Ровный ход зубчатых часов и разная лента памяти' : 'Пара шестерён 18/24 ведёт стрелку в постоянном темпе'}
@@ -625,9 +625,9 @@ export const Scene05ClockVsMemory: React.FC<{scene: SceneData}> = ({scene}) => {
           <use href="#time-clockwork-model" />
         </DetailLens>
         <g transform="translate(88 536)">
-          <rect width="346" height="50" rx="12" fill={COLORS.bg} stroke={COLORS.ink} strokeWidth="3" />
-          <SvgLabel purpose="object-marking" x="173" y="33" textAnchor="middle" fill={COLORS.ink} fontFamily={FONT} fontSize="20" fontWeight="800">
-            ЗАЦЕПЛЕНИЕ 18 : 24 ЗУБЬЕВ
+          <rect width="386" height="50" rx="12" fill={COLORS.bg} stroke={state.isAfterCut ? COLORS.accent : COLORS.ink} strokeWidth="3" />
+          <SvgLabel purpose="object-marking" x="193" y="33" textAnchor="middle" fill={COLORS.ink} fontFamily={FONT} fontSize="20" fontWeight="800">
+            {`ЗАЦЕПЛЕНИЕ 18 : 24 · ${state.azimuth}°`}
           </SvgLabel>
         </g>
         <SvgLabel purpose="chart-value" x="540" y="1028" textAnchor="middle" fill={COLORS.ink} fontFamily={FONT} fontSize="30" fontWeight="800">

@@ -27,30 +27,36 @@
    ],
    "pages": [
     {
-     "text": "Кадр не хранится готовым.",
+     "text": "CPU шлёт команду на кадр.",
      "startFrame": 0,
      "endFrame": 120,
      "words": [
       {
-       "text": "Кадр",
+       "text": "CPU",
        "startFrame": 0,
        "endFrame": 120,
        "status": "visual"
       },
       {
-       "text": "не",
+       "text": "шлёт",
        "startFrame": 0,
        "endFrame": 120,
        "status": "visual"
       },
       {
-       "text": "хранится",
+       "text": "команду",
        "startFrame": 0,
        "endFrame": 120,
        "status": "visual"
       },
       {
-       "text": "готовым.",
+       "text": "на",
+       "startFrame": 0,
+       "endFrame": 120,
+       "status": "visual"
+      },
+      {
+       "text": "кадр.",
        "startFrame": 0,
        "endFrame": 120,
        "status": "visual"
@@ -58,12 +64,12 @@
      ]
     },
     {
-     "text": "Сцена раскладывается на треугольники.",
+     "text": "Кадр раскладывается на треугольники.",
      "startFrame": 120,
      "endFrame": 240,
      "words": [
       {
-       "text": "Сцена",
+       "text": "Кадр",
        "startFrame": 120,
        "endFrame": 240,
        "status": "visual"
@@ -269,119 +275,125 @@
    "audioSegments": [],
    "beats": [
     {
-     "id": "raster-project",
+     "id": "mesh-vertices",
      "word": "",
      "frame": 36,
      "status": "visual"
     },
     {
-     "id": "cells-locked",
+     "id": "mesh-assembled",
      "word": "",
-     "frame": 260,
+     "frame": 270,
      "status": "visual"
     }
    ],
    "pages": [
     {
-     "text": "Треугольник ложится на сетку.",
+     "text": "Чип расставляет вершины в 3D.",
      "startFrame": 0,
-     "endFrame": 130,
+     "endFrame": 135,
      "words": [
       {
-       "text": "Треугольник",
+       "text": "Чип",
        "startFrame": 0,
-       "endFrame": 130,
+       "endFrame": 135,
        "status": "visual"
       },
       {
-       "text": "ложится",
+       "text": "расставляет",
        "startFrame": 0,
-       "endFrame": 130,
+       "endFrame": 135,
        "status": "visual"
       },
       {
-       "text": "на",
+       "text": "вершины",
        "startFrame": 0,
-       "endFrame": 130,
+       "endFrame": 135,
        "status": "visual"
       },
       {
-       "text": "сетку.",
+       "text": "в",
        "startFrame": 0,
-       "endFrame": 130,
+       "endFrame": 135,
+       "status": "visual"
+      },
+      {
+       "text": "3D.",
+       "startFrame": 0,
+       "endFrame": 135,
        "status": "visual"
       }
      ]
     },
     {
-     "text": "Сетка проверяет накрытые пиксели.",
-     "startFrame": 130,
-     "endFrame": 260,
+     "text": "Рёбра связывают точки в каркас.",
+     "startFrame": 135,
+     "endFrame": 270,
      "words": [
       {
-       "text": "Сетка",
-       "startFrame": 130,
-       "endFrame": 260,
+       "text": "Рёбра",
+       "startFrame": 135,
+       "endFrame": 270,
        "status": "visual"
       },
       {
-       "text": "проверяет",
-       "startFrame": 130,
-       "endFrame": 260,
+       "text": "связывают",
+       "startFrame": 135,
+       "endFrame": 270,
        "status": "visual"
       },
       {
-       "text": "накрытые",
-       "startFrame": 130,
-       "endFrame": 260,
+       "text": "точки",
+       "startFrame": 135,
+       "endFrame": 270,
        "status": "visual"
       },
       {
-       "text": "пиксели.",
-       "startFrame": 130,
-       "endFrame": 260,
+       "text": "в",
+       "startFrame": 135,
+       "endFrame": 270,
+       "status": "visual"
+      },
+      {
+       "text": "каркас.",
+       "startFrame": 135,
+       "endFrame": 270,
        "status": "visual"
       }
      ]
     },
     {
-     "text": "Выбраны контрольные ячейки A и B.",
-     "startFrame": 260,
+     "text": "Из каркаса подняты грани горы.",
+     "startFrame": 270,
      "endFrame": 540,
      "words": [
       {
-       "text": "Выбраны",
-       "startFrame": 260,
+       "text": "Из",
+       "startFrame": 270,
        "endFrame": 540,
        "status": "visual"
       },
       {
-       "text": "контрольные",
-       "startFrame": 260,
+       "text": "каркаса",
+       "startFrame": 270,
        "endFrame": 540,
        "status": "visual"
       },
       {
-       "text": "ячейки",
-       "startFrame": 260,
+       "text": "подняты",
+       "startFrame": 270,
        "endFrame": 540,
        "status": "visual"
       },
       {
-       "text": "A",
-       "startFrame": 260,
+       "text": "грани",
+       "startFrame": 270,
        "endFrame": 540,
        "status": "visual"
       },
       {
-       "text": "и",
-       "startFrame": 260,
-       "endFrame": 540,
-       "status": "visual"
-      },
-      {
-       "text": "B.",
-       "startFrame": 260,
+       "text": "горы.",
+       "startFrame": 270,
        "endFrame": 540,
        "status": "visual"
       }
@@ -393,7 +405,138 @@
   {
    "id": "scene-04",
    "from": 1560,
-   "durationInFrames": 600,
+   "durationInFrames": 510,
+   "audio": "",
+   "audioDurationInFrames": 0,
+   "voiceStartFrame": 0,
+   "audioSegments": [],
+   "beats": [
+    {
+     "id": "raster-project",
+     "word": "",
+     "frame": 36,
+     "status": "visual"
+    },
+    {
+     "id": "cells-locked",
+     "word": "",
+     "frame": 250,
+     "status": "visual"
+    }
+   ],
+   "pages": [
+    {
+     "text": "Треугольник ложится на сетку.",
+     "startFrame": 0,
+     "endFrame": 125,
+     "words": [
+      {
+       "text": "Треугольник",
+       "startFrame": 0,
+       "endFrame": 125,
+       "status": "visual"
+      },
+      {
+       "text": "ложится",
+       "startFrame": 0,
+       "endFrame": 125,
+       "status": "visual"
+      },
+      {
+       "text": "на",
+       "startFrame": 0,
+       "endFrame": 125,
+       "status": "visual"
+      },
+      {
+       "text": "сетку.",
+       "startFrame": 0,
+       "endFrame": 125,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Сетка проверяет накрытые пиксели.",
+     "startFrame": 125,
+     "endFrame": 250,
+     "words": [
+      {
+       "text": "Сетка",
+       "startFrame": 125,
+       "endFrame": 250,
+       "status": "visual"
+      },
+      {
+       "text": "проверяет",
+       "startFrame": 125,
+       "endFrame": 250,
+       "status": "visual"
+      },
+      {
+       "text": "накрытые",
+       "startFrame": 125,
+       "endFrame": 250,
+       "status": "visual"
+      },
+      {
+       "text": "пиксели.",
+       "startFrame": 125,
+       "endFrame": 250,
+       "status": "visual"
+      }
+     ]
+    },
+    {
+     "text": "Выбраны контрольные ячейки A и B.",
+     "startFrame": 250,
+     "endFrame": 510,
+     "words": [
+      {
+       "text": "Выбраны",
+       "startFrame": 250,
+       "endFrame": 510,
+       "status": "visual"
+      },
+      {
+       "text": "контрольные",
+       "startFrame": 250,
+       "endFrame": 510,
+       "status": "visual"
+      },
+      {
+       "text": "ячейки",
+       "startFrame": 250,
+       "endFrame": 510,
+       "status": "visual"
+      },
+      {
+       "text": "A",
+       "startFrame": 250,
+       "endFrame": 510,
+       "status": "visual"
+      },
+      {
+       "text": "и",
+       "startFrame": 250,
+       "endFrame": 510,
+       "status": "visual"
+      },
+      {
+       "text": "B.",
+       "startFrame": 250,
+       "endFrame": 510,
+       "status": "visual"
+      }
+     ]
+    }
+   ],
+   "sfx": []
+  },
+  {
+   "id": "scene-05",
+   "from": 2070,
+   "durationInFrames": 570,
    "audio": "",
    "audioDurationInFrames": 0,
    "voiceStartFrame": 0,
@@ -408,7 +551,7 @@
     {
      "id": "lanes-sync",
      "word": "",
-     "frame": 300,
+     "frame": 280,
      "status": "visual"
     }
    ],
@@ -416,104 +559,104 @@
     {
      "text": "Один чип ведёт две дорожки.",
      "startFrame": 0,
-     "endFrame": 150,
+     "endFrame": 140,
      "words": [
       {
        "text": "Один",
        "startFrame": 0,
-       "endFrame": 150,
+       "endFrame": 140,
        "status": "visual"
       },
       {
        "text": "чип",
        "startFrame": 0,
-       "endFrame": 150,
+       "endFrame": 140,
        "status": "visual"
       },
       {
        "text": "ведёт",
        "startFrame": 0,
-       "endFrame": 150,
+       "endFrame": 140,
        "status": "visual"
       },
       {
        "text": "две",
        "startFrame": 0,
-       "endFrame": 150,
+       "endFrame": 140,
        "status": "visual"
       },
       {
        "text": "дорожки.",
        "startFrame": 0,
-       "endFrame": 150,
+       "endFrame": 140,
        "status": "visual"
       }
      ]
     },
     {
      "text": "Оба участка идут одновременно.",
-     "startFrame": 150,
-     "endFrame": 300,
+     "startFrame": 140,
+     "endFrame": 280,
      "words": [
       {
        "text": "Оба",
-       "startFrame": 150,
-       "endFrame": 300,
+       "startFrame": 140,
+       "endFrame": 280,
        "status": "visual"
       },
       {
        "text": "участка",
-       "startFrame": 150,
-       "endFrame": 300,
+       "startFrame": 140,
+       "endFrame": 280,
        "status": "visual"
       },
       {
        "text": "идут",
-       "startFrame": 150,
-       "endFrame": 300,
+       "startFrame": 140,
+       "endFrame": 280,
        "status": "visual"
       },
       {
        "text": "одновременно.",
-       "startFrame": 150,
-       "endFrame": 300,
+       "startFrame": 140,
+       "endFrame": 280,
        "status": "visual"
       }
      ]
     },
     {
      "text": "Расчёт завершён в один такт.",
-     "startFrame": 300,
-     "endFrame": 600,
+     "startFrame": 280,
+     "endFrame": 570,
      "words": [
       {
        "text": "Расчёт",
-       "startFrame": 300,
-       "endFrame": 600,
+       "startFrame": 280,
+       "endFrame": 570,
        "status": "visual"
       },
       {
        "text": "завершён",
-       "startFrame": 300,
-       "endFrame": 600,
+       "startFrame": 280,
+       "endFrame": 570,
        "status": "visual"
       },
       {
        "text": "в",
-       "startFrame": 300,
-       "endFrame": 600,
+       "startFrame": 280,
+       "endFrame": 570,
        "status": "visual"
       },
       {
        "text": "один",
-       "startFrame": 300,
-       "endFrame": 600,
+       "startFrame": 280,
+       "endFrame": 570,
        "status": "visual"
       },
       {
        "text": "такт.",
-       "startFrame": 300,
-       "endFrame": 600,
+       "startFrame": 280,
+       "endFrame": 570,
        "status": "visual"
       }
      ]
@@ -522,9 +665,9 @@
    "sfx": []
   },
   {
-   "id": "scene-05",
-   "from": 2160,
-   "durationInFrames": 540,
+   "id": "scene-06",
+   "from": 2640,
+   "durationInFrames": 510,
    "audio": "",
    "audioDurationInFrames": 0,
    "voiceStartFrame": 0,
@@ -539,7 +682,7 @@
     {
      "id": "color-computed",
      "word": "",
-     "frame": 260,
+     "frame": 250,
      "status": "visual"
     }
    ],
@@ -547,98 +690,98 @@
     {
      "text": "Шейдер берёт текстуру склона.",
      "startFrame": 0,
-     "endFrame": 130,
+     "endFrame": 125,
      "words": [
       {
        "text": "Шейдер",
        "startFrame": 0,
-       "endFrame": 130,
+       "endFrame": 125,
        "status": "visual"
       },
       {
        "text": "берёт",
        "startFrame": 0,
-       "endFrame": 130,
+       "endFrame": 125,
        "status": "visual"
       },
       {
        "text": "текстуру",
        "startFrame": 0,
-       "endFrame": 130,
+       "endFrame": 125,
        "status": "visual"
       },
       {
        "text": "склона.",
        "startFrame": 0,
-       "endFrame": 130,
+       "endFrame": 125,
        "status": "visual"
       }
      ]
     },
     {
      "text": "Угол света меняет яркость.",
-     "startFrame": 130,
-     "endFrame": 260,
+     "startFrame": 125,
+     "endFrame": 250,
      "words": [
       {
        "text": "Угол",
-       "startFrame": 130,
-       "endFrame": 260,
+       "startFrame": 125,
+       "endFrame": 250,
        "status": "visual"
       },
       {
        "text": "света",
-       "startFrame": 130,
-       "endFrame": 260,
+       "startFrame": 125,
+       "endFrame": 250,
        "status": "visual"
       },
       {
        "text": "меняет",
-       "startFrame": 130,
-       "endFrame": 260,
+       "startFrame": 125,
+       "endFrame": 250,
        "status": "visual"
       },
       {
        "text": "яркость.",
-       "startFrame": 130,
-       "endFrame": 260,
+       "startFrame": 125,
+       "endFrame": 250,
        "status": "visual"
       }
      ]
     },
     {
      "text": "Каждая ячейка получает свой цвет.",
-     "startFrame": 260,
-     "endFrame": 540,
+     "startFrame": 250,
+     "endFrame": 510,
      "words": [
       {
        "text": "Каждая",
-       "startFrame": 260,
-       "endFrame": 540,
+       "startFrame": 250,
+       "endFrame": 510,
        "status": "visual"
       },
       {
        "text": "ячейка",
-       "startFrame": 260,
-       "endFrame": 540,
+       "startFrame": 250,
+       "endFrame": 510,
        "status": "visual"
       },
       {
        "text": "получает",
-       "startFrame": 260,
-       "endFrame": 540,
+       "startFrame": 250,
+       "endFrame": 510,
        "status": "visual"
       },
       {
        "text": "свой",
-       "startFrame": 260,
-       "endFrame": 540,
+       "startFrame": 250,
+       "endFrame": 510,
        "status": "visual"
       },
       {
        "text": "цвет.",
-       "startFrame": 260,
-       "endFrame": 540,
+       "startFrame": 250,
+       "endFrame": 510,
        "status": "visual"
       }
      ]
@@ -647,8 +790,8 @@
    "sfx": []
   },
   {
-   "id": "scene-06",
-   "from": 2700,
+   "id": "scene-07",
+   "from": 3150,
    "durationInFrames": 540,
    "audio": "",
    "audioDurationInFrames": 0,
@@ -778,5 +921,5 @@
    "sfx": []
   }
  ],
- "totalFrames": 3240
+ "totalFrames": 3690
 }

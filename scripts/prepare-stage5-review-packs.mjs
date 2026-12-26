@@ -35,7 +35,7 @@ import {digestFile, fingerprintFrameSource} from './lib/frame-determinism.mjs';
 import {inspectProductionPilot} from './lib/production-pilot-media.mjs';
 
 const TOPIC_CONFIGS = {
-  'gpu-how': {pilotScene: 'scene-04', styleReference: 'AnatomyUniversal-2.png', profile: 'technical'},
+  'gpu-how': {pilotScene: 'scene-05', styleReference: 'AnatomyUniversal-2.png', profile: 'technical'},
   'majority-why': {pilotScene: 'scene-03', styleReference: 'AnatomyUniversal-2.png', profile: 'social'},
   'time-why': {pilotScene: 'scene-02', styleReference: 'AnatomyUniversal-2.png', profile: 'abstract'},
 };
@@ -124,11 +124,12 @@ async function processTopic(root, slug, serveUrl, browser, chromeMode) {
     pixelFormat: 'yuv420p',
     muted: true,
     overwrite: true,
-    concurrency: 2,
+    concurrency: 3,
     timeoutInMilliseconds: 30_000,
     logLevel: 'error',
   });
   const pilotSec = Number(((Date.now() - tPilot) / 1000).toFixed(2));
+  console.error(`[${slug}] pilot rendered in ${pilotSec}s`);
 
   // Refresh production-preflight.json with exact new hashes and render time
   const pilotId = inspectProductionPilot({
@@ -176,11 +177,12 @@ async function processTopic(root, slug, serveUrl, browser, chromeMode) {
     pixelFormat: 'yuv420p',
     muted: true,
     overwrite: true,
-    concurrency: 2,
+    concurrency: 3,
     timeoutInMilliseconds: 30_000,
     logLevel: 'error',
   });
   const animaticSec = Number(((Date.now() - tAnim) / 1000).toFixed(2));
+  console.error(`[${slug}] animatic rendered in ${animaticSec}s (${fullComp.durationInFrames} frames)`);
 
   // 3. Render 2 distinct 360x640 appearance witness stills per scene (action + result)
   // Clear previous PNGs in appearance-frames to prevent stale leftovers

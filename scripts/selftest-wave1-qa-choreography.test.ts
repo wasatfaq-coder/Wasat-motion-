@@ -16,6 +16,7 @@ import {
   detectGlobalRepeatedCompositions,
   detectStaticRuns,
   verifyPlanViewCuts,
+  windowsFromTimeline,
 } from './lib/anatomy-qa-extended.mjs';
 
 const CREAM = [245, 240, 232] as const;
@@ -185,13 +186,37 @@ test('extended QA: plan view-cut validator rejects fake zoom and per-scene Anato
 
   const refsDir = path.resolve(process.cwd(), 'styles/anatomy/refs');
   const map: Record<string, {ref: string; rationale: string}> = {};
-  for (const [slug, count] of [['gpu-how', 6], ['majority-why', 5], ['time-why', 5]] as const) {
+  for (const [slug, count] of [['gpu-how', 7], ['majority-why', 5], ['time-why', 5]] as const) {
     for (let i = 1; i <= count; i++) {
       const id = `scene-0${i}`;
       map[`${slug}/${id}`] = sceneAnatomyRefFor(slug, id);
     }
   }
   const refAudit = auditSceneAnatomyRefs(map, refsDir);
-  assert.equal(refAudit.count, 16);
+  assert.equal(refAudit.count, 17);
   assert.equal(refAudit.defects.length, 0);
+});
+
+test('extended QA: windowsFromTimeline extracts real silent caption pages (scene.pages) with startFrame/endFrame', () => {
+  const wins = windowsFromTimeline({
+    fps: 60,
+    scenes: [
+      {
+        id: 'scene-01',
+        from: 0,
+        durationInFrames: 480,
+        pages: [
+          {text: 'Первая реплика.', startFrame: 0, endFrame: 120},
+          {text: 'Вторая реплика.', startFrame: 120, endFrame: 240},
+          {text: 'Третья реплика.', startFrame: 240, endFrame: 480},
+        ],
+      },
+    ],
+  });
+  assert.equal(wins.length, 3);
+  assert.equal(wins[0].mode, 'silent-fragment');
+  assert.equal(wins[0].startSeconds, 0);
+  assert.equal(wins[0].endSeconds, 2);
+  assert.equal(wins[2].startSeconds, 4);
+  assert.equal(wins[2].endSeconds, 8);
 });

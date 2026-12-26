@@ -10,6 +10,7 @@ import {COLORS} from '../../../theme/tokens';
 import {FE_MATERIAL_CSS} from '../../../theme/fe-materials';
 import {FrontalCaption, SvgLabel} from '../../../components/SvgCopy';
 import {attachForkGateToAssembly, forkGateState, type ForkGateState} from '../lib/forkGateMechanism';
+import {roomProjection} from '../../../lib/room-projection';
 
 const FONT = 'Rubik, system-ui, sans-serif';
 const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
@@ -21,6 +22,8 @@ const cue = (frame: number, start: number, end: number) => clamp((frame - start)
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 const FORK_P = {...anatomyProjection(13.8), origin: [535, 1015] as [number, number]};
+const forkProj = (azimuth = 45) =>
+  azimuth === 45 ? FORK_P : {...roomProjection(13.8, azimuth), origin: [535, 1015] as [number, number]};
 
 function pointOnPath(pts: [number, number][], u: number): {x: number; y: number; yaw: number; dist: number} {
   const segs: number[] = [];
@@ -66,6 +69,7 @@ function buildForkScene(opts: {
   highlightA?: boolean;
   highlightB?: boolean;
   gateState?: ForkGateState;
+  azimuth?: number;
 }): {
   svg: string;
   heroScreen: [number, number];
@@ -74,7 +78,8 @@ function buildForkScene(opts: {
   gateScreen?: [number, number];
   leverScreen?: [number, number];
 } {
-  const A = new Assembly('majority-fork', FORK_P, {role: 'mechanism', detail: 'schematic'});
+  const P = forkProj(opts.azimuth ?? 45);
+  const A = new Assembly('majority-fork', P, {role: 'mechanism', detail: 'schematic'});
 
   // Base ground platform and two clear walkway branches
   A.slab('ground-base', {x: -34, y: -32, w: 72, d: 64, r: 4}, -2.4, 2.4, {tone: 'lo', ground: true, bevel: 0.3});
@@ -167,11 +172,11 @@ function buildForkScene(opts: {
   }
   crowd(A, figs, {prefix: 'p', lit: figs.length - 1, dark: (i) => i < figs.length - 1 && i !== 1});
 
-  const heroScreen = iso([heroAt[0], heroAt[1], heroAt[2] + 19.5], FORK_P);
-  const signAScreen = iso([31, -24, 19.5], FORK_P);
-  const signBScreen = iso([31, 24, -4.5], FORK_P);
-  const gateScreen = opts.gateState ? iso([opts.gateState.gateHinge[0], opts.gateState.gateHinge[1], opts.gateState.gateHinge[2] + 7], FORK_P) : undefined;
-  const leverScreen = opts.gateState ? iso([opts.gateState.leverTip[0], opts.gateState.leverTip[1], opts.gateState.leverTip[2] + 3], FORK_P) : undefined;
+  const heroScreen = iso([heroAt[0], heroAt[1], heroAt[2] + 19.5], P);
+  const signAScreen = iso([31, -24, 19.5], P);
+  const signBScreen = iso([31, 24, -4.5], P);
+  const gateScreen = opts.gateState ? iso([opts.gateState.gateHinge[0], opts.gateState.gateHinge[1], opts.gateState.gateHinge[2] + 7], P) : undefined;
+  const leverScreen = opts.gateState ? iso([opts.gateState.leverTip[0], opts.gateState.leverTip[1], opts.gateState.leverTip[2] + 3], P) : undefined;
   return {svg: A.svg(), heroScreen, signAScreen, signBScreen, gateScreen, leverScreen};
 }
 
@@ -615,6 +620,8 @@ export const Scene05IndependentChoice: React.FC<{scene: SceneData}> = ({scene}) 
   const gateState = forkGateState('independent-release', frame);
   // Hero strictly walks Path B only AFTER barrier opens (gateState.heroPathProgress > 0!)
   const heroP = gateState.heroPathProgress;
+  const isAfterCut = frame >= 268;
+  const azimuth = isAfterCut ? 60 : 45;
   const active = frame >= 270;
   const built = buildForkScene({
     trioProgress: trioP,
@@ -623,6 +630,7 @@ export const Scene05IndependentChoice: React.FC<{scene: SceneData}> = ({scene}) 
     highlightA: false,
     highlightB: true,
     gateState,
+    azimuth,
   });
 
   const stageLabel =
@@ -640,7 +648,7 @@ export const Scene05IndependentChoice: React.FC<{scene: SceneData}> = ({scene}) 
       title="Своя опора открывает путь Б"
       subtitle="Различая подсказку и давление, проще удержать свой шаг"
       progress={(scene.from + frame) / 2760}
-      badge="НЕЗАВИСИМЫЙ ВЫБОР"
+      badge={`НЕЗАВИСИМЫЙ ВЫБОР · ${azimuth}°`}
       statusCode="1 → Б"
       statusLabel={active ? 'ПУТЬ Б ✓' : 'ОТКРЫТИЕ'}
       caption={active ? 'Рычаг → сигнал → барьер открыт: путь Б пройден' : 'Герой нажимает рычаг и снимает замок с пути Б'}
@@ -654,7 +662,7 @@ export const Scene05IndependentChoice: React.FC<{scene: SceneData}> = ({scene}) 
       <g transform="translate(88 552)">
         <rect width="456" height="92" rx="14" fill={COLORS.bg} stroke={gateState.gateOpen >= 0.85 ? COLORS.accent : COLORS.ink} strokeWidth="3.5" />
         <SvgLabel purpose="object-marking" x="24" y="36" fill={COLORS.inkSoft} fontFamily={FONT} fontSize="20" fontWeight="750">
-          {`${stageLabel} · ${Math.round(gateState.gateAngleDeg)}°`}
+          {`${stageLabel} · ${Math.round(gateState.gateAngleDeg)}° · ${azimuth}°`}
         </SvgLabel>
         <rect x="24" y="52" width="408" height="22" rx="11" fill={COLORS.fillLight} stroke={COLORS.ink} strokeWidth="2.5" />
         <rect x="24" y="52" width={Math.max(24, 408 * gateState.gateOpen)} height="22" rx="11" fill={COLORS.accent} />

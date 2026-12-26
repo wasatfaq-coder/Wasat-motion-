@@ -16,6 +16,9 @@ import {
   ContinuityCompare,
 } from '../../../samples/gpu-feature/ContinuityArt';
 import {buildGpuCutawayModel} from '../lib/gpuCutaway';
+import {meshStageState} from '../lib/meshGeometryStage';
+
+const GPU_TOTAL_FRAMES = 3690;
 
 const GpuFrameShell: React.FC<{
   chapter: string;
@@ -130,35 +133,48 @@ const GpuFrameShell: React.FC<{
   </AnatomyStage>
 );
 
-// Scene 01 (0..480f, 8.0s)
+// Scene 01 (0..480f, 8.0s): CPU command packet triggers wireframe reveal
 export const Scene01FrameProblem: React.FC<{scene: SceneData}> = ({scene}) => {
   const frame = useCurrentFrame();
   const wire = ease(cue(frame, 20, 260));
   const focus = ease(cue(frame, 140, 320));
   const zoom = 0.92 + 0.08 * ease(cue(frame, 0, 340));
   const scanX = 60 + 960 * ease(cue(frame, 15, 290));
+  const cmdP = ease(cue(frame, 0, 95));
   const active = frame >= 240;
   return (
     <GpuFrameShell
-      chapter="01 / КАДР И ЗАГАДКА"
-      title="Кадр не хранится готовым"
+      chapter="01 / CPU И КАРКАС КАДРА"
+      title="CPU шлёт команду на кадр"
       subtitle="Сцена раскладывается на треугольный каркас"
-      progress={(scene.from + frame) / 3240}
-      badge="СХЕМА КОНВЕЙЕРА"
+      progress={(scene.from + frame) / GPU_TOTAL_FRAMES}
+      badge="СХЕМА КОНВЕЙЕРА · 1 / 7"
       statusCode="ШАГ 1"
-      statusLabel={active ? 'КАРКАС ✓' : 'КАДР'}
-      caption={active ? 'На склоне выделены два контрольных участка' : 'Откуда берутся пиксели этой горы?'}
+      statusLabel={active ? 'КАРКАС ✓' : 'КОМАНДА'}
+      caption={active ? 'Команда принята: выделены два участка горы' : 'CPU отправляет команду на расчёт нового кадра'}
       active={active}
     >
-      <g transform={`translate(${(1080 - 1000 * zoom) / 2} ${590 - 25 * (zoom - 0.92) / 0.08}) scale(${zoom})`}>
+      <g transform={`translate(${(1080 - 1000 * zoom) / 2} ${608 - 22 * (zoom - 0.92) / 0.08}) scale(${zoom})`}>
         <GameArt id="gpu-how-s1" wire={wire} focus={focus} />
       </g>
       {frame >= 15 && frame <= 300 && (
         <g opacity={0.85}>
-          <rect x={scanX - 18} y="595" width="36" height="600" rx="6" fill={COLORS.accent} opacity="0.22" />
-          <path d={`M${scanX} 595V1195`} stroke={COLORS.accent} strokeWidth="6" />
+          <rect x={scanX - 18} y="610" width="36" height="585" rx="6" fill={COLORS.accent} opacity="0.22" />
+          <path d={`M${scanX} 610V1195`} stroke={COLORS.accent} strokeWidth="6" />
         </g>
       )}
+      <g transform="translate(88 522)">
+        <rect width="144" height="52" rx="12" fill={COLORS.ink} stroke={COLORS.ink} strokeWidth="3" />
+        <SvgLabel purpose="object-marking" x="72" y="34" textAnchor="middle" fill={COLORS.bg} fontFamily={FONT} fontSize="22" fontWeight="800">
+          CPU
+        </SvgLabel>
+        <path d="M144 26H352" stroke={COLORS.inkSoft} strokeWidth="4" strokeDasharray="8 6" />
+        <circle cx={144 + 208 * cmdP} cy="26" r="10" fill={COLORS.accent} stroke={COLORS.ink} strokeWidth="3" />
+        <rect x="352" y="0" width="166" height="52" rx="12" fill={active ? COLORS.accent : COLORS.fillLight} stroke={COLORS.ink} strokeWidth="3" />
+        <SvgLabel purpose="object-marking" x="435" y="34" textAnchor="middle" fill={active ? COLORS.bg : COLORS.ink} fontFamily={FONT} fontSize="21" fontWeight="800">
+          DRAW CALL
+        </SvgLabel>
+      </g>
     </GpuFrameShell>
   );
 };
@@ -176,7 +192,7 @@ export const Scene02HardwareInside: React.FC<{scene: SceneData}> = ({scene}) => 
       chapter="02 / ВНУТРИ ОДНОЙ ПЛАТЫ"
       title="Один чип и видеопамять"
       subtitle="Форма и текстура идут из VRAM в один GPU"
-      progress={(scene.from + frame) / 3240}
+      progress={(scene.from + frame) / GPU_TOTAL_FRAMES}
       badge={`РАЗРЕЗ ПЛАТЫ · ${angleLabel}`}
       statusCode="1 GPU"
       statusLabel={active ? 'ДАННЫЕ ✓' : 'VRAM'}
@@ -253,26 +269,157 @@ export const Scene02HardwareInside: React.FC<{scene: SceneData}> = ({scene}) => 
   );
 };
 
-// Scene 03 (1020..1560f, 9.0s)
-export const Scene03RasterGrid: React.FC<{scene: SceneData}> = ({scene}) => {
+// Scene 03 (1020..1560f, 9.0s): Isometric 3D mesh assembly (vertices -> edges -> morphContour faces + normal sweep)
+export const Scene03MeshAssembly: React.FC<{scene: SceneData}> = ({scene}) => {
   const frame = useCurrentFrame();
-  const p = clamp(frame / (scene.durationInFrames - 1));
-  const scanY = 630 + 570 * ease(cue(frame, 18, 380));
-  const active = frame >= 260;
+  const st = meshStageState(frame);
+  const active = frame >= 270;
+  const plinthD = st.plinthPoly.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ') + ' Z';
   return (
     <GpuFrameShell
-      chapter="03 / РАСТЕРИЗАЦИЯ"
+      chapter="03 / СБОРКА 3D-СЕТКИ"
+      title="Вершины, рёбра и грани"
+      subtitle="Чип собирает объёмный каркас горы перед растеризацией"
+      progress={(scene.from + frame) / GPU_TOTAL_FRAMES}
+      badge="3D-ГЕОМЕТРИЯ · 3 / 7"
+      statusCode={`${st.vertexCount}V/${st.faceCount}F`}
+      statusLabel={active ? 'СЕТКА ✓' : 'СБОРКА'}
+      caption={active ? 'Четыре треугольные грани собраны с нормалью' : 'Шесть вершин соединяются рёбрами в каркас'}
+      active={active}
+    >
+      {/* Grounded isometric plinth */}
+      <path d={plinthD} fill={COLORS.fillLight} stroke={COLORS.inkSoft} strokeWidth="3.5" strokeLinejoin="round" />
+
+      {/* Vertical drop stems showing real 3D height above plinth */}
+      {st.projectedVertices.map((pt, i) => {
+        const base = st.projectedBaseVertices[i];
+        return (
+          <path
+            key={`stem-${i}`}
+            d={`M${base[0].toFixed(1)} ${base[1].toFixed(1)}L${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`}
+            stroke={COLORS.inkSoft}
+            strokeWidth="2"
+            strokeDasharray="5 5"
+            opacity={st.vertexLift[i] > 0.08 ? 0.65 : 0}
+          />
+        );
+      })}
+
+      {/* Morphed 3D triangular faces */}
+      {st.faceMorph > 0.02 &&
+        st.projectedFaces.map((f) => (
+          <path
+            key={f.id}
+            d={f.d}
+            fill={f.hero && st.heroHighlight > 0.25 ? COLORS.accent : f.fill}
+            fillOpacity={f.hero && st.heroHighlight > 0.25 ? 0.28 + 0.45 * st.heroHighlight : 0.88 * Math.min(1, st.faceMorph * 1.4)}
+            stroke={f.hero && st.heroHighlight > 0.25 ? COLORS.accent : COLORS.ink}
+            strokeWidth={f.hero ? '4' : '2.8'}
+            strokeLinejoin="round"
+          />
+        ))}
+
+      {/* Wireframe edges drawn progressively */}
+      {st.projectedEdges.map((e, i) => {
+        if (e.drawn <= 0.02) return null;
+        const ex = e.from[0] + (e.to[0] - e.from[0]) * e.drawn;
+        const ey = e.from[1] + (e.to[1] - e.from[1]) * e.drawn;
+        return (
+          <path
+            key={`edge-${i}`}
+            d={`M${e.from[0].toFixed(1)} ${e.from[1].toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}`}
+            stroke={COLORS.ink}
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+        );
+      })}
+
+      {/* Lifted vertex markers */}
+      {st.projectedVertices.map((pt, i) => {
+        const offsets: ReadonlyArray<[number, number, 'start' | 'middle' | 'end']> = [
+          [-24, 6, 'end'],    // V0 far left
+          [0, 38, 'middle'],  // V1 front-left
+          [0, 40, 'middle'],  // V2 front-right
+          [-24, -4, 'end'],   // V3 back-left shoulder (clear of V4 peak)
+          [0, -26, 'middle'], // V4 mountain peak
+          [24, 8, 'start'],   // V5 far right
+        ];
+        const [ox, oy, anchor] = offsets[i] ?? [0, -22, 'middle'];
+        return (
+          <g key={`v-${i}`} opacity={0.35 + 0.65 * st.vertexLift[i]}>
+            <circle
+              cx={pt[0]}
+              cy={pt[1]}
+              r={i === 4 ? 15 : 12}
+              fill={i === 4 ? COLORS.accent : COLORS.bg}
+              stroke={COLORS.ink}
+              strokeWidth="4"
+            />
+            <SvgLabel
+              purpose="object-marking"
+              x={pt[0] + ox}
+              y={pt[1] + oy}
+              textAnchor={anchor}
+              fill={COLORS.ink}
+              fontFamily={FONT}
+              fontSize="24"
+              fontWeight="800"
+            >
+              {`V${i}`}
+            </SvgLabel>
+          </g>
+        );
+      })}
+
+      {/* Surface normal vector sweeping smoothly toward rasterization */}
+      {st.faceMorph > 0.55 && (
+        <g>
+          <path
+            d={`M${st.normalBase[0].toFixed(1)} ${st.normalBase[1].toFixed(1)}L${st.normalTip[0].toFixed(1)} ${st.normalTip[1].toFixed(1)}`}
+            stroke={COLORS.accent}
+            strokeWidth="5.5"
+            strokeLinecap="round"
+          />
+          <circle cx={st.normalBase[0]} cy={st.normalBase[1]} r="8" fill={COLORS.ink} />
+          <circle cx={st.normalTip[0]} cy={st.normalTip[1]} r="12" fill={COLORS.accent} stroke={COLORS.ink} strokeWidth="3.5" />
+          <SvgLabel purpose="object-marking" x={st.normalTip[0] + 22} y={st.normalTip[1] + 8} fill={COLORS.ink} fontFamily={FONT} fontSize="26" fontWeight="800">
+            N
+          </SvgLabel>
+        </g>
+      )}
+
+      {/* Readout strip */}
+      <g transform="translate(88 548)">
+        <rect width="584" height="62" rx="12" fill={COLORS.bg} stroke={active ? COLORS.accent : COLORS.ink} strokeWidth="3.5" />
+        <SvgLabel purpose="object-marking" x="292" y="39" textAnchor="middle" fill={COLORS.ink} fontFamily={FONT} fontSize="22" fontWeight="800">
+          {`ВЕРШИНЫ: ${st.vertexCount}/6 · РЁБРА: ${st.edgeCount}/9 · ГРАНИ: ${st.faceCount}/4`}
+        </SvgLabel>
+      </g>
+    </GpuFrameShell>
+  );
+};
+
+// Scene 04 (1560..2070f, 8.5s)
+export const Scene04RasterGrid: React.FC<{scene: SceneData}> = ({scene}) => {
+  const frame = useCurrentFrame();
+  const p = clamp(frame / (scene.durationInFrames - 1));
+  const scanY = 630 + 570 * ease(cue(frame, 18, 360));
+  const active = frame >= 250;
+  return (
+    <GpuFrameShell
+      chapter="04 / РАСТЕРИЗАЦИЯ"
       title="Треугольник на сетке"
       subtitle="Проекция отмечает накрытые ячейки пикселей"
-      progress={(scene.from + frame) / 3240}
-      badge="СХЕМА СЕТКИ ПИКСЕЛЕЙ"
+      progress={(scene.from + frame) / GPU_TOTAL_FRAMES}
+      badge="СХЕМА СЕТКИ · 4 / 7"
       statusCode="A + B"
       statusLabel={active ? 'ЯЧЕЙКИ ✓' : 'СЕТКА'}
       caption={active ? 'Две ячейки склона выделены для расчёта' : 'Проекция проверяет покрытие сетки'}
       active={active}
     >
       <TrackedRaster p={p} />
-      {frame >= 18 && frame <= 390 && (
+      {frame >= 18 && frame <= 370 && (
         <g opacity={0.85}>
           <rect x="130" y={scanY - 12} width="820" height="24" rx="6" fill={COLORS.accent} opacity="0.22" />
           <path d={`M130 ${scanY}H950`} stroke={COLORS.accent} strokeWidth="5" />
@@ -282,18 +429,18 @@ export const Scene03RasterGrid: React.FC<{scene: SceneData}> = ({scene}) => {
   );
 };
 
-// Scene 04 (1560..2160f, 10.0s, PILOT HARDEST SCENE)
-export const Scene04ParallelLanes: React.FC<{scene: SceneData}> = ({scene}) => {
+// Scene 05 (2070..2640f, 9.5s, PILOT HARDEST SCENE)
+export const Scene05ParallelLanes: React.FC<{scene: SceneData}> = ({scene}) => {
   const frame = useCurrentFrame();
   const p = clamp(frame / (scene.durationInFrames - 1));
-  const active = frame >= 300;
+  const active = frame >= 280;
   return (
     <GpuFrameShell
-      chapter="04 / ПАРАЛЛЕЛЬНЫЙ РАСЧЁТ"
+      chapter="05 / ПАРАЛЛЕЛЬНЫЙ РАСЧЁТ"
       title="Две дорожки в одном GPU"
       subtitle="Один чип считает участки одновременно"
-      progress={(scene.from + frame) / 3240}
-      badge="ОДИН GPU · SIMD-ДОРОЖКИ"
+      progress={(scene.from + frame) / GPU_TOTAL_FRAMES}
+      badge="ОДИН GPU · 5 / 7"
       statusCode="×2 SIMD"
       statusLabel={active ? 'СИНХРОН ✓' : 'В ПУТИ'}
       caption={active ? 'Оба участка вышли за один такт одного GPU' : 'Два участка идут по параллельным дорожкам'}
@@ -304,20 +451,20 @@ export const Scene04ParallelLanes: React.FC<{scene: SceneData}> = ({scene}) => {
   );
 };
 
-// Scene 05 (2160..2700f, 9.0s): Smooth light-angle sweep through f=440 so no 4s static hold occurs
-export const Scene05ShadeLight: React.FC<{scene: SceneData}> = ({scene}) => {
+// Scene 06 (2640..3150f, 8.5s): Smooth light-angle sweep through f=410 so no 4s static hold occurs
+export const Scene06ShadeLight: React.FC<{scene: SceneData}> = ({scene}) => {
   const frame = useCurrentFrame();
   const p = clamp(frame / (scene.durationInFrames - 1));
-  const active = frame >= 260;
-  const beamSweep = ease(cue(frame, 18, 430));
+  const active = frame >= 250;
+  const beamSweep = ease(cue(frame, 18, 410));
   const knobX = 140 + 800 * beamSweep;
   return (
     <GpuFrameShell
-      chapter="05 / ЦВЕТ И СВЕТ"
+      chapter="06 / ЦВЕТ И СВЕТ"
       title="Текстура плюс угол света"
       subtitle="Шейдер соединяет рисунок склона и свет"
-      progress={(scene.from + frame) / 3240}
-      badge="ФРАГМЕНТНЫЙ ШЕЙДЕР"
+      progress={(scene.from + frame) / GPU_TOTAL_FRAMES}
+      badge="ШЕЙДЕР · 6 / 7"
       statusCode="RGB"
       statusLabel={active ? 'ЦВЕТ ✓' : 'РАСЧЁТ'}
       caption={active ? 'Ячейки получили цвет с учётом света и тени' : 'Угол света меняет яркость текстуры склона'}
@@ -333,18 +480,18 @@ export const Scene05ShadeLight: React.FC<{scene: SceneData}> = ({scene}) => {
   );
 };
 
-// Scene 06 (2700..3240f, 9.0s)
-export const Scene06BufferOutput: React.FC<{scene: SceneData}> = ({scene}) => {
+// Scene 07 (3150..3690f, 9.0s)
+export const Scene07BufferOutput: React.FC<{scene: SceneData}> = ({scene}) => {
   const frame = useCurrentFrame();
   const active = frame >= 270;
   const phase = frame < 180 ? 0 : frame < 340 ? 1 : 2;
   return (
     <GpuFrameShell
-      chapter="06 / БУФЕР И НОВЫЙ КАДР"
+      chapter="07 / БУФЕР И НОВЫЙ КАДР"
       title="Буфер уходит на экран"
       subtitle="Сдвиг камеры запускает расчёт нового кадра"
-      progress={(scene.from + frame) / 3240}
-      badge="БУФЕР → ЭКРАН"
+      progress={(scene.from + frame) / GPU_TOTAL_FRAMES}
+      badge="БУФЕР → ЭКРАН · 7 / 7"
       statusCode={phase === 2 ? 'КАДР +1' : 'КАДР 1'}
       statusLabel={active ? 'ЭКРАН ✓' : 'БУФЕР'}
       caption={active ? 'Пиксели встали на место и обновились' : 'Готовые пиксели заполняют буфер кадра'}

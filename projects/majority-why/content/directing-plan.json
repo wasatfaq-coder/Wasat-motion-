@@ -99,6 +99,7 @@
       "action": "Герой сохраняет карточку Б активной и проходит путь Б отдельно от тройки",
       "result": "Герой довёл собственный выбор до конца пути Б, закрыв вопрос развилки",
       "changes": [{"channel": "independent-step", "property": "position"}],
+      "viewCut": {"fromAzimuth": 45, "toAzimuth": 60, "anchorErrorPx": 0, "phaseContinuous": true},
       "witnesses": [{"part": "fork-stage", "box": [80, 540, 1000, 1380]}]
     }
   ]

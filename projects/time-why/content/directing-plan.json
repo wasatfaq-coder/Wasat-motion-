@@ -99,6 +99,7 @@
       "action": "Стрелка ровно проходит все 12 месяцев, пока внизу формируются короткая и длинная ленты памяти",
       "result": "Одинаковый ход часов сопоставлен с разной длиной ленты памяти, закрывая исходный вопрос",
       "changes": [{"channel": "clock-memory", "property": "rotation"}],
+      "viewCut": {"fromAzimuth": 45, "toAzimuth": 60, "anchorErrorPx": 0, "phaseContinuous": true},
       "witnesses": [{"part": "clock-stage", "box": [76, 550, 1004, 1360]}]
     }
   ]

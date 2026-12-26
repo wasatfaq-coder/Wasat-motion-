@@ -3,7 +3,7 @@
   "status": "pending",
   "planSha256": "8badff51c2b656e9be92d0e9ea653ee8dc753f6ff7cb5508c6046b251d856ed4",
   "draft": {
-    "sha256": "57bf38c7696616ae54f6d555414883fbfd489659d356ddb76dc1ba58ecefc1d4",
+    "sha256": "1af72e1e1052bda6288c77de1bd0d60fa5fcc1e8cefd0ece1a180a2ff62cc288",
     "videoFrames": 3240,
     "fps": 60,
     "hasAudio": false,

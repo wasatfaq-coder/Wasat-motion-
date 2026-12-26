@@ -350,7 +350,12 @@ export function windowsFromTimeline(timeline) {
       }
       continue;
     }
-    const captions = Array.isArray(scene.captions) ? scene.captions : [];
+    const captions =
+      Array.isArray(scene.pages) && scene.pages.length > 0
+        ? scene.pages
+        : Array.isArray(scene.captions)
+          ? scene.captions
+          : [];
     for (let i = 0; i < captions.length; i++) {
       const c = captions[i];
       const next = captions[i + 1];
@@ -358,9 +363,11 @@ export function windowsFromTimeline(timeline) {
       const endSec =
         c.endMs !== undefined
           ? sceneStart + c.endMs / 1000
-          : next
-            ? sceneStart + (next.startFrame ?? (scene.durationInFrames ?? 0)) / fps
-            : sceneEnd;
+          : c.endFrame !== undefined
+            ? sceneStart + c.endFrame / fps
+            : next
+              ? sceneStart + (next.startFrame ?? (scene.durationInFrames ?? 0)) / fps
+              : sceneEnd;
       const text = String(c.text ?? c.display ?? '').trim();
       if (!text) continue;
       out.push({

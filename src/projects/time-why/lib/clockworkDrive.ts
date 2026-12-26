@@ -23,6 +23,8 @@ export const CLOCKWORK_CONFIG = {
   fps: 60,
   unitsPerRoom: 11.2,
   azimuth: 45,
+  cutAzimuth: 60,
+  viewCutFrame: 300,
   // Drive gear centered at [-7, 0], driven 12-month wheel at [+7, 0] -> exact spacing 14 kit units!
   driveCenter: [-7, 0] as readonly [number, number],
   drivenCenter: [7, 0] as readonly [number, number],
@@ -53,6 +55,9 @@ export interface ClockworkState {
   lensOpen: number;
   /** Output coral hand angle in radians (starts at -90° = 12 o'clock). */
   handAngleRad: number;
+  /** Discrete camera azimuth (45° -> 60° cut at frame 300 with continuous meshing phase). */
+  azimuth: number;
+  isAfterCut: boolean;
 }
 
 export function clockworkState(frameInput: number): ClockworkState {
@@ -79,6 +84,7 @@ export function clockworkState(frameInput: number): ClockworkState {
   }).main;
   const lensOpen = clamp01(lensIn * (1 - lensOut));
 
+  const isAfterCut = frame >= CLOCKWORK_CONFIG.viewCutFrame;
   return {
     frame,
     outputTurns,
@@ -89,6 +95,8 @@ export function clockworkState(frameInput: number): ClockworkState {
     steadyPace: frame >= 20 && frame <= 420,
     lensOpen,
     handAngleRad: ((-90 + outputTurns * 360) * Math.PI) / 180,
+    azimuth: isAfterCut ? CLOCKWORK_CONFIG.cutAzimuth : CLOCKWORK_CONFIG.azimuth,
+    isAfterCut,
   };
 }
 
@@ -151,7 +159,7 @@ export function buildClockworkModel(frame: number): {
   };
 } {
   const state = clockworkState(frame);
-  const P = roomProjection(CLOCKWORK_CONFIG.unitsPerRoom, CLOCKWORK_CONFIG.azimuth);
+  const P = roomProjection(CLOCKWORK_CONFIG.unitsPerRoom, state.azimuth);
   const A = new Assembly('time-clockwork', P, {role: 'mechanism', detail: 'schematic'});
 
   // 1) Solid grounded chassis plate supporting both gear axles and dial bezel

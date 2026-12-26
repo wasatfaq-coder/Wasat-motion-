@@ -25,43 +25,53 @@
     },
     {
       "scene": "scene-03",
-      "frame": 1168,
+      "frame": 1173,
       "file": "scene-03-action.png"
     },
     {
       "scene": "scene-03",
-      "frame": 1280,
+      "frame": 1290,
       "file": "scene-03-result.png"
     },
     {
       "scene": "scene-04",
-      "frame": 1734,
+      "frame": 1703,
       "file": "scene-04-action.png"
     },
     {
       "scene": "scene-04",
-      "frame": 1860,
+      "frame": 1810,
       "file": "scene-04-result.png"
     },
     {
       "scene": "scene-05",
-      "frame": 2308,
+      "frame": 2234,
       "file": "scene-05-action.png"
     },
     {
       "scene": "scene-05",
-      "frame": 2420,
+      "frame": 2350,
       "file": "scene-05-result.png"
     },
     {
       "scene": "scene-06",
-      "frame": 2853,
+      "frame": 2783,
       "file": "scene-06-action.png"
     },
     {
       "scene": "scene-06",
-      "frame": 2970,
+      "frame": 2890,
       "file": "scene-06-result.png"
+    },
+    {
+      "scene": "scene-07",
+      "frame": 3303,
+      "file": "scene-07-action.png"
+    },
+    {
+      "scene": "scene-07",
+      "frame": 3420,
+      "file": "scene-07-result.png"
     }
   ]
 }

@@ -96,4 +96,31 @@ test('clockworkDrive: involute 18T/24T spur gears stay strictly meshed across al
   const model = buildClockworkModel(260);
   assert.ok(model.state.lensOpen > 0.9, 'DetailLens must magnify tooth mesh around frame 260');
   assert.ok(model.svg.includes('<path'), 'clockwork SVG must emit gear geometry paths');
+  const beforeCut = clockworkState(299);
+  const afterCut = clockworkState(300);
+  assert.equal(beforeCut.azimuth, 45);
+  assert.equal(afterCut.azimuth, 60);
+  assert.ok(Math.abs(afterCut.outputTurns - beforeCut.outputTurns) < 0.01, 'view cut must preserve continuous gear phase');
+});
+
+test('meshGeometryStage: lifts 6 vertices, draws 9 edges, morphs 4 non-degenerate 3D faces with zero NaN', async () => {
+  const {assertMeshGeometryStage} = await import('../src/projects/gpu-how/lib/meshGeometryStage');
+  const res = assertMeshGeometryStage();
+  assert.equal(res.end.vertexCount, 6);
+  assert.equal(res.end.edgeCount, 9);
+  assert.equal(res.end.faceCount, 4);
+});
+
+test('majority-why view cut: discrete 45° -> 60° cut preserves continuous gate & crossing phase', async () => {
+  const {verifyRealViewAngleCut} = await import('../src/lib/anatomy-choreography');
+  const before = forkGateState('independent-release', 267);
+  const after = forkGateState('independent-release', 268);
+  assert.ok(before.gateOpen >= 0.95 && after.gateOpen >= 0.95);
+  const check = verifyRealViewAngleCut({
+    fromAzimuth: 45,
+    toAzimuth: 60,
+    anchorErrorPx: 0,
+    phaseContinuous: Math.abs(after.gateAngleDeg - before.gateAngleDeg) < 2,
+  });
+  assert.equal(check.ok, true);
 });

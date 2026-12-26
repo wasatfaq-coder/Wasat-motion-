@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "scene": "scene-04",
+  "scene": "scene-05",
   "mode": "silent",
-  "sha256": "42cdff76959a7562623b2c95e7dd4fdb9f3e28b7becf3df27a425787895817b2",
-  "sourceSha256": "986152bf57dfef558cb347de5d7cbfde221ead056f96afff57d5f0672426dcea",
-  "frames": 600,
+  "sha256": "84383373ff6ce7e9267de5601d18a027305c31ea1506d786bcfdb5bdcba0814a",
+  "sourceSha256": "90cabdecba42db5a33745bad2c9123e5e764aa38a015e3b1bb19319c54e58e51",
+  "frames": 570,
   "fps": 60,
-  "hardestBecause": "Scene 04 simultaneously animates two tracked mountain patches along parallel SIMD lanes inside one GPU die while proving synchronous completion without suggesting multiple chips.",
+  "hardestBecause": "Scene 05 simultaneously animates two tracked mountain patches along parallel SIMD lanes inside one GPU die while proving synchronous completion without suggesting multiple chips.",
   "witness": {
     "before": {
       "frame": 10,
@@ -30,7 +30,7 @@
     "noMechanismReason": "Schematic SIMT parallel-lane diagram illustrating logical GPU execution tracks rather than a physical articulated linkage."
   },
   "timing": {
-    "actualRenderSeconds": 35.04,
+    "actualRenderSeconds": 34.87,
     "environment": "Local headless Chrome for Testing 155 + Remotion 4.0.549 + FFmpeg 4.4.2 (scale 1/3, concurrency 2)",
     "measuredCommand": "node scripts/prepare-stage5-review-packs.mjs --topic gpu-how",
     "estimateMinutes": {

@@ -1,9 +1,9 @@
 {
   "version": 1,
   "status": "pending",
-  "planSha256": "3350aa5b9ad0fa74219166676a082df209da780fd1c9a03cbb6ce4dfade55f9c",
+  "planSha256": "8badff51c2b656e9be92d0e9ea653ee8dc753f6ff7cb5508c6046b251d856ed4",
   "draft": {
-    "sha256": "ca2bc04afa325a74d429a5d0e0d77603384fdde5a4cdaadffc3392b71365fbc6",
+    "sha256": "57bf38c7696616ae54f6d555414883fbfd489659d356ddb76dc1ba58ecefc1d4",
     "videoFrames": 3240,
     "fps": 60,
     "hasAudio": false,
@@ -158,7 +158,7 @@
             "id": "time-b1",
             "kind": "change",
             "from": 0,
-            "through": 659,
+            "through": 599,
             "clause": null,
             "event": "ev-walk-contrast",
             "action": "На второй шестисекундной прогулке открывается ставня пекарни и появляется поднос с хлебом",
@@ -180,7 +180,7 @@
           {
             "id": "time-b2",
             "kind": "change",
-            "from": 660,
+            "from": 600,
             "through": 1319,
             "clause": null,
             "event": "ev-frames-fold",
@@ -193,8 +193,8 @@
         "firstLook": {
           "subject": "strip-latch",
           "beat": "time-b2",
-          "sceneFrom": 660,
-          "plannedActionFrame": 696
+          "sceneFrom": 600,
+          "plannedActionFrame": 636
         }
       },
       {
@@ -204,7 +204,7 @@
             "id": "time-b3",
             "kind": "change",
             "from": 1320,
-            "through": 1979,
+            "through": 1919,
             "clause": null,
             "event": "ev-survey-gap",
             "action": "Полосы оценок заполняются по возрастам, разводя ровный прошлый год и растущее десятилетие",
@@ -226,8 +226,8 @@
           {
             "id": "time-b4",
             "kind": "change",
-            "from": 1980,
-            "through": 2639,
+            "from": 1920,
+            "through": 2609,
             "clause": null,
             "event": "ev-hypothesis-grid",
             "action": "Сетки заполняются опорными вехами: две вехи в рутинном году против восьми в насыщенном",
@@ -239,8 +239,8 @@
         "firstLook": {
           "subject": "hypothesis-latch",
           "beat": "time-b4",
-          "sceneFrom": 1980,
-          "plannedActionFrame": 2004
+          "sceneFrom": 1920,
+          "plannedActionFrame": 1944
         }
       },
       {
@@ -249,7 +249,7 @@
           {
             "id": "time-b5",
             "kind": "change",
-            "from": 2640,
+            "from": 2610,
             "through": 3239,
             "clause": null,
             "event": "ev-clock-payoff",
@@ -262,8 +262,8 @@
         "firstLook": {
           "subject": "clock-latch",
           "beat": "time-b5",
-          "sceneFrom": 2640,
-          "plannedActionFrame": 2658
+          "sceneFrom": 2610,
+          "plannedActionFrame": 2628
         }
       }
     ]

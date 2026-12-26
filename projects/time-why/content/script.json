@@ -6,14 +6,14 @@
       "id": "scene-01",
       "unit": "two-walks",
       "source": ["block-zakay-retro"],
-      "durationInFrames": 660,
+      "durationInFrames": 600,
       "beats": [
         {"id": "walk-start", "frame": 16},
         {"id": "walk-contrast", "frame": 340}
       ],
       "fragments": [
         {"display": "Две прогулки по шесть секунд.", "startFrame": 0},
-        {"display": "Первая проходит без событий.", "startFrame": 170},
+        {"display": "Первая проходит без событий.", "startFrame": 160},
         {"display": "Вторая оставляет событие в памяти.", "startFrame": 340}
       ]
     },
@@ -21,7 +21,7 @@
       "id": "scene-02",
       "unit": "memory-compression",
       "source": ["novelty-memory-density"],
-      "durationInFrames": 660,
+      "durationInFrames": 720,
       "beats": [
         {"id": "frames-start", "frame": 36},
         {"id": "frames-fold", "frame": 330}
@@ -36,7 +36,7 @@
       "id": "scene-03",
       "unit": "survey-evidence",
       "source": ["wittmann-lehnhoff-2005"],
-      "durationInFrames": 660,
+      "durationInFrames": 600,
       "beats": [
         {"id": "survey-start", "frame": 24},
         {"id": "survey-gap", "frame": 330}
@@ -52,7 +52,7 @@
       "unit": "routine-hypothesis",
       "source": ["friedman-janssen-2010"],
       "hedge": "одна из рабочих гипотез",
-      "durationInFrames": 660,
+      "durationInFrames": 690,
       "beats": [
         {"id": "hypothesis-open", "frame": 24},
         {"id": "hypothesis-grid", "frame": 330}
@@ -67,7 +67,7 @@
       "id": "scene-05",
       "unit": "clock-vs-memory",
       "source": ["time-dual-conclusion"],
-      "durationInFrames": 600,
+      "durationInFrames": 630,
       "beats": [
         {"id": "clock-start", "frame": 18},
         {"id": "clock-payoff", "frame": 300}

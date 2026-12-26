@@ -43,7 +43,7 @@
       "result": "Один графический чип принял вершины горы и карту текстуры",
       "changes": [{"channel": "vram-transfer", "property": "position"}],
       "viewCut": {"fromAzimuth": 45, "toAzimuth": 60, "anchorErrorPx": 0, "phaseContinuous": true},
-      "witnesses": [{"part": "gpu-board", "box": [120, 620, 960, 1280]}]
+      "witnesses": [{"part": "gpu-board", "box": [72, 540, 1008, 1378]}]
     },
     {
       "id": "scene-03",
@@ -100,7 +100,7 @@
       "action": "Луч света и образец текстуры склона перемножаются в фрагментном шейдере",
       "result": "Выбранные ячейки получили точный итоговый цвет с учётом освещения",
       "changes": [{"channel": "shader-color", "property": "color"}],
-      "witnesses": [{"part": "shader-stage", "box": [100, 600, 980, 1390]}]
+      "witnesses": [{"part": "shader-stage", "box": [100, 600, 980, 1412]}]
     },
     {
       "id": "scene-06",

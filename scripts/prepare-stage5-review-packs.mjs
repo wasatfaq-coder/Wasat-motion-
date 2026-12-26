@@ -17,6 +17,7 @@
  *
  * Usage:
  *   node scripts/prepare-stage5-review-packs.mjs --topic gpu-how
+ *   node scripts/prepare-stage5-review-packs.mjs --topic gpu-how --sheets-only
  *   node scripts/prepare-stage5-review-packs.mjs --all
  */
 import fs from 'node:fs';
@@ -24,6 +25,8 @@ import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync, spawnSync} from 'node:child_process';
+import {pathToFileURL} from 'node:url';
+import {tsImport} from 'tsx/esm/api';
 import {bundle} from '@remotion/bundler';
 import {openBrowser, renderMedia, renderStill, selectComposition} from '@remotion/renderer';
 import {findBrowser} from './lib/browser.mjs';
@@ -54,13 +57,21 @@ function decodePngDigest(file) {
   };
 }
 
-function buildContactSheet(files, styleRefFile, outFile) {
-  const inputs = [...files, styleRefFile];
-  const cols = Math.min(4, inputs.length);
+function buildPairedContactSheet(pairs, outFile) {
+  const inputs = [];
+  for (const p of pairs) {
+    inputs.push(p.sceneFile, p.refFile);
+  }
+  const cols = 4;
   const rows = Math.ceil(inputs.length / cols);
   const args = ['-v', 'error', '-y'];
   for (const f of inputs) args.push('-i', f);
-  const streams = inputs.map((_, i) => `[${i}:v]scale=360:640:flags=lanczos[v${i}]`).join(';');
+  const streams = inputs
+    .map(
+      (_, i) =>
+        `[${i}:v]scale=360:640:force_original_aspect_ratio=decrease:flags=lanczos,pad=360:640:(ow-iw)/2:(oh-ih)/2:color=#F4EFE6[v${i}]`
+    )
+    .join(';');
   const stackInputs = inputs.map((_, i) => `[v${i}]`).join('');
   const filter = `${streams};${stackInputs}concat=n=${inputs.length}:v=1:a=0,tile=${cols}x${rows}:padding=12:margin=12:color=#E3DACD`;
   args.push('-filter_complex', filter, '-frames:v', '1', outFile);
@@ -245,6 +256,19 @@ async function processTopic(root, slug, serveUrl, browser, chromeMode) {
   ]);
   const evidenceSha256 = shaJson([slug, author, cfg.styleReference, digestFile(stylePath), hashedFrames]);
 
+  const choreoMod = await tsImport(pathToFileURL(path.resolve(root, 'src/lib/anatomy-choreography.ts')).href, import.meta.url);
+  const sceneRefPairs = timeline.scenes.map((s, idx) => {
+    const info = choreoMod.sceneAnatomyRefFor(slug, s.id);
+    if (!info?.ref) {
+      throw new Error(`${slug}/${s.id}: missing per-scene Anatomy reference`);
+    }
+    const refFile = path.resolve(root, 'styles', 'anatomy', 'refs', info.ref);
+    if (!fs.existsSync(refFile)) {
+      throw new Error(`${slug}/${s.id}: Anatomy reference not found: ${refFile}`);
+    }
+    return {scene: s.id, ref: info.ref, category: info.category, rationale: info.rationale, sceneFile: resultFiles[idx], refFile};
+  });
+
   // 5. Write PENDING appearance.template.json (NEVER sign appearance.json as author!)
   const appearanceTemplate = {
     version: 1,
@@ -273,6 +297,9 @@ async function processTopic(root, slug, serveUrl, browser, chromeMode) {
     guide: {
       note: 'Independent reviewer only. Author model must NOT set independent=true or write appearance.json.',
       styleReference: `styles/anatomy/refs/${cfg.styleReference}`,
+      sceneReferences: Object.fromEntries(
+        sceneRefPairs.map((p) => [p.scene, {ref: `styles/anatomy/refs/${p.ref}`, category: p.category, rationale: p.rationale}])
+      ),
       witnessDirectory: `projects/${slug}/content/reviews/appearance-frames`,
       contactSheet: `out/${slug}/appearance-contact-sheet.png`,
       stepsAfterAnimaticApproval: [
@@ -290,9 +317,9 @@ async function processTopic(root, slug, serveUrl, browser, chromeMode) {
     JSON.stringify(appearanceTemplate, null, 2) + '\n'
   );
 
-  // 6. Build reviewer contact sheet (result stills + AnatomyUniversal-2.png)
+  // 6. Build paired reviewer contact sheet (each scene result beside its exact Anatomy reference plate)
   const sheetPath = path.join(outDir, 'appearance-contact-sheet.png');
-  buildContactSheet(resultFiles, stylePath, sheetPath);
+  buildPairedContactSheet(sceneRefPairs, sheetPath);
 
   // 7. Regenerate anatomy-animatic.template.json from fresh animatic.mp4
   const animTemplatePath = path.join(contentDir, 'reviews', 'anatomy-animatic.template.json');
@@ -345,13 +372,56 @@ async function processTopic(root, slug, serveUrl, browser, chromeMode) {
   };
 }
 
+async function refreshSheetsOnly(root, slug) {
+  const cfg = TOPIC_CONFIGS[slug];
+  if (!cfg) throw new Error(`Unknown Stage 5 topic: ${slug}`);
+  const contentDir = path.resolve(root, 'projects', slug, 'content');
+  const timelinePath = path.resolve(root, 'src', 'projects', slug, 'data', 'timeline.json');
+  const appearanceDir = path.join(contentDir, 'reviews', 'appearance-frames');
+  const tplPath = path.join(contentDir, 'reviews', 'appearance.template.json');
+  const outDir = path.resolve(root, 'out', slug);
+  const sheetPath = path.join(outDir, 'appearance-contact-sheet.png');
+
+  const timeline = JSON.parse(fs.readFileSync(timelinePath, 'utf8'));
+  const choreoMod = await tsImport(pathToFileURL(path.resolve(root, 'src/lib/anatomy-choreography.ts')).href, import.meta.url);
+  const sceneRefPairs = timeline.scenes.map((s) => {
+    const info = choreoMod.sceneAnatomyRefFor(slug, s.id);
+    if (!info?.ref) throw new Error(`${slug}/${s.id}: missing per-scene Anatomy reference`);
+    const refFile = path.resolve(root, 'styles', 'anatomy', 'refs', info.ref);
+    if (!fs.existsSync(refFile)) throw new Error(`${slug}/${s.id}: Anatomy reference not found: ${refFile}`);
+    const sceneFile = path.join(appearanceDir, `${s.id}-result.png`);
+    if (!fs.existsSync(sceneFile)) throw new Error(`${slug}/${s.id}: result still not found: ${sceneFile}`);
+    return {scene: s.id, ref: info.ref, category: info.category, rationale: info.rationale, sceneFile, refFile};
+  });
+
+  buildPairedContactSheet(sceneRefPairs, sheetPath);
+
+  const tpl = JSON.parse(fs.readFileSync(tplPath, 'utf8'));
+  tpl.guide.sceneReferences = Object.fromEntries(
+    sceneRefPairs.map((p) => [p.scene, {ref: `styles/anatomy/refs/${p.ref}`, category: p.category, rationale: p.rationale}])
+  );
+  fs.writeFileSync(tplPath, JSON.stringify(tpl, null, 2) + '\n');
+
+  return {topic: slug, contactSheet: sheetPath, pairs: sceneRefPairs.map((p) => `${p.scene}:${p.ref}`)};
+}
+
 async function main() {
   const root = process.cwd();
   const single = argOf(process.argv, 'topic', null);
   const all = process.argv.includes('--all');
+  const sheetsOnly = process.argv.includes('--sheets-only');
   const topics = all ? Object.keys(TOPIC_CONFIGS) : single ? [single] : [];
   if (!topics.length) {
-    throw new Error('Usage: node scripts/prepare-stage5-review-packs.mjs --topic <slug> | --all');
+    throw new Error('Usage: node scripts/prepare-stage5-review-packs.mjs --topic <slug> | --all [--sheets-only]');
+  }
+
+  if (sheetsOnly) {
+    const summary = [];
+    for (const slug of topics) {
+      summary.push(await refreshSheetsOnly(root, slug));
+    }
+    console.log(JSON.stringify(summary, null, 2));
+    return;
   }
 
   const executable = process.env.WASAT_CHROME ?? process.env.REMOTION_BROWSER_EXECUTABLE ?? findBrowser();

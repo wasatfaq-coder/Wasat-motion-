@@ -2,8 +2,8 @@
   "version": 1,
   "topic": "time-why",
   "status": "pending",
-  "sourceSha256": "57b018f74bb84866d52de02b617c0fc5122cfcd773ea4071975929135626d547",
-  "evidenceSha256": "05719db2e9c703ebd10bba892e526b6abbb40f19738871a6702d3097e10a68d2",
+  "sourceSha256": "c6c747ac76c59418fce5c54ef926a4d0a15dbb426cc52b1a66c2f96161298a6c",
+  "evidenceSha256": "da0d4ab02371fe218dfe64f1a762cd3f57b26f68b676921655da1548c04dd693",
   "predecessorsSha256": null,
   "reviewer": {
     "name": null,
@@ -67,6 +67,33 @@
   "guide": {
     "note": "Independent reviewer only. Author model must NOT set independent=true or write appearance.json.",
     "styleReference": "styles/anatomy/refs/AnatomyUniversal-2.png",
+    "sceneReferences": {
+      "scene-01": {
+        "ref": "styles/anatomy/refs/AnatomyUniversal-17.png",
+        "category": "isometric-platform",
+        "rationale": "Street/table isometric planes, crisp shadows, and focal object scale."
+      },
+      "scene-02": {
+        "ref": "styles/anatomy/refs/AnatomyUniversal-18.png",
+        "category": "layered-panel",
+        "rationale": "Repeating strip elements, thickness hierarchy, and compression clarity."
+      },
+      "scene-03": {
+        "ref": "styles/anatomy/refs/AnatomyUniversal-13.png",
+        "category": "layered-panel",
+        "rationale": "Quantitative bar contrast and legible value spacing at 360x640."
+      },
+      "scene-04": {
+        "ref": "styles/anatomy/refs/AnatomyUniversal-18.png",
+        "category": "layered-panel",
+        "rationale": "Structured 12-month grid comparison with restrained coral accents."
+      },
+      "scene-05": {
+        "ref": "styles/anatomy/refs/AnatomyUniversal-5.png",
+        "category": "dial-gears",
+        "rationale": "Precision dial indicator, meshing involute gears, and detail lens clarity."
+      }
+    },
     "witnessDirectory": "projects/time-why/content/reviews/appearance-frames",
     "contactSheet": "out/time-why/appearance-contact-sheet.png",
     "stepsAfterAnimaticApproval": [
@@ -89,12 +116,12 @@
       },
       {
         "scene": "scene-02",
-        "frame": 843,
+        "frame": 783,
         "file": "scene-02-action.png"
       },
       {
         "scene": "scene-02",
-        "frame": 990,
+        "frame": 930,
         "file": "scene-02-result.png"
       },
       {
@@ -109,22 +136,22 @@
       },
       {
         "scene": "scene-04",
-        "frame": 2157,
+        "frame": 2097,
         "file": "scene-04-action.png"
       },
       {
         "scene": "scene-04",
-        "frame": 2310,
+        "frame": 2250,
         "file": "scene-04-result.png"
       },
       {
         "scene": "scene-05",
-        "frame": 2799,
+        "frame": 2769,
         "file": "scene-05-action.png"
       },
       {
         "scene": "scene-05",
-        "frame": 2940,
+        "frame": 2910,
         "file": "scene-05-result.png"
       }
     ]

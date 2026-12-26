@@ -147,6 +147,38 @@
         "frame": 2970,
         "file": "scene-06-result.png"
       }
-    ]
+    ],
+    "sceneReferences": {
+      "scene-01": {
+        "ref": "styles/anatomy/refs/AnatomyUniversal-13.png",
+        "category": "layered-panel",
+        "rationale": "Panel framing, clean line weights, and focused reticle hierarchy."
+      },
+      "scene-02": {
+        "ref": "styles/anatomy/refs/AnatomyUniversal-20.png",
+        "category": "cutaway-mechanism",
+        "rationale": "Isometric cutaway assembly, exploded shroud clearance, and inner die depth."
+      },
+      "scene-03": {
+        "ref": "styles/anatomy/refs/AnatomyUniversal-18.png",
+        "category": "layered-panel",
+        "rationale": "Crisp grid thickness, subtle internal seams, and active cell contrast."
+      },
+      "scene-04": {
+        "ref": "styles/anatomy/refs/AnatomyUniversal-16.png",
+        "category": "signal-flow",
+        "rationale": "Parallel directional route markers and trajectory readability."
+      },
+      "scene-05": {
+        "ref": "styles/anatomy/refs/AnatomyUniversal-18.png",
+        "category": "layered-panel",
+        "rationale": "Tonal planes and clean directional lighting steps."
+      },
+      "scene-06": {
+        "ref": "styles/anatomy/refs/AnatomyUniversal-2.png",
+        "category": "isometric-platform",
+        "rationale": "Balanced framing, clear coral focal cue, and final readout legibility."
+      }
+    }
   }
 }

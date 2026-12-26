@@ -2,9 +2,9 @@
   "version": 1,
   "scene": "scene-02",
   "mode": "silent",
-  "sha256": "473f22da7576ca850fe4b331d58bc05c8b5245699c5901a7a06357e9ae263cec",
+  "sha256": "01c8158a2286a9d4d13dd5afaa1b2c14d09b2a6d808c485aefe9757315657b6e",
   "sourceSha256": "0c6fbb2a0ae773336dbb730a15e3d75c491f67f5831818ff535546ae46dc28ec",
-  "frames": 660,
+  "frames": 720,
   "fps": 60,
   "hardestBecause": "Scene 02 simultaneously animates six uniform routine film frames collapsing into a single narrow stack while keeping six unique novel frames expanded with distinct glyphs and paired length rulers.",
   "witness": {
@@ -30,7 +30,7 @@
     "noMechanismReason": "Schematic dual-reel memory-density diagram illustrating retrospective compression rather than a physical articulated linkage."
   },
   "timing": {
-    "actualRenderSeconds": 32.22,
+    "actualRenderSeconds": 35.03,
     "environment": "Local headless Chrome for Testing 155 + Remotion 4.0.549 + FFmpeg 4.4.2 (scale 1/3, concurrency 2)",
     "measuredCommand": "node scripts/prepare-stage5-review-packs.mjs --topic time-why",
     "estimateMinutes": {

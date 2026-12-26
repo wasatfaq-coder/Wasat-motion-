@@ -15,12 +15,12 @@
     },
     {
       "scene": "scene-02",
-      "frame": 843,
+      "frame": 783,
       "file": "scene-02-action.png"
     },
     {
       "scene": "scene-02",
-      "frame": 990,
+      "frame": 930,
       "file": "scene-02-result.png"
     },
     {
@@ -35,22 +35,22 @@
     },
     {
       "scene": "scene-04",
-      "frame": 2157,
+      "frame": 2097,
       "file": "scene-04-action.png"
     },
     {
       "scene": "scene-04",
-      "frame": 2310,
+      "frame": 2250,
       "file": "scene-04-result.png"
     },
     {
       "scene": "scene-05",
-      "frame": 2799,
+      "frame": 2769,
       "file": "scene-05-action.png"
     },
     {
       "scene": "scene-05",
-      "frame": 2940,
+      "frame": 2910,
       "file": "scene-05-result.png"
     }
   ]

@@ -6,7 +6,7 @@
   {
    "id": "scene-01",
    "from": 0,
-   "durationInFrames": 660,
+   "durationInFrames": 600,
    "audio": "",
    "audioDurationInFrames": 0,
    "voiceStartFrame": 0,
@@ -29,66 +29,66 @@
     {
      "text": "Две прогулки по шесть секунд.",
      "startFrame": 0,
-     "endFrame": 170,
+     "endFrame": 160,
      "words": [
       {
        "text": "Две",
        "startFrame": 0,
-       "endFrame": 170,
+       "endFrame": 160,
        "status": "visual"
       },
       {
        "text": "прогулки",
        "startFrame": 0,
-       "endFrame": 170,
+       "endFrame": 160,
        "status": "visual"
       },
       {
        "text": "по",
        "startFrame": 0,
-       "endFrame": 170,
+       "endFrame": 160,
        "status": "visual"
       },
       {
        "text": "шесть",
        "startFrame": 0,
-       "endFrame": 170,
+       "endFrame": 160,
        "status": "visual"
       },
       {
        "text": "секунд.",
        "startFrame": 0,
-       "endFrame": 170,
+       "endFrame": 160,
        "status": "visual"
       }
      ]
     },
     {
      "text": "Первая проходит без событий.",
-     "startFrame": 170,
+     "startFrame": 160,
      "endFrame": 340,
      "words": [
       {
        "text": "Первая",
-       "startFrame": 170,
+       "startFrame": 160,
        "endFrame": 340,
        "status": "visual"
       },
       {
        "text": "проходит",
-       "startFrame": 170,
+       "startFrame": 160,
        "endFrame": 340,
        "status": "visual"
       },
       {
        "text": "без",
-       "startFrame": 170,
+       "startFrame": 160,
        "endFrame": 340,
        "status": "visual"
       },
       {
        "text": "событий.",
-       "startFrame": 170,
+       "startFrame": 160,
        "endFrame": 340,
        "status": "visual"
       }
@@ -97,36 +97,36 @@
     {
      "text": "Вторая оставляет событие в памяти.",
      "startFrame": 340,
-     "endFrame": 660,
+     "endFrame": 600,
      "words": [
       {
        "text": "Вторая",
        "startFrame": 340,
-       "endFrame": 660,
+       "endFrame": 600,
        "status": "visual"
       },
       {
        "text": "оставляет",
        "startFrame": 340,
-       "endFrame": 660,
+       "endFrame": 600,
        "status": "visual"
       },
       {
        "text": "событие",
        "startFrame": 340,
-       "endFrame": 660,
+       "endFrame": 600,
        "status": "visual"
       },
       {
        "text": "в",
        "startFrame": 340,
-       "endFrame": 660,
+       "endFrame": 600,
        "status": "visual"
       },
       {
        "text": "памяти.",
        "startFrame": 340,
-       "endFrame": 660,
+       "endFrame": 600,
        "status": "visual"
       }
      ]
@@ -136,8 +136,8 @@
   },
   {
    "id": "scene-02",
-   "from": 660,
-   "durationInFrames": 660,
+   "from": 600,
+   "durationInFrames": 720,
    "audio": "",
    "audioDurationInFrames": 0,
    "voiceStartFrame": 0,
@@ -234,30 +234,30 @@
     {
      "text": "Новые события держат ширину.",
      "startFrame": 330,
-     "endFrame": 660,
+     "endFrame": 720,
      "words": [
       {
        "text": "Новые",
        "startFrame": 330,
-       "endFrame": 660,
+       "endFrame": 720,
        "status": "visual"
       },
       {
        "text": "события",
        "startFrame": 330,
-       "endFrame": 660,
+       "endFrame": 720,
        "status": "visual"
       },
       {
        "text": "держат",
        "startFrame": 330,
-       "endFrame": 660,
+       "endFrame": 720,
        "status": "visual"
       },
       {
        "text": "ширину.",
        "startFrame": 330,
-       "endFrame": 660,
+       "endFrame": 720,
        "status": "visual"
       }
      ]
@@ -268,7 +268,7 @@
   {
    "id": "scene-03",
    "from": 1320,
-   "durationInFrames": 660,
+   "durationInFrames": 600,
    "audio": "",
    "audioDurationInFrames": 0,
    "voiceStartFrame": 0,
@@ -365,42 +365,42 @@
     {
      "text": "А прошлые десять лет кажутся быстрее.",
      "startFrame": 330,
-     "endFrame": 660,
+     "endFrame": 600,
      "words": [
       {
        "text": "А",
        "startFrame": 330,
-       "endFrame": 660,
+       "endFrame": 600,
        "status": "visual"
       },
       {
        "text": "прошлые",
        "startFrame": 330,
-       "endFrame": 660,
+       "endFrame": 600,
        "status": "visual"
       },
       {
        "text": "десять",
        "startFrame": 330,
-       "endFrame": 660,
+       "endFrame": 600,
        "status": "visual"
       },
       {
        "text": "лет",
        "startFrame": 330,
-       "endFrame": 660,
+       "endFrame": 600,
        "status": "visual"
       },
       {
        "text": "кажутся",
        "startFrame": 330,
-       "endFrame": 660,
+       "endFrame": 600,
        "status": "visual"
       },
       {
        "text": "быстрее.",
        "startFrame": 330,
-       "endFrame": 660,
+       "endFrame": 600,
        "status": "visual"
       }
      ]
@@ -410,8 +410,8 @@
   },
   {
    "id": "scene-04",
-   "from": 1980,
-   "durationInFrames": 660,
+   "from": 1920,
+   "durationInFrames": 690,
    "audio": "",
    "audioDurationInFrames": 0,
    "voiceStartFrame": 0,
@@ -514,36 +514,36 @@
     {
      "text": "Она не единственная причина эффекта.",
      "startFrame": 330,
-     "endFrame": 660,
+     "endFrame": 690,
      "words": [
       {
        "text": "Она",
        "startFrame": 330,
-       "endFrame": 660,
+       "endFrame": 690,
        "status": "visual"
       },
       {
        "text": "не",
        "startFrame": 330,
-       "endFrame": 660,
+       "endFrame": 690,
        "status": "visual"
       },
       {
        "text": "единственная",
        "startFrame": 330,
-       "endFrame": 660,
+       "endFrame": 690,
        "status": "visual"
       },
       {
        "text": "причина",
        "startFrame": 330,
-       "endFrame": 660,
+       "endFrame": 690,
        "status": "visual"
       },
       {
        "text": "эффекта.",
        "startFrame": 330,
-       "endFrame": 660,
+       "endFrame": 690,
        "status": "visual"
       }
      ]
@@ -553,8 +553,8 @@
   },
   {
    "id": "scene-05",
-   "from": 2640,
-   "durationInFrames": 600,
+   "from": 2610,
+   "durationInFrames": 630,
    "audio": "",
    "audioDurationInFrames": 0,
    "voiceStartFrame": 0,
@@ -657,30 +657,30 @@
     {
      "text": "Её задаёт плотность воспоминаний.",
      "startFrame": 300,
-     "endFrame": 600,
+     "endFrame": 630,
      "words": [
       {
        "text": "Её",
        "startFrame": 300,
-       "endFrame": 600,
+       "endFrame": 630,
        "status": "visual"
       },
       {
        "text": "задаёт",
        "startFrame": 300,
-       "endFrame": 600,
+       "endFrame": 630,
        "status": "visual"
       },
       {
        "text": "плотность",
        "startFrame": 300,
-       "endFrame": 600,
+       "endFrame": 630,
        "status": "visual"
       },
       {
        "text": "воспоминаний.",
        "startFrame": 300,
-       "endFrame": 600,
+       "endFrame": 630,
        "status": "visual"
       }
      ]

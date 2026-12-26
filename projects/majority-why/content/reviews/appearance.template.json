@@ -127,6 +127,33 @@
         "frame": 2490,
         "file": "scene-05-result.png"
       }
-    ]
+    ],
+    "sceneReferences": {
+      "scene-01": {
+        "ref": "styles/anatomy/refs/AnatomyUniversal-4.png",
+        "category": "isometric-platform",
+        "rationale": "Grounded isometric platform slabs, edges, and clear spatial staging."
+      },
+      "scene-02": {
+        "ref": "styles/anatomy/refs/AnatomyUniversal-4.png",
+        "category": "isometric-platform",
+        "rationale": "Walkway depth separation and figure-to-floor contact clarity."
+      },
+      "scene-03": {
+        "ref": "styles/anatomy/refs/AnatomyUniversal-14.png",
+        "category": "cutaway-mechanism",
+        "rationale": "Physical mechanical barrier, lever console, and coupled linkage framing."
+      },
+      "scene-04": {
+        "ref": "styles/anatomy/refs/AnatomyUniversal-13.png",
+        "category": "layered-panel",
+        "rationale": "Side-by-side schematic comparison cards and disciplined typography."
+      },
+      "scene-05": {
+        "ref": "styles/anatomy/refs/AnatomyUniversal-14.png",
+        "category": "cutaway-mechanism",
+        "rationale": "Lever actuation, signal conduit release, and open barrier gate clearance."
+      }
+    }
   }
 }

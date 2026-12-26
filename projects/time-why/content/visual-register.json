@@ -192,7 +192,7 @@
             "frame": 16,
             "resultFrame": 340,
             "evidenceBox": [48, 1500, 240, 1656],
-            "change": {"anchor": "walk-latch", "focus": {"part": "walk-latch"}, "visibleThrough": 640},
+            "change": {"anchor": "walk-latch", "focus": {"part": "walk-latch"}, "visibleThrough": 580},
             "resultWitness": {"part": "walk-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
             "input": "Первая шестисекундная прогулка проходит по привычной улице без заметных событий",
             "action": "На второй шестисекундной прогулке открывается ставня пекарни и появляется поднос с хлебом",
@@ -200,7 +200,7 @@
           }
         ],
         "referenceBeats": [
-          {"id": "time-b1", "kind": "change", "event": "ev-walk-contrast", "from": 0, "through": 659, "before": "Первая шестисекундная прогулка проходит по привычной улице без заметных событий", "after": "При равных 6,0 с на часах вторая прогулка оставляет конкретный различимый эпизод"}
+          {"id": "time-b1", "kind": "change", "event": "ev-walk-contrast", "from": 0, "through": 599, "before": "Первая шестисекундная прогулка проходит по привычной улице без заметных событий", "after": "При равных 6,0 с на часах вторая прогулка оставляет конкретный различимый эпизод"}
         ]
       },
       "scene-02": {
@@ -213,7 +213,7 @@
             "frame": 36,
             "resultFrame": 330,
             "evidenceBox": [48, 1500, 240, 1656],
-            "change": {"anchor": "strip-latch", "focus": {"part": "strip-latch"}, "visibleThrough": 640},
+            "change": {"anchor": "strip-latch", "focus": {"part": "strip-latch"}, "visibleThrough": 700},
             "resultWitness": {"part": "strip-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
             "input": "Обе ленты из шести дней имеют одинаковую исходную ширину на экране",
             "action": "Шесть однотипных кадров рутины сдвигаются в одну узкую стопку, а шесть разных остаются развёрнутыми",
@@ -221,7 +221,7 @@
           }
         ],
         "referenceBeats": [
-          {"id": "time-b2", "kind": "change", "event": "ev-frames-fold", "from": 0, "through": 659, "before": "Обе ленты из шести дней имеют одинаковую исходную ширину на экране", "after": "Лента рутины сжалась в один след, а лента новых событий сохранила ширину всех шести кадров"}
+          {"id": "time-b2", "kind": "change", "event": "ev-frames-fold", "from": 0, "through": 719, "before": "Обе ленты из шести дней имеют одинаковую исходную ширину на экране", "after": "Лента рутины сжалась в один след, а лента новых событий сохранила ширину всех шести кадров"}
         ]
       },
       "scene-03": {
@@ -234,7 +234,7 @@
             "frame": 24,
             "resultFrame": 330,
             "evidenceBox": [48, 1500, 240, 1656],
-            "change": {"anchor": "survey-latch", "focus": {"part": "survey-latch"}, "visibleThrough": 640},
+            "change": {"anchor": "survey-latch", "focus": {"part": "survey-latch"}, "visibleThrough": 580},
             "resultWitness": {"part": "survey-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
             "input": "Пустые шкалы четырёх возрастных групп для прошлого года и прошлых десяти лет",
             "action": "Полосы оценок заполняются по возрастам, разводя ровный прошлый год и растущее десятилетие",
@@ -242,7 +242,7 @@
           }
         ],
         "referenceBeats": [
-          {"id": "time-b3", "kind": "change", "event": "ev-survey-gap", "from": 0, "through": 659, "before": "Пустые шкалы четырёх возрастных групп для прошлого года и прошлых десяти лет", "after": "На диаграмме прошлый год почти не меняется с возрастом, а прошлые десять лет ускоряются"}
+          {"id": "time-b3", "kind": "change", "event": "ev-survey-gap", "from": 0, "through": 599, "before": "Пустые шкалы четырёх возрастных групп для прошлого года и прошлых десяти лет", "after": "На диаграмме прошлый год почти не меняется с возрастом, а прошлые десять лет ускоряются"}
         ]
       },
       "scene-04": {
@@ -255,7 +255,7 @@
             "frame": 24,
             "resultFrame": 330,
             "evidenceBox": [48, 1500, 240, 1656],
-            "change": {"anchor": "hypothesis-latch", "focus": {"part": "hypothesis-latch"}, "visibleThrough": 640},
+            "change": {"anchor": "hypothesis-latch", "focus": {"part": "hypothesis-latch"}, "visibleThrough": 670},
             "resultWitness": {"part": "hypothesis-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
             "input": "Две пустые сетки по 12 месяцев под плашкой научной оговорки",
             "action": "Сетки заполняются опорными вехами: две вехи в рутинном году против восьми в насыщенном",
@@ -263,7 +263,7 @@
           }
         ],
         "referenceBeats": [
-          {"id": "time-b4", "kind": "change", "event": "ev-hypothesis-grid", "from": 0, "through": 659, "before": "Две пустые сетки по 12 месяцев под плашкой научной оговорки", "after": "Сравнение расписаний наглядно показывает рабочую гипотезу о плотности новизны без догмы"}
+          {"id": "time-b4", "kind": "change", "event": "ev-hypothesis-grid", "from": 0, "through": 689, "before": "Две пустые сетки по 12 месяцев под плашкой научной оговорки", "after": "Сравнение расписаний наглядно показывает рабочую гипотезу о плотности новизны без догмы"}
         ]
       },
       "scene-05": {
@@ -276,7 +276,7 @@
             "frame": 18,
             "resultFrame": 300,
             "evidenceBox": [48, 1500, 240, 1656],
-            "change": {"anchor": "clock-latch", "focus": {"part": "clock-latch"}, "visibleThrough": 580},
+            "change": {"anchor": "clock-latch", "focus": {"part": "clock-latch"}, "visibleThrough": 610},
             "resultWitness": {"part": "clock-latch", "box": [64, 1515, 224, 1635], "direction": "darker"},
             "input": "Стрелка часов стоит на старте года, обе полосы памяти пусты",
             "action": "Стрелка ровно проходит все 12 месяцев, пока внизу формируются короткая и длинная ленты памяти",
@@ -284,7 +284,7 @@
           }
         ],
         "referenceBeats": [
-          {"id": "time-b5", "kind": "change", "event": "ev-clock-payoff", "from": 0, "through": 599, "before": "Стрелка часов стоит на старте года, обе полосы памяти пусты", "after": "Одинаковый ход часов сопоставлен с разной длиной ленты памяти, закрывая исходный вопрос"}
+          {"id": "time-b5", "kind": "change", "event": "ev-clock-payoff", "from": 0, "through": 629, "before": "Стрелка часов стоит на старте года, обе полосы памяти пусты", "after": "Одинаковый ход часов сопоставлен с разной длиной ленты памяти, закрывая исходный вопрос"}
         ]
       }
     }

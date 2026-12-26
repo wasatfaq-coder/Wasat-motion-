@@ -14,7 +14,7 @@ export type ScaleLevel = {
   /** the level's box in its own room units: [min, size] — the camera frames it */
   box: [P3, P3];
   /** where the NEXT level sits in this level's room units (its origin) and how many times smaller it is */
-  inner?: {at: P3; factor: number};
+  inner?: {at: P3; factor: number; mounted?: boolean};
   /** boxes [min, size] of this level's solids in its room units: the next level's model must not stand inside one
    *  (root cause, docs/root-causes.md: the showcase put the fruit bowl model inside a glass on the bench) */
   occupied?: [P3, P3][];
@@ -44,6 +44,7 @@ export const scaleView = (levels: ScaleLevel[], s: number, o: {rect?: Rect; fill
   const inner = levels[i + 1];
   if (!outer.inner) throw new Error(`scaleView: level «${outer.id}» has no inner spot for «${inner.id}»`);
   const {at, factor} = outer.inner;
+  if (!Number.isFinite(factor) || factor <= 0) throw Error('scaleView: expected positive finite factor');
   const [imin, isize] = inner.box;
   // the inner box mapped into the outer room space
   const mapped: [P3, P3] = [[at[0] + imin[0] / factor, at[1] + imin[1] / factor, at[2] + imin[2] / factor], [isize[0] / factor, isize[1] / factor, isize[2] / factor]];
@@ -56,8 +57,8 @@ export const scaleView = (levels: ScaleLevel[], s: number, o: {rect?: Rect; fill
   const w = Math.abs(b.zoom - a.zoom) < 1e-9 ? f : (zoom - a.zoom) / (b.zoom - a.zoom);
   const cam: Cam = {focus: [a.focus[0] + (b.focus[0] - a.focus[0]) * w, a.focus[1] + (b.focus[1] - a.focus[1]) * w], zoom, screen: a.screen};
   const [tx, ty] = roomPx(at);
-  // the inner model fades in over the last part of the move; the outer one gives way only at the very end
-  const innerIn = Math.max(0, Math.min(1, (f - 0.45) / 0.35));
+  // A mounted miniature is opaque throughout. Abstract scale transitions retain the crossfade.
+  const innerIn = outer.inner.mounted ? 1 : Math.max(0, Math.min(1, (f - 0.45) / 0.35));
   const outerOut = 1 - Math.max(0, Math.min(1, (f - 0.85) / 0.15));
   return {
     cam,
@@ -65,7 +66,7 @@ export const scaleView = (levels: ScaleLevel[], s: number, o: {rect?: Rect; fill
     f,
     layers: [
       {id: outer.id, node: outer.draw(), transform: '', opacity: outerOut},
-      {id: inner.id, node: inner.draw(), transform: `translate(${tx.toFixed(3)} ${ty.toFixed(3)}) scale(${1 / factor})`, opacity: innerIn},
+      {id: inner.id, node: inner.draw(), transform: `translate(${tx.toFixed(3)} ${ty.toFixed(3)}) scale(${1 / factor})`, opacity: innerIn, localZoom: zoom / factor},
     ],
   };
 };
@@ -75,7 +76,8 @@ export const ScaleLayers: React.FC<{layers: ReturnType<typeof scaleView>['layers
   <>
     {layers.map((l) =>
       l.opacity <= 0.001 ? null : (
-        <g key={l.id} transform={l.transform || undefined} opacity={l.opacity}>
+        <g key={l.id} transform={l.transform || undefined} opacity={l.opacity}
+          style={'localZoom' in l ? {'--anatomy-zoom': l.localZoom} as React.CSSProperties : undefined}>
           {l.node}
         </g>
       ),

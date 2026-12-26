@@ -47,6 +47,9 @@ ${TEXTURE_CSS}
    animate those with the frame number instead */
 .iso .iso-line[data-flow],.iso .iso-dots circle[data-pulse]{animation:none!important}
 .iso .iso-line.iso-edge{stroke-width:${ANATOMY_STYLE.outer}px}
+/* The opaque faces cover the inner half of this stroke. */
+.iso .iso-line.iso-edge.iso-underpaint{stroke-width:${2 * ANATOMY_STYLE.outer}px}
+.iso .sample-grain .iso-line[data-tone="faint"]{stroke:var(--anatomy-lo)}
 ${tones('cl-dark', DARK)}
 ${tones('cl-mid', MID)}
 ${tones('pinna-skin', PINNA)}

@@ -169,11 +169,19 @@ export class Assembly {
   }
 
   /** Any polygon (plan ring) extruded up from z: L-brackets, housings, keys. */
-  extruded(name: string, ring: K.Plane[], z: number, h: number, c: SolidOpts = {}) {
+  extruded(name: string, ring: K.Plane[], z: number, h: number, c: SolidOpts & {concave?: boolean} = {}) {
     const n = this.full(name);
     const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length;
     const cy = ring.reduce((s, p) => s + p[1], 0) / ring.length;
-    return this.put(n, [cx, cy, z + h / 2], this.standing(K.extrude(ring, z, h, this.P), () => K.onTop(ring, z, this.P, true), c), [this.shape(A.extruded(ring, z, h), c, n)], c);
+    const paths = K.extrude(ring, z, h, this.P, {convex: !c.concave});
+    let svg = this.standing(paths, () => K.onTop(ring, z, this.P, true), c);
+    if (c.concave) {
+      // The kit traces every change of facing, including hidden tooth flanks.
+      // Underpaint the edge before the exact union of faces, after the halo.
+      svg = svg.replace(/(<path class="iso-fill"[\s\S]*?)(<path class="iso-line iso-edge"[^>]*\/>)/,
+        (_, faces: string, edge: string) => edge.replace('iso-edge"', 'iso-edge iso-underpaint"') + faces);
+    }
+    return this.put(n, [cx, cy, z + h / 2], svg, [this.shape(A.extruded(ring, z, h), c, n)], c);
   }
 
   /** A prism of a CONVEX polygon in the frame's (u, v) plane, extruded along F.a from s0 to s1 — on ANY axis
@@ -201,7 +209,13 @@ export class Assembly {
     const s = profile.map((p) => p[0]);
     const mid = (Math.min(...s) + Math.max(...s)) / 2;
     const at = G.add3(F.o, G.mul3(F.a, mid)) as Point3;
-    return this.put(n, at, K.solidSvg(paths, this.styled(c)), [this.shape(A.solid(F, profile), c, n)], c);
+    // Only upright lathes have a circular bearing at their lowest station.
+    const bottom = Math.min(...s);
+    const radius = Math.max(...profile.filter(([height]) => height === bottom).map(([, r]) => r));
+    const svg = F.a[2] === 1 && radius > 0
+      ? this.standing(paths, () => K.onTop(K.circleRing(F.o[0], F.o[1], radius, 32), F.o[2] + bottom, this.P, true), c)
+      : K.solidSvg(paths, this.styled(c));
+    return this.put(n, at, svg, [this.shape(A.solid(F, profile), c, n)], c);
   }
 
   /** A flat disc / flange / wheel on any axis (s0..s1 along F.a). */

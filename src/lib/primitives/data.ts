@@ -107,7 +107,7 @@ export const ruler = (A: Assembly, [x, y, z]: Point3, o: {length: number; step: 
   const w = o.width ?? 6;
   // the ticks are drawn on the ruler's own top (`over`): markup without a shape is refused by Assembly
   const ticks = K.topTicks(x + 1, x + o.length - 1, o.step, o.every ?? 5, y + 0.4, z + 1.6, [1.6, 3.2], A.P);
-  A.slab('ruler', {x, y, w: o.length, d: w, r: 0.6}, z, 1.6, {tone: 'hi', bevel: 0.4, ground: true, over: K.lineSvg(ticks.minor, {tone: 'lo'}) + K.lineSvg(ticks.major, {tone: 'lo'})});
+  A.slab('ruler', {x, y, w: o.length, d: w, r: 0.6}, z, 1.6, {tone: 'hi', bevel: 0.4, ground: true, shadow: 'part', over: K.lineSvg(ticks.minor, {tone: 'lo'}) + K.lineSvg(ticks.major, {tone: 'lo'})});
   A.slab('ruler.edge', {x, y: y + w - 1, w: o.length, d: 1, r: 0.2}, z + 1.6, 0.4, {tone: 'mid', bevel: 0.1});
 };
 

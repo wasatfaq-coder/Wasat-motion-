@@ -12,13 +12,14 @@
 // Root cause it guards (docs/root-causes.md): a change in src/lib or src/theme altered the look of every object, and
 // nothing compared pictures, so it was found by eye one topic later.
 //   node scripts/style-check.mjs [--comp AnatomyUniversal] [--frames 15] [--update] [--keep <dir>]
-// Exit code 1 on a frame-check error or a foreign colour; drift only warns. Needs only a browser for Remotion stills (PNG work is plain Node).
+// Exit code 1 on a frame-check error or a foreign colour; drift only warns. Full catalogue also requires FFmpeg with libx264.
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {tsImport} from 'tsx/esm/api';
+import {renderPhoneProof} from './lib/art-core-proof.mjs';
 import {findBrowser} from './lib/browser.mjs';
 import {readPng, shrink, writePng} from './lib/png.mjs';
 import {checkCatalogPhone} from './lib/catalog-phone.mjs';
@@ -37,7 +38,15 @@ const refs = path.join('styles', 'anatomy', 'refs');
 const dir = keep ?? fs.mkdtempSync(path.join(os.tmpdir(), 'style-check-'));
 fs.mkdirSync(dir, {recursive: true});
 fs.mkdirSync(refs, {recursive: true});
-const browser = findBrowser();
+const browser = process.env.REMOTION_BROWSER_EXECUTABLE || findBrowser();
+const full = KIT && frames === pages && !update;
+if (KIT && !update) {
+  for (let i = 0; i < frames; i++) {
+    const file = path.join(refs, `${comp}-${i}.png`);
+    if (!fs.existsSync(file)) throw Error('Missing reviewed catalogue reference: ' + file);
+  }
+}
+if (full) renderPhoneProof(dir, KIT, refs, browser);
 
 // hue of a pixel in degrees and its saturation/value (HSV), for the foreign-colour test
 const hsv = (r, g, b) => {
@@ -78,9 +87,11 @@ const measure = (img, refFile, smallFile) => {
 let errors = 0;
 for (let f = 0; f < frames; f++) {
   const png = path.join(dir, `f${f}.png`);
-  const cli = ['remotion', 'still', 'src/index.ts', comp, png, `--frame=${f}`, '--log=error'];
-  if (browser) cli.push(`--browser-executable=${browser}`);
-  execFileSync('npx', cli, {stdio: 'pipe'});
+  if (!full) {
+    const cli = ['remotion', 'still', 'src/index.ts', comp, png, `--frame=${f}`, '--log=error'];
+    if (browser) cli.push(`--browser-executable=${browser}`);
+    execFileSync('npx', cli, {stdio: 'pipe'});
+  }
   const ref = path.join(refs, `${comp}-${f}.png`);
   const small = path.join(dir, `s${f}.png`);
   const img = readPng(png);

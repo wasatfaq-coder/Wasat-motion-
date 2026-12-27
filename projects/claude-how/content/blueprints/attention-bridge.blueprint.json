@@ -1,0 +1,45 @@
+{
+  "objectId": "attention-bridge",
+  "kind": "mechanism",
+  "units": "kit",
+  "bounds": {
+    "width": 220,
+    "depth": 130,
+    "height": 106
+  },
+  "sources": [
+    {
+      "id": "S3-vaswani-2017-attention",
+      "view": "conceptual-diagram",
+      "ref": "https://arxiv.org/abs/1706.03762",
+      "note": "Scaled dot-product self-attention: softmax(QK^T / sqrt(d_k)) V — normalized weights sum to 1.00"
+    }
+  ],
+  "parts": [
+    {"id": "base-plinth", "mount": "ground", "dimensions": [204, 108, 12], "purpose": "Chamfered graphite stage plinth in screen-aligned (s, t) coordinates"},
+    {"id": "top-deck", "mount": "base-plinth", "dimensions": [194, 98, 4], "purpose": "Precision satin deck plate"},
+    {"id": "query-pedestal", "mount": "top-deck", "dimensions": [28, 24, 22], "purpose": "Left station pedestal hosting Q = ГЛАЗА"},
+    {"id": "query-cartridge", "mount": "query-pedestal", "dimensions": [20, 18, 16], "purpose": "Coral query emitter cartridge with front collimator"},
+    {"id": "prism-saddle", "mount": "top-deck", "dimensions": [26, 28, 10], "purpose": "Bearing saddle anchoring twin trunnion yoke"},
+    {"id": "prism-core", "mount": "prism-saddle", "dimensions": [18, 18, 22], "purpose": "Rotary stepped hexagonal prism splitting Q across 5 keys"},
+    {"id": "rack-plinth", "mount": "top-deck", "dimensions": [116, 26, 6], "purpose": "Stepped arc manifold holding 5 key token towers"},
+    {"id": "key-tower-0", "mount": "rack-plinth", "dimensions": [16, 16, 64], "purpose": "Token tower ПОЧЕМУ"},
+    {"id": "key-tower-1", "mount": "rack-plinth", "dimensions": [16, 16, 64], "purpose": "Token tower КОТ"},
+    {"id": "key-tower-2", "mount": "rack-plinth", "dimensions": [16, 16, 64], "purpose": "Token tower ЗАКРЫВАЕТ"},
+    {"id": "key-tower-3", "mount": "rack-plinth", "dimensions": [16, 16, 64], "purpose": "Token tower ГЛАЗА"},
+    {"id": "key-tower-4", "mount": "rack-plinth", "dimensions": [16, 16, 64], "purpose": "Token tower ?"}
+  ],
+  "contacts": [
+    {"id": "deck-on-plinth", "fromPart": "top-deck", "toPart": "base-plinth", "fromPoint": [0, 0, 12], "toPoint": [0, 0, 12], "tolerance": 0.1, "mode": "seat"},
+    {"id": "query-on-deck", "fromPart": "query-pedestal", "toPart": "top-deck", "fromPoint": [-57.98, 57.98, 16], "toPoint": [-57.98, 57.98, 16], "tolerance": 0.1, "mode": "seat"},
+    {"id": "cartridge-on-query", "fromPart": "query-cartridge", "toPart": "query-pedestal", "fromPoint": [-57.98, 57.98, 38], "toPoint": [-57.98, 57.98, 38], "tolerance": 0.1, "mode": "seat"},
+    {"id": "prism-saddle-on-deck", "fromPart": "prism-saddle", "toPart": "top-deck", "fromPoint": [-25.46, 25.46, 16], "toPoint": [-25.46, 25.46, 16], "tolerance": 0.1, "mode": "seat"},
+    {"id": "prism-on-saddle", "fromPart": "prism-core", "toPart": "prism-saddle", "fromPoint": [-25.46, 25.46, 46], "toPoint": [-25.46, 25.46, 46], "tolerance": 0.1, "mode": "hinge"},
+    {"id": "tower-0-on-rack", "fromPart": "key-tower-0", "toPart": "rack-plinth", "fromPoint": [-9.9, -26.87, 22], "toPoint": [-9.9, -26.87, 22], "tolerance": 0.1, "mode": "seat"},
+    {"id": "tower-1-on-rack", "fromPart": "key-tower-1", "toPart": "rack-plinth", "fromPoint": [18.38, -35.36, 22], "toPoint": [18.38, -35.36, 22], "tolerance": 0.1, "mode": "seat"},
+    {"id": "tower-2-on-rack", "fromPart": "key-tower-2", "toPart": "rack-plinth", "fromPoint": [46.67, -43.84, 22], "toPoint": [46.67, -43.84, 22], "tolerance": 0.1, "mode": "seat"},
+    {"id": "tower-3-on-rack", "fromPart": "key-tower-3", "toPart": "rack-plinth", "fromPoint": [74.95, -52.33, 22], "toPoint": [74.95, -52.33, 22], "tolerance": 0.1, "mode": "seat"},
+    {"id": "tower-4-on-rack", "fromPart": "key-tower-4", "toPart": "rack-plinth", "fromPoint": [103.24, -60.81, 22], "toPoint": [103.24, -60.81, 22], "tolerance": 0.1, "mode": "seat"}
+  ],
+  "simplificationLimit": "Single representative attention head; illustrative softmax weights summing to 1.00 for «Почему кот закрывает глаза?»."
+}

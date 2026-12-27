@@ -1,0 +1,330 @@
+{
+  "_choose": "Per scene, the first mode that carries the idea: literal (real objects, places, interfaces, data; the cut for real devices) → schematic (structure, steps, scale, frontal plates) → mechanism (an invented mechanism for what has no visible form: feelings, decisions, society, concepts) → symbol (a person's state, src/lib/symbols/catalog.json). Interfaces and data are never mechanism or symbol.",
+  "_doc": "MASTER_PROMPT_FINAL v3.0. chapters: [{n, title, field: light | dark}] («Табл. NN / NN»; chapter 0 = hook or finale; the field changes only between chapters, dark for action and the main answer, light for data and maps). scenes: {id: {chapter, mode, location, transition?: zoom-into-detail | through-the-cut | shape-match | bridge-object | morph-to-scheme | pull-out | hard-cut (how the picture arrives from the previous scene), mechanism?, symbols?, data?: {plane: frontal, source}, interface?, coral?: true, dark?: true (the scene is in a dark chapter)}}. One leading image per scene; when changing the mechanism, record the causal bridge and transition; one field (light or dark) per chapter; coral means coralMeaning only. mechanisms: {id: {name, idea, parts: [{part, claim, source}], laws, verb, simplifies, misread, truth, status: proposed|approved|rejected}}. heroes: names of hero objects (for the image journal). series: a series name lets a mechanism repeat inside it.",
+  "releasePolicyVersion": 1,
+  "scopePolicyVersion": 1,
+  "craftPolicyVersion": 2,
+  "strictCraft": true,
+  "explanationSelection": {
+    "required": true
+  },
+  "productionFlowVersion": 1,
+  "productionPilot": {
+    "required": true,
+    "version": 1
+  },
+  "appearancePolicyVersion": 1,
+  "appearancePreflight": {
+    "required": true,
+    "version": 1
+  },
+  "frameDeterminism": {
+    "required": true,
+    "version": 1
+  },
+  "defectEvidence": {
+    "required": true,
+    "version": 1
+  },
+  "phoneAudioReview": {
+    "required": true,
+    "version": 1
+  },
+  "codeOnlyVisuals": {
+    "required": true,
+    "characters": []
+  },
+  "screenCopy": {
+    "noMetaLabels": true
+  },
+  "referenceFidelity": {
+    "required": true,
+    "objects": []
+  },
+  "mechanismCraft": {
+    "required": true
+  },
+  "kinematics": {
+    "required": true,
+    "guide": "docs/anatomy-scene-review.md"
+  },
+  "objectBuild": {
+    "required": true
+  },
+  "anatomyStyle": {
+    "required": true
+  },
+  "constructionDetail": {
+    "required": true,
+    "guide": "docs/anatomy-construction-detail.md"
+  },
+  "facelessQA": {
+    "required": true
+  },
+  "poseContactQA": {
+    "required": true
+  },
+  "eventDirection": {
+    "required": true,
+    "verticalStaging": true,
+    "directorCard": {
+      "required": true,
+      "finishRequired": true
+    },
+    "demonstrations": {
+      "enabled": true,
+      "noteIfUnused": null,
+      "liveSectionContinuity": "return-v1"
+    },
+    "trackSync": {
+      "enabled": true,
+      "mode": null
+    },
+    "presentation": {
+      "enabled": true,
+      "mainQuestion": null,
+      "visualAnswer": null,
+      "openingProof": null
+    },
+    "referenceGate": {
+      "enabled": true,
+      "mode": null,
+      "maker": null,
+      "references": [],
+      "targets": []
+    },
+    "storySeries": {
+      "enabled": true,
+      "opening": null,
+      "handoffs": [],
+      "noCarryReason": null
+    },
+    "animatic": {
+      "required": true,
+      "firstLookRequired": true
+    },
+    "questionChain": {
+      "required": true,
+      "hook": null,
+      "close": null
+    },
+    "scenes": {}
+  },
+  "_eventDirection": "Track a visual event and its visible consequence; carry a result or visual cue into the next scene. See docs/anatomy-event-direction.md.",
+  "_anatomyStyle": "Every scene lists visualLayers: {id,kind,flatReason?}. Objects, mechanisms and characters use their registered ids; only intrinsic 2D layers or a clearly separate diagram may use a flat kind. See docs/anatomy-style-gate.md.",
+  "_craft": "New mechanisms: declare craft.model (topic-relative *.parts.ts) and supply content/mechanisms/<id>.craft.json. Record original SVG characters in codeOnlyVisuals and link scene.characters. Register tangible scene.objects (id, role, model, export, reality). Add every real object to scene.realObjects and realObjectViews; see docs/real-object-review.md. See docs/anatomy-original-craft.md and docs/code-only-visuals.md.",
+  "_atlas": "Optional per-scene atlas: {why, source, event, views: [primary, detail|plot|secondary]}; one frame-derived event, keep the primary view largest.",
+  "progression": {
+    "required": true,
+    "scenes": {}
+  },
+  "coralMeaning": "Текущий активный запрос, сильнейший вес внимания и итоговый выбор следующего токена",
+  "chapters": [
+    {
+      "n": 1,
+      "title": "Целое и загадка",
+      "field": "light"
+    },
+    {
+      "n": 2,
+      "title": "Что внутри",
+      "field": "light"
+    },
+    {
+      "n": 3,
+      "title": "Как движется",
+      "field": "light"
+    },
+    {
+      "n": 4,
+      "title": "Деталь, на которой всё держится",
+      "field": "light"
+    }
+  ],
+  "scenes": {
+    "scene-01": {
+      "chapter": 1,
+      "mode": "literal",
+      "location": "desk",
+      "coral": true,
+      "objects": [
+        {
+          "id": "desk-laptop",
+          "role": "hero",
+          "reality": "literal"
+        }
+      ]
+    },
+    "scene-02": {
+      "chapter": 2,
+      "mode": "mechanism",
+      "location": "bay-shears",
+      "transition": "zoom-into-detail",
+      "mechanism": "token-shears"
+    },
+    "scene-03": {
+      "chapter": 2,
+      "mode": "mechanism",
+      "location": "bay-plotter",
+      "transition": "bridge-object",
+      "mechanism": "vector-plotter"
+    },
+    "scene-04": {
+      "chapter": 2,
+      "mode": "mechanism",
+      "location": "bay-aperture",
+      "transition": "shape-match",
+      "mechanism": "context-aperture"
+    },
+    "scene-05": {
+      "chapter": 3,
+      "mode": "mechanism",
+      "location": "bay-attention",
+      "transition": "bridge-object",
+      "mechanism": "attention-bridge",
+      "coral": true,
+      "craft": {
+        "model": "scene05Attention.parts.ts"
+      }
+    },
+    "scene-06": {
+      "chapter": 3,
+      "mode": "mechanism",
+      "location": "bay-optics",
+      "transition": "zoom-into-detail",
+      "mechanism": "layer-optics"
+    },
+    "scene-07": {
+      "chapter": 3,
+      "mode": "mechanism",
+      "location": "bay-dial",
+      "transition": "bridge-object",
+      "mechanism": "token-dial-loop",
+      "coral": true
+    },
+    "scene-08": {
+      "chapter": 4,
+      "mode": "mechanism",
+      "location": "desk",
+      "transition": "pull-out",
+      "mechanism": "claude-bench",
+      "coral": true
+    }
+  },
+  "mechanisms": {
+    "token-shears": {
+      "name": "Делитель-гильотина токенов",
+      "idea": "Отсекает из цельной строки вопроса отдельные плашки с числовыми индексами.",
+      "parts": [
+        {"part": "feed-bed", "claim": "Цельная строка вопроса на входе", "source": "S2-bpe-tokenization"},
+        {"part": "blade-carriage", "claim": "Разбиение строки по словарю подслов", "source": "S2-bpe-tokenization"},
+        {"part": "token-blocks", "claim": "Отдельные токены с числовыми ID", "source": "S2-bpe-tokenization"}
+      ],
+      "laws": "Каждое движение ножа делит строку на дискретные сегменты фиксированной ширины токена",
+      "verb": "рассекает",
+      "simplifies": "Механический нож вместо итеративного поиска пар BPE по словарю",
+      "misread": "Модель не режет буквы по слогам русского языка — границы определяются словарём подслов",
+      "truth": "Текст превращается в последовательность числовых идентификаторов токенов",
+      "status": "proposed",
+      "craft": { "model": "scene02Shears.parts.ts" }
+    },
+    "vector-plotter": {
+      "name": "Координатный стол смыслов",
+      "idea": "Расставляет жетоны-токены по двум осям так, чтобы близкие понятия оказывались рядом.",
+      "parts": [
+        {"part": "grid-plate", "claim": "Векторное пространство признаков", "source": "S3-vaswani-2017-embeddings"},
+        {"part": "xy-gantry", "claim": "Координатная адресация каждого токена", "source": "S3-vaswani-2017-embeddings"},
+        {"part": "cluster-pucks", "claim": "Близость значений в пространстве", "source": "S3-vaswani-2017-embeddings"}
+      ],
+      "laws": "Координаты жёстко связаны с положением каретки; расстояние между жетонами отражает близость смысла",
+      "verb": "размещает",
+      "simplifies": "Двумерная плоскость вместо тысяч измерений реального эмбеддинга",
+      "misread": "В реальной модели у слова нет одной «точки навсегда» — оно уточняется в контексте",
+      "truth": "Каждый токен кодируется вектором чисел",
+      "status": "proposed",
+      "craft": { "model": "scene03Plotter.parts.ts" }
+    },
+    "context-aperture": {
+      "name": "Диафрагма окна контекста",
+      "idea": "Удерживает активный отрезок ленты разговора в просвете окна и закрывает более ранние фрагменты.",
+      "parts": [
+        {"part": "ribbon-track", "claim": "Последовательность токенов диалога", "source": "S1-anthropic-docs-overview"},
+        {"part": "aperture-frame", "claim": "Лимит окна контекста", "source": "S1-anthropic-docs-overview"}
+      ],
+      "laws": "В обработку попадают только токены внутри границ рамки",
+      "verb": "ограничивает",
+      "simplifies": "Механическое окно вместо тензора входа заданной максимальной длины",
+      "misread": "Старые сообщения не «улетают в мусор» в чате, а перестают входить в активный срез модели",
+      "truth": "Любая модель видит за один проход лишь ограниченное окно контекста",
+      "status": "proposed",
+      "craft": { "model": "scene04Aperture.parts.ts" }
+    },
+    "attention-bridge": {
+      "name": "Оптический мост внимания",
+      "idea": "Поворотная призма направляет запрос ГЛАЗА (Q) на пять колонн-токенов вопроса про кота; высота поршня и толщина луча буквально равны нормализованному весу внимания (Σ = 1.00).",
+      "parts": [
+        {"part": "plinth", "claim": "Общий контекст, в котором сравниваются все токены", "source": "S3-vaswani-2017-attention"},
+        {"part": "query-turret", "claim": "Текущий токен-запрос (Q = ГЛАЗА)", "source": "S3-vaswani-2017-attention"},
+        {"part": "prism-yoke", "claim": "Взвешивающее сравнение запроса с каждым ключом", "source": "S3-vaswani-2017-attention"},
+        {"part": "key-towers", "claim": "Пять токенов фразы и их нормализованные веса softmax", "source": "S3-vaswani-2017-attention"}
+      ],
+      "laws": "softmax: все веса >= 0 и их сумма строго равна 1.00; ход поршня пропорционален весу; угол призмы — средневзвешенное направление на сильнейшие ключи",
+      "verb": "направляет и взвешивает",
+      "simplifies": "Одна показательная голова внимания вместо десятков параллельных голов и примерные иллюстративные доли",
+      "misread": "Зритель может подумать, что внутри чипа есть стеклянная призма или что веса 0.42/0.34 — точные числа закрытой модели Claude",
+      "truth": "Модель одновременно сравнивает все пары токенов и усиливает смысловые связи, например ГЛАЗА → КОТ и ГЛАЗА → ЗАКРЫВАЕТ",
+      "status": "proposed",
+      "craft": {
+        "model": "scene05Attention.parts.ts"
+      }
+    },
+    "layer-optics": {
+      "name": "Оптическая башня слоёв",
+      "idea": "Проводит взвешенный сигнал сквозь последовательность линз, сужая и уточняя представление.",
+      "parts": [
+        {"part": "lens-decks", "claim": "Последовательные слои трансформера", "source": "S3-vaswani-2017-transformer-stack"},
+        {"part": "guide-columns", "claim": "Единый остаточный поток между слоями", "source": "S3-vaswani-2017-transformer-stack"}
+      ],
+      "laws": "Каждый ярус получает выход предыдущего и добавляет уточнение",
+      "verb": "уточняет",
+      "simplifies": "5 показательных ярусов вместо десятков реальных слоёв",
+      "misread": "Смысл не «очищается» как свет — это многократное преобразование числовых векторов",
+      "truth": "Глубокий стек слоёв постепенно переводит локальные связи в связный смысл ответа",
+      "status": "proposed",
+      "craft": { "model": "scene06LayerOptics.parts.ts" }
+    },
+    "token-dial-loop": {
+      "name": "Весовой барабан и дуга возврата",
+      "idea": "Выбирает следующий токен по распределению вероятностей и возвращает его по дуге обратно в конец строки.",
+      "parts": [
+        {"part": "candidate-drum", "claim": "Распределение вероятностей следующего токена", "source": "S4-autoregressive-sampling"},
+        {"part": "return-arch", "claim": "Авторегрессионный возврат выбранного токена в контекст", "source": "S4-autoregressive-sampling"}
+      ],
+      "laws": "Сумма вероятностей кандидатов = 1.00; новый токен всегда дописывается в хвост входа",
+      "verb": "выбирает и возвращает",
+      "simplifies": "5 кандидатов вместо полного словаря из десятков тысяч токенов",
+      "misread": "Модель не всегда берёт самый вероятный вариант — при сэмплинге возможен выбор из верхних кандидатов",
+      "truth": "Ответ строится по одному токену за проход",
+      "status": "proposed",
+      "craft": { "model": "scene07DialLoop.parts.ts" }
+    },
+    "claude-bench": {
+      "name": "Стенд модулей Claude",
+      "idea": "Показывает три проверяемых отличия поверх базового трансформера: длинный контекст, правила аккуратности и инструменты.",
+      "parts": [
+        {"part": "context-cassette", "claim": "Большое рабочее окно контекста", "source": "S1-anthropic-docs-overview"},
+        {"part": "rule-rail", "claim": "Обучение по принципам аккуратности (Constitutional AI)", "source": "S5-anthropic-constitutional-ai"},
+        {"part": "tool-dock", "claim": "Вызов внешних инструментов", "source": "S1-anthropic-docs-overview"}
+      ],
+      "laws": "Базовый механизм трансформера сохраняется; модули расширяют контекст, поведение и действия",
+      "verb": "стыкует",
+      "simplifies": "Три наглядных блока вместо сложного конвейера обучения и API",
+      "misread": "Внутри нет отдельных «съёмных картриджей» — это свойства обучения и обвязки",
+      "truth": "Отличие Claude задаётся большим контекстом, обучением аккуратности и поддержкой инструментов",
+      "status": "proposed",
+      "craft": { "model": "scene08ClaudeBench.parts.ts" }
+    }
+  },
+  "heroes": ["desk-laptop", "token-shears", "vector-plotter", "context-aperture", "attention-bridge", "layer-optics", "token-dial-loop", "claude-bench"],
+  "locationReuse": []
+}

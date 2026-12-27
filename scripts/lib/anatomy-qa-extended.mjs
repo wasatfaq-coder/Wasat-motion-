@@ -449,3 +449,154 @@ export async function sampleFrames360Step(videoPath, {stepSeconds = 0.25, maxSam
     if (child.exitCode === null && !child.killed) child.kill();
   }
 }
+
+/**
+ * 5) Hero occupancy & collapsed-scale detector inside GRAPHICS_BAND_360.
+ * Samples the 4 corners of the graphics band to estimate background RGB, then measures the
+ * bounding box and non-background area ratio so a 3D object shrunk to a speck (or blank band)
+ * can never pass QA with 100/100.
+ */
+export function detectHeroOccupancy(
+  sample,
+  {
+    width = PHONE_WIDTH,
+    height = PHONE_HEIGHT,
+    graphicsBand = GRAPHICS_BAND_360,
+    colorThreshold = 14,
+    minAreaFraction = 0.015,
+    emptyAreaFraction = 0.004,
+    minBoxWidthFraction = 0.14,
+    minBoxHeightFraction = 0.10,
+  } = {},
+) {
+  const expectedBytes = width * height * 3;
+  if (!sample?.rgb || sample.rgb.length !== expectedBytes) {
+    throw new Error('detectHeroOccupancy: invalid RGB24 frame buffer');
+  }
+  const [x0, y0, x1, y1] = clampRect(graphicsBand, width, height);
+  const bw = Math.max(1, x1 - x0);
+  const bh = Math.max(1, y1 - y0);
+
+  // Estimate background color from average of the 4 inset corner samples inside the graphics band
+  const cornerCoords = [
+    [x0 + 2, y0 + 2],
+    [x1 - 3, y0 + 2],
+    [x0 + 2, y1 - 3],
+    [x1 - 3, y1 - 3],
+  ];
+  let bgR = 0;
+  let bgG = 0;
+  let bgB = 0;
+  for (const [cx, cy] of cornerCoords) {
+    const idx = (cy * width + cx) * 3;
+    bgR += sample.rgb[idx];
+    bgG += sample.rgb[idx + 1];
+    bgB += sample.rgb[idx + 2];
+  }
+  bgR /= cornerCoords.length;
+  bgG /= cornerCoords.length;
+  bgB /= cornerCoords.length;
+
+  let minX = x1;
+  let minY = y1;
+  let maxX = x0 - 1;
+  let maxY = y0 - 1;
+  let fgCount = 0;
+  const total = bw * bh;
+
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const idx = (y * width + x) * 3;
+      const d = Math.max(
+        Math.abs(sample.rgb[idx] - bgR),
+        Math.abs(sample.rgb[idx + 1] - bgG),
+        Math.abs(sample.rgb[idx + 2] - bgB),
+      );
+      if (d >= colorThreshold) {
+        fgCount++;
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  const areaFraction = fgCount / total;
+  const hasFg = fgCount > 0;
+  const boxW = hasFg ? maxX - minX + 1 : 0;
+  const boxH = hasFg ? maxY - minY + 1 : 0;
+  const boxWidthFraction = boxW / bw;
+  const boxHeightFraction = boxH / bh;
+  const defects = [];
+
+  if (areaFraction < emptyAreaFraction) {
+    defects.push({
+      code: 'empty-graphics-band',
+      timeSeconds: sample.timeSeconds ?? 0,
+      areaFraction: Number(areaFraction.toFixed(4)),
+      message: `Пустая графическая зона в кадре (${(areaFraction * 100).toFixed(2)}% нефоновых пикселей).`,
+    });
+  } else if (
+    areaFraction < minAreaFraction ||
+    (boxWidthFraction < minBoxWidthFraction && boxHeightFraction < minBoxHeightFraction)
+  ) {
+    defects.push({
+      code: 'collapsed-hero',
+      timeSeconds: sample.timeSeconds ?? 0,
+      areaFraction: Number(areaFraction.toFixed(4)),
+      boxWidthFraction: Number(boxWidthFraction.toFixed(3)),
+      boxHeightFraction: Number(boxHeightFraction.toFixed(3)),
+      message: `Объект в кадре схлопнут или слишком мелок (площадь ${(areaFraction * 100).toFixed(2)}%, габариты ${(boxWidthFraction * 100).toFixed(1)}%×${(boxHeightFraction * 100).toFixed(1)}%).`,
+    });
+  }
+
+  return {
+    areaFraction: Number(areaFraction.toFixed(4)),
+    box: hasFg ? [minX, minY, maxX, maxY] : null,
+    boxWidthFraction: Number(boxWidthFraction.toFixed(3)),
+    boxHeightFraction: Number(boxHeightFraction.toFixed(3)),
+    defects,
+  };
+}
+
+/**
+ * 6) Beat-level hero occupancy audit across representative settled frames of each beat.
+ * Checking beat result frames avoids false positives on brief wipe transitions while still
+ * catching any blank graphics band or collapsed 3D hero before a report can pass.
+ */
+export function auditBeatsHeroOccupancy(beatFrames, opts = {}) {
+  const checked = [];
+  const defects = [];
+  let minAreaFraction = Infinity;
+  let maxAreaFraction = 0;
+
+  for (const bf of beatFrames ?? []) {
+    if (!bf?.rgb) continue;
+    const res = detectHeroOccupancy({timeSeconds: bf.timeSeconds ?? 0, rgb: bf.rgb}, opts);
+    if (res.areaFraction < minAreaFraction) minAreaFraction = res.areaFraction;
+    if (res.areaFraction > maxAreaFraction) maxAreaFraction = res.areaFraction;
+    checked.push({
+      beat: bf.beat,
+      timeSeconds: Number((bf.timeSeconds ?? 0).toFixed(3)),
+      areaFraction: res.areaFraction,
+      boxWidthFraction: res.boxWidthFraction,
+      boxHeightFraction: res.boxHeightFraction,
+      ok: res.defects.length === 0,
+    });
+    for (const d of res.defects) {
+      defects.push({
+        ...d,
+        beat: bf.beat,
+        message: `Бит «${bf.beat}» (${(bf.timeSeconds ?? 0).toFixed(2)} с): ${d.message}`,
+      });
+    }
+  }
+
+  return {
+    checked,
+    minAreaFraction: Number((Number.isFinite(minAreaFraction) ? minAreaFraction : 0).toFixed(4)),
+    maxAreaFraction: Number(maxAreaFraction.toFixed(4)),
+    defects,
+  };
+}

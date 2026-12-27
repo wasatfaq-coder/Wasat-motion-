@@ -123,7 +123,9 @@ try {
   styleFixture({...flatScene,visualLayers:[]});
   expectError('a missing visual inventory',/anatomy style: scene-01 needs an inventory/);
   const card = {name: 'весы привычки', idea: 'x', parts: [{part: 'чаша', claim: 'C1', source: 'S1'}], laws: 'x', verb: 'перевешивает', simplifies: 'x', misread: 'x', truth: 'x', status: 'approved'};
-  const put = (r) => fs.writeFileSync(regFile, JSON.stringify({...base, progression: undefined, mechanismCraft: undefined, objectBuild: undefined, referenceFidelity: undefined, anatomyStyle: undefined, ...r}));
+  const put = (r) => fs.writeFileSync(regFile, JSON.stringify({...base, progression: undefined, mechanismCraft: undefined, objectBuild: undefined, referenceFidelity: undefined, anatomyStyle: undefined, craftPolicyVersion: undefined, strictCraft: undefined, ...r}));
+  put({craftPolicyVersion: 2, strictCraft: true, scenes: {'scene-01': {chapter: 1, mode: 'schematic', location: 'мастерская', objects: [], realObjects: [], visualLayers: [{id: 'gpu-cutaway', kind: 'diagram', flatReason: 'Cutaway board of GPU chip.'}]}}});
+  expectError('a physical cutaway disguised as schematic in strictCraft topic', /craft-gate\(scene-01\)/);
   put({mechanismCraft: {required: true}, mechanisms: {pump: card}, scenes: {'scene-01': {chapter: 1, mode: 'mechanism', mechanism: 'pump', location: 'мастерская'}}});
   expectError('a fictional mechanism without a 3D model', /craft «pump»: link a topic-owned/);
   put({objectBuild: {required: true}, scenes: {'scene-01': {chapter: 1, mode: 'literal', location: 'мастерская', objects: []}}});

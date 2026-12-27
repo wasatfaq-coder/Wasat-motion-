@@ -1,0 +1,8 @@
+{
+  "duration": null,
+  "hook": null,
+  "payoff": null,
+  "events": [],
+  "holds": [],
+  "_guide": "docs/anatomy-retention.md; bind hook and payoff to named scene event frames before rendering"
+}

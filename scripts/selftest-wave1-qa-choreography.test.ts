@@ -11,6 +11,7 @@ import {
 import {
   PHONE_HEIGHT,
   PHONE_WIDTH,
+  auditBeatsHeroOccupancy,
   auditSceneAnatomyRefs,
   auditWordActionSync,
   detectGlobalRepeatedCompositions,
@@ -219,4 +220,23 @@ test('extended QA: windowsFromTimeline extracts real silent caption pages (scene
   assert.equal(wins[0].endSeconds, 2);
   assert.equal(wins[2].startSeconds, 4);
   assert.equal(wins[2].endSeconds, 8);
+});
+
+test('extended QA: auditBeatsHeroOccupancy flags blank and collapsed beats while passing framed heroes', () => {
+  const blank = makeRgbFrame();
+  const speck = makeRgbFrame([[168, 308, 192, 332, INK]]);
+  const hero = makeRgbFrame([[70, 230, 290, 420, INK], [130, 260, 230, 340, CORAL]]);
+  const report = auditBeatsHeroOccupancy([
+    {beat: 'blank-beat', timeSeconds: 1.0, rgb: blank},
+    {beat: 'tiny-beat', timeSeconds: 3.0, rgb: speck},
+    {beat: 'ok-beat', timeSeconds: 5.5, rgb: hero},
+  ]);
+  assert.equal(report.checked.length, 3);
+  assert.equal(report.defects.length, 2);
+  assert.equal(report.defects[0].code, 'empty-graphics-band');
+  assert.equal(report.defects[0].beat, 'blank-beat');
+  assert.equal(report.defects[1].code, 'collapsed-hero');
+  assert.equal(report.defects[1].beat, 'tiny-beat');
+  assert.equal(report.checked[2].ok, true);
+  assert.ok(report.maxAreaFraction > 0.1);
 });

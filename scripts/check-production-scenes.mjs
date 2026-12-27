@@ -74,6 +74,10 @@ if(process.argv.includes('--selftest')){
   const {mechanicalProblems}=await import('./lib/mechanical-joints.mjs');
   result.push(...await mechanicalProblems({register,timeline,slug:t.slug,manifest:load(path.join(t.content,'production-scenes.json'))}));
  }
+ {
+  const {validateSchematicHonesty}=await import('./lib/craft-gate.mjs');
+  result.push(...validateSchematicHonesty(register,{manifest:load(path.join(t.content,'production-scenes.json'))}));
+ }
  if(result.length){console.error(result.join('\n'));process.exit(1);}
  console.log('Production scene plan passed its structural checks. Pixels, narration and independent visual approval are separate.');
 }

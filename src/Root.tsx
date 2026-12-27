@@ -1,6 +1,10 @@
 import React from 'react';
 import {Composition} from 'remotion';
 import {FORMAT} from './theme/format';
+import {ActionStudy as ClaudeHowStudy, studyFrames as ClaudeHowStudyFrames} from './projects/claude-how/ActionStudy';
+import {ClaudeHowMain, ClaudeHowSelected} from './projects/claude-how/Main';
+import {ClaudeHowCover} from './projects/claude-how/Cover';
+import {Scene05Attention, scene05Frames} from './projects/claude-how/scenes/Scene05Attention';
 import {ActionStudy as TimeWhyStudy, studyFrames as TimeWhyStudyFrames} from './projects/time-why/ActionStudy';
 import {TimeWhyMain, TimeWhySelected} from './projects/time-why/Main';
 import {TimeWhyCover} from './projects/time-why/Cover';
@@ -44,6 +48,7 @@ import {MajorityStudy, majorityFrames} from './samples/craft/MajorityStudy';
 import {CutawayStudy, cutawayFrames} from './samples/craft/CutawayStudy';
 import {CascadeStudy, cascadeFrames} from './samples/craft/CascadeStudy';
 import {ActorMechanismStudy, actorMechanismFrames} from './samples/craft/ActorMechanismStudy';
+import {AiMechanismsShowcase, aiMechanismsFrames} from './samples/craft/AiMechanismsSample';
 
 export const RemotionRoot: React.FC = () => (
   <>
@@ -82,6 +87,7 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="AnatomyCutawayStudy" component={CutawayStudy} {...FORMAT} durationInFrames={cutawayFrames} />
   <Composition id="AnatomyCascadeStudy" component={CascadeStudy} {...FORMAT} durationInFrames={cascadeFrames} />
   <Composition id="AnatomyActorMechanismStudy" component={ActorMechanismStudy} {...FORMAT} durationInFrames={actorMechanismFrames} />
+  <Composition id="AiMechanismsShowcase" component={AiMechanismsShowcase} {...FORMAT} durationInFrames={aiMechanismsFrames} />
   <Composition id="GpuHowActionStudy" component={GpuHowStudy} {...FORMAT} durationInFrames={GpuHowStudyFrames} />
   <Composition
     id="GpuHowMain"
@@ -121,6 +127,20 @@ export const RemotionRoot: React.FC = () => (
     calculateMetadata={({props}) => ({durationInFrames: Math.max(1, TimeWhySelected(props.onlyScenes).reduce((a, s) => a + s.durationInFrames, 0))})}
   />
   <Composition id="TimeWhyCover" component={TimeWhyCover} schema={anatomyCoverSchema} width={FORMAT.width} height={FORMAT.height} fps={FORMAT.fps} durationInFrames={1} defaultProps={{variant: 'a' as const}} />
+  <Composition id="ClaudeHowActionStudy" component={ClaudeHowStudy} {...FORMAT} durationInFrames={ClaudeHowStudyFrames} />
+  <Composition
+    id="ClaudeHowMain"
+    component={ClaudeHowMain}
+    schema={episodeSchema}
+    width={FORMAT.width}
+    height={FORMAT.height}
+    fps={FORMAT.fps}
+    durationInFrames={1}
+    defaultProps={{muteVoice: false, hideCaptions: false, onlyScenes: []}}
+    calculateMetadata={({props}) => ({durationInFrames: Math.max(1, ClaudeHowSelected(props.onlyScenes).reduce((a, s) => a + s.durationInFrames, 0))})}
+  />
+  <Composition id="ClaudeHowCover" component={ClaudeHowCover} schema={anatomyCoverSchema} width={FORMAT.width} height={FORMAT.height} fps={FORMAT.fps} durationInFrames={1} defaultProps={{variant: 'a' as const}} />
+  <Composition id="ClaudeHowScene05" component={Scene05Attention} {...FORMAT} durationInFrames={scene05Frames} />
   {/* topic compositions: scripts/new-topic.mjs inserts new topics above this line */}
   </>
 );

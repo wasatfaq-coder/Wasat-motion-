@@ -43,6 +43,7 @@ import {checkPoseContactPlan} from './lib/anatomy-pose-contact-qa.mjs';
 import {topicFrom} from './lib/topic.mjs';
 import {sceneSourceId} from './lib/scene-source.mjs';
 import {checkConstructionDetailPlan} from './lib/anatomy-construction-detail.mjs';
+import {findRefsTmpLeaks, validateBlueprintSheetJson, validateSchematicHonesty} from './lib/craft-gate.mjs';
 
 const arg = (name, def) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -162,6 +163,26 @@ for (const f of srcFiles.filter((f) => !f.includes(`${path.sep}theme${path.sep}`
     if (/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(l)) add('error', `palette: ${f}:${i + 1} colour outside tokens (§19.7): ${l.trim().slice(0, 90)}`);
     if (/accentSoft/.test(l)) add('error', `palette: ${f}:${i + 1} accentSoft is a second accent; use the coral accent or a neutral (§19.7)`);
   });
+}
+
+// 2a) dev-only .refs-tmp/ must never leak into src/ code or public/ assets
+{
+  const guardFile = path.join('src', 'lib', 'blueprint-sheet.ts');
+  const leakCandidates = srcFiles
+    .filter((f) => path.normalize(f) !== guardFile)
+    .map((f) => ({
+      file: f,
+      content: fs
+        .readFileSync(f, 'utf8')
+        .replace(/\/\/.*$/gm, '')
+        .replace(/\/\*[\s\S]*?\*\//g, ''),
+    }));
+  for (const leak of findRefsTmpLeaks(leakCandidates)) add('error', leak);
+  if (fs.existsSync('public')) {
+    for (const p of walk('public')) {
+      if (/\.refs-tmp([\\/]|$)/.test(p)) add('error', `refs-tmp leak in ${p}: временные референсы запрещено копировать в public/.`);
+    }
+  }
 }
 
 // 3) on-screen text is classified by role, not by source filename (§10, §19.1, §20.4).
@@ -657,6 +678,15 @@ else {
     for (const [id, sc] of Object.entries(scenes)) if (sc.mode === 'mechanism' && sc.about === 'worship') add('error', `sensitive: ${id} turns worship into a mechanism (decision 16)`);
   } else if (sens === 'politics' || sens === 'health') {
     if (reg.sensitive?.sourcesOnScreen !== true) add('error', `sensitive: ${sens} topic; confirm \`sensitive.sourcesOnScreen\` in the register (sources and hedges on screen, decision 16)`);
+  }
+  // craft-gate v2: block fake mode="schematic" + empty objects[] and validate *.blueprint.json files
+  const prodPath = path.join(contentDir, 'production-scenes.json');
+  const prodManifest = fs.existsSync(prodPath) ? readJson(prodPath) : null;
+  for (const msg of validateSchematicHonesty(reg, {manifest: prodManifest})) add('error', msg);
+  if (fs.existsSync(contentDir)) {
+    for (const f of walk(contentDir).filter((p) => p.endsWith('.blueprint.json'))) {
+      for (const msg of validateBlueprintSheetJson(readJson(f))) add('error', `${f}: ${msg}`);
+    }
   }
 }
 

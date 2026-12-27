@@ -1,0 +1,87 @@
+{
+  "audience": "general_adults",
+  "question": "Как Claude понимает вопрос и собирает ответ по одному токену?",
+  "answer": "Claude разбивает текст на токены, переводит их в координаты смысла, в окне контекста через внимание и десятки слоёв уточняет значение, выбирает следующий токен по вероятностям и повторяет цикл; особенности Claude — большой контекст, аккуратное следование правилам и работа с инструментами.",
+  "units": [
+    {
+      "id": "u1-hook-prompt",
+      "question": "Что происходит в момент нажатия Enter?",
+      "outcome": "Текст пользователя отправляется не как «готовый ответ из базы», а как вход для пошаговой сборки следующего токена.",
+      "sourceRefs": ["S1-anthropic-docs-overview"],
+      "dependsOn": [],
+      "wordCount": 24,
+      "visualSeconds": 11,
+      "readHoldSeconds": 1.2
+    },
+    {
+      "id": "u2-tokens",
+      "question": "Как модель читает слова?",
+      "outcome": "Строка режется на токены — куски слов и символов с числовыми номерами.",
+      "sourceRefs": ["S2-bpe-tokenization"],
+      "dependsOn": ["u1-hook-prompt"],
+      "wordCount": 28,
+      "visualSeconds": 13,
+      "readHoldSeconds": 1.4
+    },
+    {
+      "id": "u3-embeddings",
+      "question": "Откуда числа «знают» смысл?",
+      "outcome": "Каждый токен получает вектор координат, где близкие по смыслу понятия оказываются рядом.",
+      "sourceRefs": ["S3-vaswani-2017-embeddings"],
+      "dependsOn": ["u2-tokens"],
+      "wordCount": 30,
+      "visualSeconds": 14,
+      "readHoldSeconds": 1.4
+    },
+    {
+      "id": "u4-context-window",
+      "question": "Сколько разговора модель держит в голове?",
+      "outcome": "Модель видит только текущее окно контекста; всё за его границей выпадает из внимания.",
+      "sourceRefs": ["S1-anthropic-docs-overview"],
+      "dependsOn": ["u2-tokens"],
+      "wordCount": 26,
+      "visualSeconds": 12,
+      "readHoldSeconds": 1.2
+    },
+    {
+      "id": "u5-attention",
+      "question": "Как слова находят связь друг с другом?",
+      "outcome": "Механизм внимания взвешивает важность прошлых токенов для текущего слова.",
+      "sourceRefs": ["S3-vaswani-2017-attention"],
+      "dependsOn": ["u3-embeddings", "u4-context-window"],
+      "wordCount": 34,
+      "visualSeconds": 16,
+      "readHoldSeconds": 1.6
+    },
+    {
+      "id": "u6-layers",
+      "question": "Зачем нужны десятки слоёв?",
+      "outcome": "Каждый слой уточняет смысл: сначала грамматика и связи, затем намерение и структура ответа.",
+      "sourceRefs": ["S3-vaswani-2017-transformer-stack"],
+      "dependsOn": ["u5-attention"],
+      "wordCount": 26,
+      "visualSeconds": 12,
+      "readHoldSeconds": 1.2
+    },
+    {
+      "id": "u7-probabilities-loop",
+      "question": "Как рождается сам ответ?",
+      "outcome": "Модель оценивает вероятности следующего токена, выбирает один, дописывает его в контекст и повторяет цикл.",
+      "sourceRefs": ["S4-autoregressive-sampling"],
+      "dependsOn": ["u6-layers"],
+      "wordCount": 32,
+      "visualSeconds": 15,
+      "readHoldSeconds": 1.5
+    },
+    {
+      "id": "u8-claude-specifics",
+      "question": "Чем именно выделяется Claude?",
+      "outcome": "Внутри та же архитектура трансформера, но результат задают обучение по правилам аккуратности, длинное окно контекста и подключение инструментов.",
+      "sourceRefs": ["S1-anthropic-docs-overview", "S5-anthropic-constitutional-ai"],
+      "dependsOn": ["u7-probabilities-loop"],
+      "wordCount": 32,
+      "visualSeconds": 15,
+      "readHoldSeconds": 1.8
+    }
+  ]
+}

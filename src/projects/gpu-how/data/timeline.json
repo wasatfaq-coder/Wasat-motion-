@@ -488,18 +488,12 @@
      ]
     },
     {
-     "text": "Выбраны контрольные ячейки A и B.",
+     "text": "Выбраны ячейки A и B.",
      "startFrame": 250,
      "endFrame": 510,
      "words": [
       {
        "text": "Выбраны",
-       "startFrame": 250,
-       "endFrame": 510,
-       "status": "visual"
-      },
-      {
-       "text": "контрольные",
        "startFrame": 250,
        "endFrame": 510,
        "status": "visual"

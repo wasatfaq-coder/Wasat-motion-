@@ -162,8 +162,8 @@ test('extended QA: word/fragment sync detector catches action shifted +1.5s from
   });
   const report = auditWordActionSync(
     [
-      {id: 'late-word', text: 'Чип принимает вершины', startSeconds: 0.5, endSeconds: 2.0},
-      {id: 'synced-word', text: 'Пиксели заполняют буфер', startSeconds: 3.5, endSeconds: 5.5},
+      {id: 'late-word', region: [50,250,300,370], text: 'Чип принимает вершины', startSeconds: 0.5, endSeconds: 2.0},
+      {id: 'synced-word', region: [50,250,300,370], text: 'Пиксели заполняют буфер', startSeconds: 3.5, endSeconds: 5.5},
     ],
     samples,
     {maxLagSeconds: 0.6},

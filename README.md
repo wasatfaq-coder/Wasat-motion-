@@ -7,6 +7,7 @@
 - Новая тема: попроси агент «Новая тема: …» либо вызови `/wasat-video …`. Площадка → рекомендация → явный выбор → подготовка эпизодов. [Порядок и команды](docs/topic-intake.md).
 - Продолжить тему: «Продолжи тему <slug>».
 - Запуск из Dot и ChatGPT Work: [единый процесс без обязательного Claude Code](docs/run-on-dot-and-chatgpt.md).
+- [Проверка событий и раскадровка по кадрам MP4](docs/anatomy-event-review.md) через `npm run review:extended`.
 - Проверки: `node scripts/audit.mjs --topic <slug> --quick` после правки, `node scripts/pregate.mjs <slug>` на СТОПе.
 
 - Выпуск: смотри `candidate.mp4`, проверяй его в размере телефона и запускай `npm run release:anatomy -- --topic <slug>`. Только прошедший проверку файл становится `final.mp4`. [Порядок работы](docs/anatomy-release-reliability.md).

@@ -1,3 +1,5 @@
+import {FrontalCaption, SvgLabel} from '../../../components/SvgCopy';
+import {projectAttention} from './attention.motion';
 import React from 'react';
 import {useCurrentFrame} from 'remotion';
 import {AnatomyStage, Kit} from '../../../lib/anatomy';
@@ -5,27 +7,11 @@ import {COLORS as C} from '../../../theme/tokens';
 import {
   ATTENTION_TOKENS,
   SCENE05_DURATION_FRAMES,
-  buildAttentionBridge,
 } from '../scene05Attention.parts';
 
 export const scene05Frames = SCENE05_DURATION_FRAMES;
 
 const FONT = 'Rubik, system-ui, sans-serif';
-
-function fitTransform(bounds: [number, number, number, number], targetW = 940, targetH = 680, cy = 960) {
-  const [minX, minY, maxX, maxY] = bounds;
-  const bw = Math.max(1, maxX - minX);
-  const bh = Math.max(1, maxY - minY);
-  const s = Math.min(targetW / bw, targetH / bh, 1.32);
-  const cx = (minX + maxX) / 2;
-  const mY = (minY + maxY) / 2;
-  const tx = 540 - cx * s;
-  const ty = cy - mY * s;
-  return {
-    transform: `translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${s.toFixed(4)})`,
-    toScreen: ([px, py]: [number, number]): [number, number] => [px * s + tx, py * s + ty],
-  };
-}
 
 function captionForFrame(frame: number): {lines: [string, string]; key: string} {
   if (frame < 55) {
@@ -39,9 +25,8 @@ function captionForFrame(frame: number): {lines: [string, string]; key: string} 
 
 export const Scene05Attention: React.FC = () => {
   const frame = useCurrentFrame();
-  const build = buildAttentionBridge(frame);
+  const {build, fit} = projectAttention(frame);
   const {state} = build;
-  const fit = fitTransform(build.bounds);
   const cap = captionForFrame(frame);
 
   const qPos = fit.toScreen(build.anchorsScreen.queryBadge);
@@ -64,19 +49,19 @@ export const Scene05Attention: React.FC = () => {
         <line x1="72" y1="1548" x2="1008" y2="1548" stroke={C.ink} strokeOpacity="0.14" strokeWidth="2" />
 
         {/* Header metadata — crisp Anatomy typography */}
-        <text x="72" y="168" fontFamily={FONT} fontSize="28" fontWeight={600} letterSpacing="3" fill={C.inkSoft}>
-          СЦЕНА 05 / 08  ·  ВНИМАНИЕ
-        </text>
-        <text x="1008" y="168" textAnchor="end" fontFamily={FONT} fontSize="26" fontWeight={600} letterSpacing="2" fill={C.accent}>
+        <SvgLabel purpose="chapter-mark" x="72" y="168" fontFamily={FONT} fontSize="28" fontWeight={600} letterSpacing="3" fill={C.inkSoft}>
+          05 · ВНИМАНИЕ
+        </SvgLabel>
+        <SvgLabel purpose="chart-value" x="1008" y="168" textAnchor="end" fontFamily={FONT} fontSize="26" fontWeight={600} letterSpacing="2" fill={C.accent}>
           Σ = {sumStr}
-        </text>
+        </SvgLabel>
 
-        <text x="72" y="294" fontFamily={FONT} fontSize="58" fontWeight={700} fill={C.ink}>
+        <FrontalCaption x="72" y="294" fontFamily={FONT} fontSize="58" fontWeight={700} fill={C.ink}>
           Кто важен для «глаза»?
-        </text>
-        <text x="72" y="348" fontFamily={FONT} fontSize="30" fontWeight={500} fill={C.inkSoft}>
+        </FrontalCaption>
+        <FrontalCaption x="72" y="348" fontFamily={FONT} fontSize="30" fontWeight={500} fill={C.inkSoft}>
           «Почему кот закрывает глаза?»
-        </text>
+        </FrontalCaption>
 
         {/* Main original Assembly mechanism */}
         <Kit svg={build.svg} transform={fit.transform} />
@@ -102,7 +87,7 @@ export const Scene05Attention: React.FC = () => {
             rx="8"
             fill={C.ink}
           />
-          <text
+          <SvgLabel purpose="object-marking"
             x={qPos[0]}
             y={qPos[1] - 46}
             textAnchor="middle"
@@ -112,7 +97,7 @@ export const Scene05Attention: React.FC = () => {
             fill={C.fillLight}
           >
             Q: ГЛАЗА
-          </text>
+          </SvgLabel>
         </g>
 
         {/* Tower labels (cleanly BELOW plinth edge!) and live numeric softmax weights */}
@@ -134,7 +119,7 @@ export const Scene05Attention: React.FC = () => {
                 strokeWidth="1.8"
                 strokeOpacity="0.65"
               />
-              <text
+              <SvgLabel purpose="chart-value"
                 x={top[0]}
                 y={labelY}
                 textAnchor="middle"
@@ -144,7 +129,7 @@ export const Scene05Attention: React.FC = () => {
                 fill={strong ? C.accent : C.ink}
               >
                 {w.toFixed(2)}
-              </text>
+              </SvgLabel>
               <line
                 x1={base[0]}
                 y1={plinthBottomScreenY + 4}
@@ -154,7 +139,7 @@ export const Scene05Attention: React.FC = () => {
                 strokeWidth="1.5"
                 strokeOpacity={strong ? '0.6' : '0.32'}
               />
-              <text
+              <SvgLabel purpose="chart-label"
                 x={base[0]}
                 y={wordY}
                 textAnchor="middle"
@@ -164,21 +149,21 @@ export const Scene05Attention: React.FC = () => {
                 fill={strong ? C.ink : C.inkSoft}
               >
                 {tok.shortLabel}
-              </text>
+              </SvgLabel>
             </g>
           );
         })}
 
         {/* Quiet technical legend at bottom of graphics band */}
-        <text x="72" y="1520" fontFamily={FONT} fontSize="22" fontWeight={600} letterSpacing="1.6" fill={C.inkSoft}>
+        <SvgLabel purpose="ui-label" x="72" y="1520" fontFamily={FONT} fontSize="22" fontWeight={600} letterSpacing="1.6" fill={C.inkSoft}>
           ATTENTION-BRIDGE · {build.partCount} ДЕТАЛЕЙ
-        </text>
-        <text x="1008" y="1520" textAnchor="end" fontFamily={FONT} fontSize="22" fontWeight={600} letterSpacing="1.4" fill={C.inkSoft}>
+        </SvgLabel>
+        <SvgLabel purpose="ui-label" x="1008" y="1520" textAnchor="end" fontFamily={FONT} fontSize="22" fontWeight={600} letterSpacing="1.4" fill={C.inkSoft}>
           {state.phase === 'hold' ? 'ЗАФИКСИРОВАНО' : state.phase === 'action' ? 'ПОВОРОТ ПРИЗМЫ' : 'ЗАМАХ'}
-        </text>
+        </SvgLabel>
 
         {/* Bottom silent-first 2-line subtitle (strictly inside Shorts + Reels safe zone!) */}
-        <text
+        <FrontalCaption
           x="540"
           y="1654"
           textAnchor="middle"
@@ -203,7 +188,7 @@ export const Scene05Attention: React.FC = () => {
               )}
             </tspan>
           ))}
-        </text>
+        </FrontalCaption>
       </svg>
     </AnatomyStage>
   );

@@ -32,7 +32,7 @@ try {
   }
 
   console.log(
-    `Directing audit (${report.mode}, ${report.benchmark.profile}): ${report.status.toUpperCase()} | score=${report.benchmark.score}/100 | defects=${report.defects.length} | warnings=${report.warnings.length}`,
+    `Directing audit (${report.mode}, ${report.benchmark.profile}): ${report.status.toUpperCase()} | montage=${report.benchmark.score==null?"not-scored":report.benchmark.score+"/100"} | defects=${report.defects.length} | warnings=${report.warnings.length}`,
   );
   for (const d of report.defects) {
     console.log(`  [DEFECT:${d.code}] ${d.message}`);

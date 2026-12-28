@@ -12,8 +12,8 @@
         {"id": "fork-open", "frame": 240}
       ],
       "fragments": [
-        {"display": "На развилке два пути: А и Б.", "startFrame": 0},
-        {"display": "Трое уверенно идут на путь А.", "startFrame": 120},
+        {"display": "Два пути: А и Б.", "startFrame": 0},
+        {"display": "Трое выбирают первый путь.", "startFrame": 120},
         {"display": "Почему герой повторяет их шаг?", "startFrame": 240}
       ]
     },
@@ -29,7 +29,7 @@
       "fragments": [
         {"display": "У героя нет своей карты.", "startFrame": 0},
         {"display": "Группа служит подсказкой.", "startFrame": 150},
-        {"display": "Он идёт за тройкой ради ориентира.", "startFrame": 300}
+        {"display": "Он следует за тройкой.", "startFrame": 300}
       ]
     },
     {
@@ -42,8 +42,8 @@
         {"id": "norm-yield", "frame": 310}
       ],
       "fragments": [
-        {"display": "Теперь герой знает свой путь Б.", "startFrame": 0},
-        {"display": "Но трое смотрят с пути А.", "startFrame": 155},
+        {"display": "Герой уверен в пути Б.", "startFrame": 0},
+        {"display": "Трое смотрят на него.", "startFrame": 155},
         {"display": "Он уступает, чтобы не выделяться.", "startFrame": 310}
       ]
     },
@@ -57,7 +57,7 @@
         {"id": "motive-split", "frame": 270}
       ],
       "fragments": [
-        {"display": "Снаружи шаг один — путь А.", "startFrame": 0},
+        {"display": "Оба выбирают первый путь.", "startFrame": 0},
         {"display": "Внутри две разные причины.", "startFrame": 135},
         {"display": "Поиск подсказки или давление нормы.", "startFrame": 270}
       ]

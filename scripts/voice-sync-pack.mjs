@@ -17,6 +17,7 @@
  *       4) Verifies audio + transcript alignment via scripts/vo-check.mjs --topic <slug> --timeline ...
  */
 import fs from 'node:fs';
+import {anchorProblems,retimeDirection,retentionFromEvents} from './lib/event-timing.mjs';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
@@ -96,11 +97,7 @@ export function validateVoiceoverManifest(root, slug) {
     if (scene.hedge && !containsSpeechPhrase(spoken, scene.hedge)) {
       problems.push(`${slug}/${scene.id}: hedge "${scene.hedge}" missing verbatim in TTS`);
     }
-    for (const beat of scene.beats ?? []) {
-      if (!beat?.word || !words.some((w) => normalizeSpeechWord(w) === normalizeSpeechWord(beat.word))) {
-        problems.push(`${slug}/${scene.id}: beat "${beat?.id}" anchor word "${beat?.word}" not found in TTS`);
-      }
-    }
+    for (const problem of anchorProblems(scene)) problems.push(`${slug}/${scene.id}: ${problem}`);
     const silentShot = timeline?.scenes?.find((s) => s.id === scene.id);
     const sec = silentShot ? silentShot.durationInFrames / (timeline.fps || 60) : 8;
     const wpm = Number(((words.length / sec) * 60).toFixed(1));
@@ -149,7 +146,7 @@ export function validateVoiceoverManifest(root, slug) {
     slug,
     ok: problems.length === 0,
     currentAudioMode: timeline?.audioMode ?? null,
-    audioReadyForVoicedSwitch: sceneSummaries.length > 0 && sceneSummaries.every((s) => s.hasPlayableAudio),
+    audioReadyForVoicedSwitch: problems.length===0 && sceneSummaries.length > 0 && sceneSummaries.every((s) => s.hasPlayableAudio),
     scenes: sceneSummaries,
     problems,
   };
@@ -178,25 +175,46 @@ export function applyVoicedMode(root, slug) {
   const regPath = path.join(content, 'visual-register.json');
   const reg = readJson(regPath);
 
-  fs.writeFileSync(path.join(content, 'script.json'), JSON.stringify(voiceScript, null, 2) + '\n');
-  reg.eventDirection.trackSync.mode = 'voiced';
-  reg.eventDirection.referenceGate.mode = 'voiced';
-  for (const scene of voiceScript.scenes) {
-    const dirScene = reg.eventDirection.scenes[scene.id];
-    const spoken = sceneSpokenText(scene);
-    if (dirScene?.referenceBeats?.length) {
-      dirScene.referenceBeats[0].clause = spoken;
-    }
+  const scriptPath=path.join(content,'script.json');
+  const timelinePath=path.join(root,'src','projects',slug,'data','timeline.json');
+  const original=readJson(scriptPath);
+  const planPath=path.join(content,'directing-plan.json');
+  const plan=readJson(planPath);
+  const retentionPath=path.join(content,'retention.json');
+  const backup=[scriptPath,regPath,timelinePath,planPath,retentionPath].map(file=>[file,fs.readFileSync(file)]);
+  for(const [i,scene] of voiceScript.scenes.entries()){
+    const prior=original.scenes[i];
+    scene.authoredMotion=prior.authoredMotion??{durationInFrames:prior.durationInFrames,beats:prior.beats};
   }
-  fs.writeFileSync(regPath, JSON.stringify(reg, null, 2) + '\n');
+  try {
+    fs.writeFileSync(path.join(content, 'script.json'), JSON.stringify(voiceScript, null, 2) + '\n');
+    reg.eventDirection.trackSync.mode = 'voiced';
+    reg.eventDirection.referenceGate.mode = 'voiced';
+    for (const scene of voiceScript.scenes) {
+      const dirScene = reg.eventDirection.scenes[scene.id];
+      const spoken = sceneSpokenText(scene);
+      if (dirScene?.referenceBeats?.length) {
+        dirScene.referenceBeats[0].clause = spoken;
+      }
+    }
+    fs.writeFileSync(regPath, JSON.stringify(reg, null, 2) + '\n');
 
-  runStep(process.execPath, ['scripts/transcribe.mjs', '--topic', slug], root);
-  runStep(process.execPath, ['scripts/build-timeline.mjs', '--topic', slug], root);
-  runStep(
-    process.execPath,
-    ['scripts/vo-check.mjs', '--topic', slug, '--timeline', path.join('src', 'projects', slug, 'data', 'timeline.json')],
-    root
-  );
+    runStep(process.execPath, ['scripts/transcribe.mjs', '--topic', slug], root);
+    runStep(process.execPath, ['scripts/build-timeline.mjs', '--topic', slug], root);
+    runStep(
+      process.execPath,
+      ['scripts/vo-check.mjs', '--topic', slug, '--timeline', path.join('src', 'projects', slug, 'data', 'timeline.json')],
+      root
+    );
+    const timeline=readJson(timelinePath);
+    retimeDirection(timeline,plan,reg);
+    fs.writeFileSync(retentionPath,JSON.stringify(retentionFromEvents(timeline,reg),null,2)+'\n');
+    fs.writeFileSync(planPath,JSON.stringify(plan,null,2)+'\n');
+    fs.writeFileSync(regPath,JSON.stringify(reg,null,2)+'\n');
+  } catch(error) {
+    for(const [file,data] of backup)fs.writeFileSync(file,data);
+    throw error;
+  }
   return {slug, switchedToVoiced: true};
 }
 

@@ -13,7 +13,7 @@
  *      and evidenceSha256 (NEVER writes or signs appearance.json!).
  *   6) Generates reviewer contact sheet out/<slug>/appearance-contact-sheet.png (result stills + AnatomyUniversal-2.png).
  *   7) Regenerates PENDING projects/<slug>/content/reviews/anatomy-animatic.template.json bound to the new animatic.mp4.
- *   8) Runs review:directing and writes out/<slug>/directing-audit.json.
+ *   8) Runs directing and localized event QA on the same MP4, including a visual storyboard.
  *
  * Usage:
  *   node scripts/prepare-stage5-review-packs.mjs --topic gpu-how
@@ -358,6 +358,12 @@ async function processTopic(root, slug, serveUrl, browser, chromeMode) {
     throw new Error(`${slug} review:directing failed: ${auditRes.stderr || auditRes.stdout}`);
   }
   const audit = JSON.parse(fs.readFileSync(auditOut, 'utf8'));
+  const board = path.join(outDir,'storyboard.html');
+  const eventReport = path.join(outDir,'animatic-qa.json');
+  execFileSync(process.execPath,['scripts/review-qa-extended.mjs','--topic',slug,'--video',animaticOut,
+    '--out',eventReport,'--board',board],{cwd:root,stdio:['ignore','inherit','inherit']});
+  const qa = JSON.parse(fs.readFileSync(eventReport,'utf8'));
+  if(qa.sha256!==audit.video.sha256)throw Error('Different animatic files in directing and event reviews');
 
   return {
     topic: slug,
@@ -370,7 +376,8 @@ async function processTopic(root, slug, serveUrl, browser, chromeMode) {
       evidenceSha256,
       contactSheet: sheetPath,
     },
-    directingAudit: {score: audit.benchmark?.score ?? null, defects: audit.defects?.length ?? 0},
+    directingAudit: {status:audit.status,defects:audit.defects.length},
+    eventCoverage:{board,eventReport,status:qa.status,scenes:qa.cards.length,warnings:qa.warnings.length},
   };
 }
 

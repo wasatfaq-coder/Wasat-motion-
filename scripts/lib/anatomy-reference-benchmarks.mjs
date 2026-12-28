@@ -236,14 +236,26 @@ export function compareMontageToAnatomy(metrics, {profile = 'default'} = {}) {
   }
 
   const points = axes.reduce((sum, a) => sum + (a.status === 'meets' ? 1 : a.status === 'warning' ? 0.6 : 0), 0);
-  const score = Math.round((points / axes.length) * 100);
+  // Unobserved measurements must not inherit the zero-defect defaults used
+  // for plan diagnostics. Only a complete video measurement earns a score.
+  const complete = Number.isSafeInteger(metrics.totalBeats) && metrics.totalBeats > 0 &&
+    metrics.measuredBeats === metrics.totalBeats && Number.isSafeInteger(metrics.decodedFrames) &&
+    metrics.decodedFrames === Math.round(metrics.durationSeconds * metrics.fps) && metrics.decodedFrames > 0 &&
+    ['minSignalToBgRatio', 'minPersistentFraction', 'minWitnessPhonePx', 'minResultHoldSeconds',
+      'hookSeconds', 'activeBeatRatio', 'transitionContinuityRatio', 'muteVisualCoverage',
+      'maxResultGapSeconds'].every(k => finite(metrics[k]) && metrics[k] >= 0) &&
+    ['staticWorkingNodeCount', 'repeatedIllustrationCount', 'transientFlashCount',
+      'repeatedActionResultCount', 'cameraOnlyBeatCount', 'uncoupledMetaphorCount',
+      'rushedBeatCount', 'longStaticGapCount', 'monotonousRunCount'].every(k => Number.isSafeInteger(metrics[k]) && metrics[k] >= 0);
+  const score = complete ? Math.round((points / axes.length) * 100) : null;
   const blockingAxes = axes.filter((a) => a.status === 'below').map((a) => a.axis);
 
   return {
     profile: b.profile,
     label: b.label,
     score,
-    meetsAll: blockingAxes.length === 0,
+    complete,
+    meetsAll: complete && blockingAxes.length === 0,
     blockingAxes,
     axes,
     editorialApproval: false,

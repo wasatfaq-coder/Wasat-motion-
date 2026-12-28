@@ -27,24 +27,12 @@
    ],
    "pages": [
     {
-     "text": "На развилке два пути: А и Б.",
+     "text": "Два пути: А и Б.",
      "startFrame": 0,
      "endFrame": 120,
      "words": [
       {
-       "text": "На",
-       "startFrame": 0,
-       "endFrame": 120,
-       "status": "visual"
-      },
-      {
-       "text": "развилке",
-       "startFrame": 0,
-       "endFrame": 120,
-       "status": "visual"
-      },
-      {
-       "text": "два",
+       "text": "Два",
        "startFrame": 0,
        "endFrame": 120,
        "status": "visual"
@@ -76,7 +64,7 @@
      ]
     },
     {
-     "text": "Трое уверенно идут на путь А.",
+     "text": "Трое выбирают первый путь.",
      "startFrame": 120,
      "endFrame": 240,
      "words": [
@@ -87,31 +75,19 @@
        "status": "visual"
       },
       {
-       "text": "уверенно",
+       "text": "выбирают",
        "startFrame": 120,
        "endFrame": 240,
        "status": "visual"
       },
       {
-       "text": "идут",
+       "text": "первый",
        "startFrame": 120,
        "endFrame": 240,
        "status": "visual"
       },
       {
-       "text": "на",
-       "startFrame": 120,
-       "endFrame": 240,
-       "status": "visual"
-      },
-      {
-       "text": "путь",
-       "startFrame": 120,
-       "endFrame": 240,
-       "status": "visual"
-      },
-      {
-       "text": "А.",
+       "text": "путь.",
        "startFrame": 120,
        "endFrame": 240,
        "status": "visual"
@@ -244,7 +220,7 @@
      ]
     },
     {
-     "text": "Он идёт за тройкой ради ориентира.",
+     "text": "Он следует за тройкой.",
      "startFrame": 300,
      "endFrame": 600,
      "words": [
@@ -255,7 +231,7 @@
        "status": "visual"
       },
       {
-       "text": "идёт",
+       "text": "следует",
        "startFrame": 300,
        "endFrame": 600,
        "status": "visual"
@@ -267,19 +243,7 @@
        "status": "visual"
       },
       {
-       "text": "тройкой",
-       "startFrame": 300,
-       "endFrame": 600,
-       "status": "visual"
-      },
-      {
-       "text": "ради",
-       "startFrame": 300,
-       "endFrame": 600,
-       "status": "visual"
-      },
-      {
-       "text": "ориентира.",
+       "text": "тройкой.",
        "startFrame": 300,
        "endFrame": 600,
        "status": "visual"
@@ -313,36 +277,30 @@
    ],
    "pages": [
     {
-     "text": "Теперь герой знает свой путь Б.",
+     "text": "Герой уверен в пути Б.",
      "startFrame": 0,
      "endFrame": 155,
      "words": [
       {
-       "text": "Теперь",
+       "text": "Герой",
        "startFrame": 0,
        "endFrame": 155,
        "status": "visual"
       },
       {
-       "text": "герой",
+       "text": "уверен",
        "startFrame": 0,
        "endFrame": 155,
        "status": "visual"
       },
       {
-       "text": "знает",
+       "text": "в",
        "startFrame": 0,
        "endFrame": 155,
        "status": "visual"
       },
       {
-       "text": "свой",
-       "startFrame": 0,
-       "endFrame": 155,
-       "status": "visual"
-      },
-      {
-       "text": "путь",
+       "text": "пути",
        "startFrame": 0,
        "endFrame": 155,
        "status": "visual"
@@ -356,18 +314,12 @@
      ]
     },
     {
-     "text": "Но трое смотрят с пути А.",
+     "text": "Трое смотрят на него.",
      "startFrame": 155,
      "endFrame": 310,
      "words": [
       {
-       "text": "Но",
-       "startFrame": 155,
-       "endFrame": 310,
-       "status": "visual"
-      },
-      {
-       "text": "трое",
+       "text": "Трое",
        "startFrame": 155,
        "endFrame": 310,
        "status": "visual"
@@ -379,19 +331,13 @@
        "status": "visual"
       },
       {
-       "text": "с",
+       "text": "на",
        "startFrame": 155,
        "endFrame": 310,
        "status": "visual"
       },
       {
-       "text": "пути",
-       "startFrame": 155,
-       "endFrame": 310,
-       "status": "visual"
-      },
-      {
-       "text": "А.",
+       "text": "него.",
        "startFrame": 155,
        "endFrame": 310,
        "status": "visual"
@@ -462,36 +408,30 @@
    ],
    "pages": [
     {
-     "text": "Снаружи шаг один — путь А.",
+     "text": "Оба выбирают первый путь.",
      "startFrame": 0,
      "endFrame": 135,
      "words": [
       {
-       "text": "Снаружи",
+       "text": "Оба",
        "startFrame": 0,
        "endFrame": 135,
        "status": "visual"
       },
       {
-       "text": "шаг",
+       "text": "выбирают",
        "startFrame": 0,
        "endFrame": 135,
        "status": "visual"
       },
       {
-       "text": "один",
+       "text": "первый",
        "startFrame": 0,
        "endFrame": 135,
        "status": "visual"
       },
       {
-       "text": "путь",
-       "startFrame": 0,
-       "endFrame": 135,
-       "status": "visual"
-      },
-      {
-       "text": "А.",
+       "text": "путь.",
        "startFrame": 0,
        "endFrame": 135,
        "status": "visual"

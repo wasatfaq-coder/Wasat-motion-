@@ -189,30 +189,24 @@
      ]
     },
     {
-     "text": "В памяти они сжимаются в стопку.",
+     "text": "Память сжимает их в стопку.",
      "startFrame": 165,
      "endFrame": 330,
      "words": [
       {
-       "text": "В",
+       "text": "Память",
        "startFrame": 165,
        "endFrame": 330,
        "status": "visual"
       },
       {
-       "text": "памяти",
+       "text": "сжимает",
        "startFrame": 165,
        "endFrame": 330,
        "status": "visual"
       },
       {
-       "text": "они",
-       "startFrame": 165,
-       "endFrame": 330,
-       "status": "visual"
-      },
-      {
-       "text": "сжимаются",
+       "text": "их",
        "startFrame": 165,
        "endFrame": 330,
        "status": "visual"
@@ -289,30 +283,18 @@
    ],
    "pages": [
     {
-     "text": "Опрос 1 865 человек разных возрастов.",
+     "text": "1865 участников разных возрастов.",
      "startFrame": 0,
      "endFrame": 165,
      "words": [
       {
-       "text": "Опрос",
+       "text": "1865",
        "startFrame": 0,
        "endFrame": 165,
        "status": "visual"
       },
       {
-       "text": "1",
-       "startFrame": 0,
-       "endFrame": 165,
-       "status": "visual"
-      },
-      {
-       "text": "865",
-       "startFrame": 0,
-       "endFrame": 165,
-       "status": "visual"
-      },
-      {
-       "text": "человек",
+       "text": "участников",
        "startFrame": 0,
        "endFrame": 165,
        "status": "visual"
@@ -363,42 +345,24 @@
      ]
     },
     {
-     "text": "А прошлые десять лет кажутся быстрее.",
+     "text": "Десятилетие кажется короче.",
      "startFrame": 330,
      "endFrame": 600,
      "words": [
       {
-       "text": "А",
+       "text": "Десятилетие",
        "startFrame": 330,
        "endFrame": 600,
        "status": "visual"
       },
       {
-       "text": "прошлые",
+       "text": "кажется",
        "startFrame": 330,
        "endFrame": 600,
        "status": "visual"
       },
       {
-       "text": "десять",
-       "startFrame": 330,
-       "endFrame": 600,
-       "status": "visual"
-      },
-      {
-       "text": "лет",
-       "startFrame": 330,
-       "endFrame": 600,
-       "status": "visual"
-      },
-      {
-       "text": "кажутся",
-       "startFrame": 330,
-       "endFrame": 600,
-       "status": "visual"
-      },
-      {
-       "text": "быстрее.",
+       "text": "короче.",
        "startFrame": 330,
        "endFrame": 600,
        "status": "visual"
@@ -432,18 +396,12 @@
    ],
    "pages": [
     {
-     "text": "С возрастом новых вех часто меньше.",
+     "text": "Возможно, новых вех становится меньше.",
      "startFrame": 0,
      "endFrame": 165,
      "words": [
       {
-       "text": "С",
-       "startFrame": 0,
-       "endFrame": 165,
-       "status": "visual"
-      },
-      {
-       "text": "возрастом",
+       "text": "Возможно,",
        "startFrame": 0,
        "endFrame": 165,
        "status": "visual"
@@ -461,7 +419,7 @@
        "status": "visual"
       },
       {
-       "text": "часто",
+       "text": "становится",
        "startFrame": 0,
        "endFrame": 165,
        "status": "visual"
@@ -612,42 +570,30 @@
      ]
     },
     {
-     "text": "Но длина года в оглядке разная.",
+     "text": "Воспоминания о годе различаются.",
      "startFrame": 150,
      "endFrame": 300,
      "words": [
       {
-       "text": "Но",
+       "text": "Воспоминания",
        "startFrame": 150,
        "endFrame": 300,
        "status": "visual"
       },
       {
-       "text": "длина",
+       "text": "о",
        "startFrame": 150,
        "endFrame": 300,
        "status": "visual"
       },
       {
-       "text": "года",
+       "text": "годе",
        "startFrame": 150,
        "endFrame": 300,
        "status": "visual"
       },
       {
-       "text": "в",
-       "startFrame": 150,
-       "endFrame": 300,
-       "status": "visual"
-      },
-      {
-       "text": "оглядке",
-       "startFrame": 150,
-       "endFrame": 300,
-       "status": "visual"
-      },
-      {
-       "text": "разная.",
+       "text": "различаются.",
        "startFrame": 150,
        "endFrame": 300,
        "status": "visual"
@@ -655,18 +601,12 @@
      ]
     },
     {
-     "text": "Её задаёт плотность воспоминаний.",
+     "text": "Важна плотность воспоминаний.",
      "startFrame": 300,
      "endFrame": 630,
      "words": [
       {
-       "text": "Её",
-       "startFrame": 300,
-       "endFrame": 630,
-       "status": "visual"
-      },
-      {
-       "text": "задаёт",
+       "text": "Важна",
        "startFrame": 300,
        "endFrame": 630,
        "status": "visual"

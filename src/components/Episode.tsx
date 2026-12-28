@@ -48,7 +48,7 @@ export const Episode: React.FC<EpisodeProps & {timeline: Timeline; scenes: Scene
         cursor += scene.durationInFrames;
         return (
           <Sequence key={scene.id} from={from} durationInFrames={scene.durationInFrames} name={scene.id}>
-            <C scene={scene} />
+            <C scene={{...scene, episodeFrames: timeline.totalFrames}} />
             {hideCaptions ? null : <Captions scene={scene} hideBefore={captionsFrom(scene)} />}
             {muteVoice
               ? null

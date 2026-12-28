@@ -70,6 +70,26 @@ const finish = () => {
   process.exit(out.error.length ? 1 : 0);
 };
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
+// The intake archive contains planning receipts, never a playable topic.
+if (TOPIC?.slug === '_intake') {
+  const {approvedEpisodes, fingerprint} = await import('./lib/topic-intake.mjs');
+  const dir = path.join('projects', '_intake');
+  const files = fs.readdirSync(dir).filter(name => name.endsWith('.json'));
+  const names = new Set(files.map(name => name.replace(/-(analysis|proposal|decision)\.json$/, '')));
+  if (!names.size) add('error', 'empty intake archive');
+  for (const name of names) {
+    try {
+      const read = suffix => readJson(path.join(dir, name + '-' + suffix + '.json'));
+      const analysis = read('analysis'), proposal = read('proposal'), decision = read('decision');
+      if (fingerprint(analysis) !== fingerprint(proposal.analysis) || fingerprint(proposal) !== fingerprint(decision.proposal))
+        throw Error('analysis, proposal and decision disagree');
+      approvedEpisodes(decision);
+      add('ok', name + ' intake');
+    } catch (error) { add('error', name + ': ' + error.message); }
+  }
+  console.log('Intake receipts only. No production video checked.');
+  finish();
+}
 const q = (s) => JSON.stringify(s);
 const under = (file, dir) => file === dir || file.startsWith(dir + path.sep);
 // A topic run checks src/projects/<slug>; a core run checks the shared core only.
@@ -148,6 +168,10 @@ if (TOPIC && step('captions')) {
 if (TOPIC && step('voice')) {
   const trDir = path.join(contentDir, 'transcripts');
   if (fs.existsSync(trDir) && fs.readdirSync(trDir).some((f) => f.endsWith('.json'))) runFile('voice', process.execPath, ['scripts/vo-check.mjs', '--content', contentDir, '--quiet']);
+  else if (fs.existsSync(timelineFile) && fs.existsSync(path.join(contentDir,'script.json')) &&
+    [readJson(timelineFile),readJson(path.join(contentDir,'script.json'))].every(data =>
+      data.audioMode === 'silent' && data.scenes?.length && data.scenes.every(s => !s.audio && (s.audioMode ?? 'silent') === 'silent')))
+    console.log('N/A voice: explicitly silent script and timeline, no speech verified');
   else add('warn', `voice: no transcripts in ${trDir}; run scripts/transcribe.mjs after the voice so scripts/vo-check.mjs can compare it with the script`);
 }
 if (only.size && [...only].every((name) => name === 'tsc' || name === 'eslint' || name === 'captions' || name === 'voice')) finish();

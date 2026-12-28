@@ -323,7 +323,7 @@ export function auditDirectingPlan(plan, {profile = 'default', strict = false} =
       defects.push({code: 'invalid-timing', beat: id, message: `Неверный временной интервал бита «${id}».`});
       continue;
     }
-    if (idx > 0 && Math.abs(startSec - cursorSeconds) > 1e-3) {
+    if (Math.abs(startSec - cursorSeconds) > 1e-3) {
       defects.push({
         code: 'timeline-gap',
         beat: id,
@@ -562,10 +562,11 @@ export function auditDirectingPlan(plan, {profile = 'default', strict = false} =
   };
 
   const benchmark = compareMontageToAnatomy(metrics, {profile});
+  benchmark.score = null; // No decoded video, no numerical montage score.
   return {
     schema: DIRECTING_AUDIT_SCHEMA,
     mode: 'plan-only',
-    status: defects.length === 0 && benchmark.meetsAll ? 'pass' : 'needs-fixes',
+    status: defects.length === 0 && benchmark.blockingAxes.length === 0 ? 'pass' : 'needs-fixes',
     editorialApproval: false,
     independentReviewRequired: true,
     metrics,
@@ -683,6 +684,9 @@ export async function auditDirectingVideo(videoPath, plan, {profile = 'default',
   }
 
   const planReport = auditDirectingPlan(plan, {profile, strict});
+  const last = plan.beats.at(-1);
+  if (Math.round((last.endSeconds ?? last.until)*fps)!==totalFrames)
+    throw Error('Directing plan does not cover the full MP4');
   const wanted = [];
   const beatProbeSpecs = [];
   for (const beat of plan.beats) {
@@ -765,6 +769,7 @@ export async function auditDirectingVideo(videoPath, plan, {profile = 'default',
   const metrics = {
     ...planReport.metrics,
     decodedFrames: totalFrames,
+    measuredBeats: beatReports.length,
     staticWorkingNodeCount,
     transientFlashCount,
     repeatedIllustrationCount: repeatReport.defects.length,
@@ -772,6 +777,8 @@ export async function auditDirectingVideo(videoPath, plan, {profile = 'default',
     minPersistentFraction: finite(minPersistentFraction) ? minPersistentFraction : null,
   };
   const benchmark = compareMontageToAnatomy(metrics, {profile});
+  if (defects.length || warnings.length || !beatReports.length || beatReports.length!==plan.beats.length)
+    benchmark.score=null;
 
   return {
     schema: DIRECTING_AUDIT_SCHEMA,

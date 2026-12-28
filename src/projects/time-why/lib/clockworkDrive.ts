@@ -1,3 +1,4 @@
+import {COLORS} from '../../../theme/tokens';
 import {Assembly, Point3} from '../../../lib/assembly';
 import {detailView, type Joint} from '../../../lib/anatomy-art';
 import {assertSpurEngagement, gearOutline, involuteSpur} from '../../../lib/anatomy-spur-gear';
@@ -145,8 +146,8 @@ function gearPrismSvg(
   const botD = gearOutline(botPts as unknown as readonly (readonly [number, number])[]);
   // Subtle solid lower skirt connecting side teeth cleanly without overlapping hidden back seams
   return [
-    `<path d="${botD}" fill="${fillSide}" stroke="#232226" stroke-width="1.3" stroke-linejoin="round" />`,
-    `<path d="${topD}" fill="${fillTop}" stroke="#232226" stroke-width="1.35" stroke-linejoin="round" />`,
+    `<path d="${botD}" fill="${fillSide}" stroke="${COLORS.ink}" stroke-width="1.3" stroke-linejoin="round" />`,
+    `<path d="${topD}" fill="${fillTop}" stroke="${COLORS.ink}" stroke-width="1.35" stroke-linejoin="round" />`,
   ].join('');
 }
 
@@ -202,8 +203,8 @@ export function buildClockworkModel(frame: number): {
     CLOCKWORK_CONFIG.gearZ,
     CLOCKWORK_CONFIG.gearHeight,
     P,
-    '#E8E0D2',
-    '#8B8378',
+    COLORS.fillDark,
+    COLORS.inkSoft,
   );
   const g2Svg = gearPrismSvg(
     DRIVEN_GEAR.points,
@@ -213,8 +214,8 @@ export function buildClockworkModel(frame: number): {
     CLOCKWORK_CONFIG.gearZ,
     CLOCKWORK_CONFIG.gearHeight,
     P,
-    '#F5F0E8',
-    '#9D9589',
+    COLORS.bg,
+    COLORS.inkSoft,
   );
 
   // 12-month dial ticks around the driven wheel perimeter
@@ -222,7 +223,7 @@ export function buildClockworkModel(frame: number): {
     const a = ((i * 30 - 90) * Math.PI) / 180;
     const p1 = iso([CLOCKWORK_CONFIG.drivenCenter[0] + Math.cos(a) * 8.6, Math.sin(a) * 8.6, 3.3], P);
     const p2 = iso([CLOCKWORK_CONFIG.drivenCenter[0] + Math.cos(a) * 9.8, Math.sin(a) * 9.8, 3.3], P);
-    return `<path d="M${p1[0].toFixed(2)} ${p1[1].toFixed(2)}L${p2[0].toFixed(2)} ${p2[1].toFixed(2)}" stroke="#232226" stroke-width="${i % 3 === 0 ? '2.1' : '1.15'}" stroke-linecap="round" />`;
+    return `<path d="M${p1[0].toFixed(2)} ${p1[1].toFixed(2)}L${p2[0].toFixed(2)} ${p2[1].toFixed(2)}" stroke="${COLORS.ink}" stroke-width="${i % 3 === 0 ? '2.1' : '1.15'}" stroke-linecap="round" />`;
   }).join('');
 
   // Coral 12-month indicator hand seated on the driven axle cap (strict single coral accent!)
@@ -236,11 +237,16 @@ export function buildClockworkModel(frame: number): {
     P,
   );
   const handSvg = [
-    `<path d="M${hubP[0].toFixed(2)} ${hubP[1].toFixed(2)}L${tipP[0].toFixed(2)} ${tipP[1].toFixed(2)}" stroke="#E8563E" stroke-width="3.6" stroke-linecap="round" />`,
-    `<circle cx="${hubP[0].toFixed(2)}" cy="${hubP[1].toFixed(2)}" r="3.2" fill="#232226" stroke="#F5F0E8" stroke-width="1.2" />`,
+    `<path d="M${hubP[0].toFixed(2)} ${hubP[1].toFixed(2)}L${tipP[0].toFixed(2)} ${tipP[1].toFixed(2)}" stroke="${COLORS.accent}" stroke-width="3.6" stroke-linecap="round" />`,
+    `<circle cx="${hubP[0].toFixed(2)}" cy="${hubP[1].toFixed(2)}" r="3.2" fill="${COLORS.ink}" stroke="${COLORS.bg}" stroke-width="1.2" />`,
   ].join('');
 
-  const svg = A.svg() + ticksSvg + g1Svg + g2Svg + handSvg;
+  const svg = A.svg({}, {extra: [
+    {name: 'scale', at: [0, 0, 3.3], svg: ticksSvg, annotation: true},
+    {name: 'drive', at: [CLOCKWORK_CONFIG.driveCenter[0], 0, 4], svg: g1Svg},
+    {name: 'driven', at: [CLOCKWORK_CONFIG.drivenCenter[0], 0, 4], svg: g2Svg},
+    {name: 'hand', at: [CLOCKWORK_CONFIG.drivenCenter[0], 0, 6], svg: handSvg},
+  ]});
 
   // Overview + DetailLens positioned neatly in upper panel y=535..985 (leaves y=1076..1350 clear for memory strips!)
   const meshPt = iso(CLOCKWORK_CONFIG.meshContact, P) as Joint;

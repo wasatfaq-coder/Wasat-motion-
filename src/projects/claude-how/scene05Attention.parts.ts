@@ -13,6 +13,7 @@
  * Pure TypeScript (zero React/DOM): safe for Remotion and node:test / tsx --test.
  */
 
+import {COLORS} from '../../theme/tokens';
 import {Assembly, G, K, type Point3} from '../../lib/assembly';
 import {evaluateChoreography} from '../../lib/anatomy-choreography';
 import {roomProjection} from '../../lib/room-projection';
@@ -233,6 +234,7 @@ function screenBoundsOf(P: ReturnType<typeof roomProjection>): [number, number, 
 }
 
 export interface AttentionBridgeBuild {
+  assembly: Assembly;
   svg: string;
   partCount: number;
   lintIssues: string[];
@@ -373,20 +375,20 @@ export function buildAttentionBridge(frame: number): AttentionBridgeBuild {
     const [ax, ay] = K.iso(st3(PRISM_S + Math.cos(a) * 11.2, dialFrontT + 0.15, dialCenterZ + Math.sin(a) * 18.5), P);
     arcPts.push(`${k === 0 ? 'M' : 'L'}${ax.toFixed(1)},${ay.toFixed(1)}`);
   }
-  dialTicksSvg.push(`<path d="${arcPts.join(' ')}" fill="none" stroke="#25242B" stroke-width="0.9" stroke-opacity="0.55"/>`);
+  dialTicksSvg.push(`<path d="${arcPts.join(' ')}" fill="none" stroke="${COLORS.ink}" stroke-width="0.9" stroke-opacity="0.55"/>`);
   for (let k = 0; k <= 6; k++) {
     const a = Math.PI * 0.14 + (k / 6) * Math.PI * 0.72;
     const r0 = k % 3 === 0 ? 7.6 : 9.1;
     const [x0, y0] = K.iso(st3(PRISM_S + Math.cos(a) * r0, dialFrontT + 0.15, dialCenterZ + Math.sin(a) * (r0 * 1.65)), P);
     const [x1, y1] = K.iso(st3(PRISM_S + Math.cos(a) * 11.8, dialFrontT + 0.15, dialCenterZ + Math.sin(a) * 19.5), P);
-    dialTicksSvg.push(`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${k === 3 ? '#E8604C' : '#25242B'}" stroke-width="${k % 3 === 0 ? '1.3' : '0.8'}" stroke-opacity="${k === 3 ? '0.9' : '0.6'}"/>`);
+    dialTicksSvg.push(`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${k === 3 ? COLORS.accent : COLORS.ink}" stroke-width="${k % 3 === 0 ? '1.3' : '0.8'}" stroke-opacity="${k === 3 ? '0.9' : '0.6'}"/>`);
   }
   // Live dial indicator needle reflecting dominant sweepProgress
   const needleAng = Math.PI * (0.76 - state.sweepProgress * 0.42);
   const [nx0, ny0] = K.iso(st3(PRISM_S, dialFrontT + 0.2, dialCenterZ), P);
   const [nx1, ny1] = K.iso(st3(PRISM_S + Math.cos(needleAng) * 10.6, dialFrontT + 0.2, dialCenterZ + Math.sin(needleAng) * 17.5), P);
-  dialTicksSvg.push(`<line x1="${nx0.toFixed(1)}" y1="${ny0.toFixed(1)}" x2="${nx1.toFixed(1)}" y2="${ny1.toFixed(1)}" stroke="#E8604C" stroke-width="1.4" stroke-linecap="round"/>`);
-  dialTicksSvg.push(`<circle cx="${nx0.toFixed(1)}" cy="${ny0.toFixed(1)}" r="1.4" fill="#25242B"/>`);
+  dialTicksSvg.push(`<line x1="${nx0.toFixed(1)}" y1="${ny0.toFixed(1)}" x2="${nx1.toFixed(1)}" y2="${ny1.toFixed(1)}" stroke="${COLORS.accent}" stroke-width="1.4" stroke-linecap="round"/>`);
+  dialTicksSvg.push(`<circle cx="${nx0.toFixed(1)}" cy="${ny0.toFixed(1)}" r="1.4" fill="${COLORS.ink}"/>`);
 
   A.extruded('arc-dial', dialRing, dialBaseZ, 42, {
     tone: 'mid',
@@ -598,7 +600,8 @@ export function buildAttentionBridge(frame: number): AttentionBridgeBuild {
   );
 
   return {
-    svg: A.svg(),
+    assembly: A,
+    get svg() { return A.svg(); },
     partCount: A.parts,
     lintIssues: A.lint(),
     bounds: screenBoundsOf(P),

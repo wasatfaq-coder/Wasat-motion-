@@ -339,10 +339,6 @@ export const SCENE_ANATOMY_REFS: Readonly<Record<string, Readonly<Record<string,
 
 export function sceneAnatomyRefFor(topicSlug: string, sceneId: string): SceneAnatomyRef {
   const ref = SCENE_ANATOMY_REFS[topicSlug]?.[sceneId];
-  if (ref) return ref;
-  return {
-    ref: 'AnatomyUniversal-2.png',
-    category: 'isometric-platform',
-    rationale: 'Default universal Anatomy reference plate.',
-  };
+  if (!ref?.ref) throw new Error(`Missing individual Anatomy reference: ${topicSlug}/${sceneId}`);
+  return ref;
 }

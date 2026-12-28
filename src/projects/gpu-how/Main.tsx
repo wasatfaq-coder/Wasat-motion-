@@ -2,15 +2,13 @@ import React from 'react';
 import timelineJson from './data/timeline.json';
 import {Timeline} from '../../lib/timeline';
 import {Episode, EpisodeProps, SceneMap, selectScenes} from '../../components/Episode';
-import {
-  Scene01FrameProblem,
-  Scene02HardwareInside,
-  Scene03MeshAssembly,
-  Scene04RasterGrid,
-  Scene05ParallelLanes,
-  Scene06ShadeLight,
-  Scene07BufferOutput,
-} from './scenes/GpuScenes';
+import {Scene01FrameProblem} from './scenes/Scene01FrameProblem';
+import {Scene02HardwareInside} from './scenes/Scene02HardwareInside';
+import {Scene03MeshAssembly} from './scenes/Scene03MeshAssembly';
+import {Scene04RasterGrid} from './scenes/Scene04RasterGrid';
+import {Scene05ParallelLanes} from './scenes/Scene05ParallelLanes';
+import {Scene06ShadeLight} from './scenes/Scene06ShadeLight';
+import {Scene07BufferOutput} from './scenes/Scene07BufferOutput';
 
 export const GpuHowTimeline = timelineJson as unknown as Timeline;
 

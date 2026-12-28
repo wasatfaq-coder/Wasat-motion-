@@ -3,8 +3,14 @@ import {scaleBoxToPhone} from './anatomy-directing-audit.mjs';
 import {windowsFromTimeline, GRAPHICS_BAND_360} from './anatomy-qa-extended.mjs';
 import {normalizeSpeechWord as norm, speechWords} from './speech-tokens.mjs';
 
+// build-timeline.mjs authors frame counts using the fixed 60 fps production clock.
+// A different fps could preserve frame counts but silently change author-approved duration.
+const PRODUCTION_FPS = 60;
+
 // Compare against the authored inventory, not just whatever survived the build.
 export function checkInventory(timeline, script) {
+  if (timeline.fps !== PRODUCTION_FPS || (script.fps != null && script.fps !== timeline.fps))
+    throw Error('Timeline frame rate differs from authored production clock');
   if (
     !script.scenes?.length ||
     timeline.scenes.length !== script.scenes.length ||
@@ -15,6 +21,9 @@ export function checkInventory(timeline, script) {
   for (const [i, s] of timeline.scenes.entries()) {
     const src = script.scenes[i];
     const voiced = (src.audioMode ?? timeline.audioMode) === 'voiced';
+    if (!voiced && (!Number.isSafeInteger(src.durationInFrames) || src.durationInFrames <= 0 ||
+      s.durationInFrames !== src.durationInFrames))
+      throw Error('Missing or changed authored silent duration: ' + s.id);
     const pages = src.fragments.filter((f) => speechWords(f.display).length);
     if (
       src.id !== s.id ||
@@ -85,7 +94,15 @@ export function compileEventBoard(timeline, plan, refs) {
     const witness =
       b.witnesses?.find((w) => w.part === b.actionPart) ?? (b.witnesses?.length === 1 ? b.witnesses[0] : null);
     if (!witness?.part || (b.actionPart && b.actionPart !== witness.part)) fail('choose a named action witness');
-    const box = scaleBoxToPhone(b.actionBox ?? witness.box, {sourceWidth: plan.width, sourceHeight: plan.height});
+    const dims = {sourceWidth: plan.width, sourceHeight: plan.height};
+    const box = scaleBoxToPhone(b.actionBox ?? witness.box, dims);
+    const witnessBox = scaleBoxToPhone(witness.box, dims);
+    // Reject a detached ROI or whole-screen motion proxy. A small margin accommodates
+    // registration and rounding around the moving witness; it does not prove semantics.
+    const overlap = Math.max(0, Math.min(box[2], witnessBox[2]) - Math.max(box[0], witnessBox[0])) *
+      Math.max(0, Math.min(box[3], witnessBox[3]) - Math.max(box[1], witnessBox[1]));
+    const area = (box[2] - box[0]) * (box[3] - box[1]);
+    if (overlap / area < 0.9) fail('action region is detached from named witness');
     if (box.some((v, k) => (k < 2 ? v < GRAPHICS_BAND_360[k] : v > GRAPHICS_BAND_360[k])))
       fail('action outside graphics band');
     regions[id] = box;

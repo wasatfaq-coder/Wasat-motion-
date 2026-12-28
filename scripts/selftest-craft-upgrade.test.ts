@@ -21,6 +21,7 @@ import {
 } from '../src/lib/ai-mechanisms';
 import {
   assertBlueprintContacts,
+  checkBlueprintContacts,
   validateBlueprintIntegrity,
   type BlueprintSheet,
 } from '../src/lib/blueprint-sheet';
@@ -86,6 +87,34 @@ test('craft-gate allows honest flat chart/table schematic and skips legacy non-s
   assert.deepEqual(validateSchematicHonesty(legacy), []);
 });
 
+test('strict craft rejects unregistered physical heroes even with a fake chart; genuine GPU data stays flat', () => {
+  const scene = {mode: 'schematic', realObjects: [], objects: [], visualLayers: [
+    {id: 'values', kind: 'chart', flatReason: 'Bar chart of GPU performance values.'},
+  ]};
+  const reg = {craftPolicyVersion: 2, strictCraft: false, productionFlowVersion: 1, scenes: {shot: scene}};
+  const manifest = (hero: string, heroDescription: string, what: string) => ({scenes: [{id: 'shot', hero, heroDescription, action: {what}}]});
+  // Removing the boolean alone does not disable a declared v2 policy.
+  const wrench = manifest('wrench', 'A wrench on a nut', 'The wrench turns the nut');
+  const fake = validateSchematicHonesty(reg, {manifest: wrench});
+  assert.ok(fake.some(m => m.includes('craft-gate(shot)')));
+  assert.ok(fake.some(m => m.includes('opt out')));
+  const russian = manifest('ключ', 'Гаечный ключ на гайке', 'Ключ поворачивает гайку');
+  assert.ok(validateSchematicHonesty({...reg, strictCraft: true}, {manifest: russian}).some(m => m.includes('craft-gate(shot)')));
+  const physicalGpu = manifest('GPU', 'GPU board', 'A physical GPU board rotates');
+  assert.ok(validateSchematicHonesty({...reg, strictCraft: true}, {manifest: physicalGpu}).some(m => m.includes('craft-gate(shot)')));
+  assert.ok(validateSchematicHonesty({...reg, strictCraft: true, scenes: {shot: {...scene, visualLayers: [{id: 'values', kind: 'chart', flatReason: 'GPU board cutaway chart'}]}}}).length);
+  const genuineGpu = manifest('gpu-performance-chart', 'Bar chart of GPU performance', 'Bar height changes to reflect benchmark values');
+  assert.deepEqual(validateSchematicHonesty({...reg, strictCraft: true}, {manifest: genuineGpu}), []);
+  // Graph is the canonical visual-layer kind used by the Anatomy register.
+  const graphScene = {...scene, visualLayers: [{id: 'values', kind: 'graph', flatReason: 'Bar graph of GPU performance'}]};
+  const chartTransition = manifest('gpu-performance-chart', 'Bar chart of GPU performance', 'GPU performance chart turns into a table of values');
+  assert.deepEqual(validateSchematicHonesty({...reg, strictCraft: true, scenes: {shot: graphScene}}, {manifest: chartTransition}), []);
+  // Explicit opt-out is rejected even when the version marker is removed.
+  for (const marker of [{strictCraft: false}, {strictCraft: null}, {craftPolicyVersion: 1}, {craftPolicyVersion: 'invalid'}]) {
+    assert.ok(validateSchematicHonesty({productionFlowVersion: 1, ...marker, scenes: {shot: scene}}, {manifest: genuineGpu}).some(m => m.includes('opt out')));
+  }
+});
+
 test('craft-gate requires mechanism card & model for mode=mechanism and referenceFidelity for literal realObjects', () => {
   const bad = {
     strictCraft: true,
@@ -141,9 +170,43 @@ test('BlueprintSheet validates mounts, real 2-view requirement, contact gaps, an
   assert.match(leaks[0], /src\/bad\.ts/);
 });
 
+test('JSON and TS contact-coordinate checks reject aligned points outside Assembly envelope; preserve genuine in-bounds anchors', () => {
+  const valid: BlueprintSheet = {
+    objectId: 'seat', kind: 'mechanism', units: 'kit',
+    bounds: {width: 20, depth: 16, height: 12},
+    sources: [{id: 's1', view: 'front', ref: 'docs/fixture.md'}],
+    parts: [{id: 'base', mount: 'ground', dimensions: [20, 16, 2], purpose: 'plinth'},
+      {id: 'top', mount: 'base', dimensions: [12, 12, 3], purpose: 'plate'}],
+    contacts: [{id: 'seat', fromPart: 'top', toPart: 'base', mode: 'seat', fromPoint: [0, 0, 2], toPoint: [0, 0, 2], tolerance: 0.1}],
+  };
+  assert.deepEqual(validateBlueprintSheetJson(valid), []);
+  assert.deepEqual(validateBlueprintIntegrity(valid), []);
+  assert.equal(assertBlueprintContacts(valid)[0].ok, true);
+  for (const point of [[1000, 1000, 1000], [10.01, 0, 2], [0, -8.01, 2], [0, 0, -0.01], [0, 0, 12.01]] as const) {
+    const malformed: BlueprintSheet = {...valid, contacts: [{...valid.contacts[0], fromPoint: point, toPoint: point}]};
+    assert.ok(validateBlueprintSheetJson(malformed).some(m => m.includes('outside Assembly bounds')));
+    assert.ok(validateBlueprintIntegrity(malformed).some(m => m.includes('outside Assembly bounds')));
+    assert.equal(checkBlueprintContacts(malformed)[0].ok, false);
+    assert.throws(() => assertBlueprintContacts(malformed), /outside Assembly bounds/);
+  }
+  for (const tolerance of [NaN, Infinity, -1]) {
+    const malformed: BlueprintSheet = {...valid, contacts: [{...valid.contacts[0], tolerance}]};
+    assert.ok(validateBlueprintSheetJson(malformed).some(m => m.includes('nonnegative tolerance')));
+    assert.ok(validateBlueprintIntegrity(malformed).some(m => m.includes('nonnegative tolerance')));
+    assert.equal(checkBlueprintContacts(malformed)[0].ok, false);
+  }
+  for (const invalid of [[0, 0], [0, 0, NaN], ['0', '0', '2']]) {
+    const malformed: BlueprintSheet = {...valid, contacts: [{...valid.contacts[0], fromPoint: invalid as unknown as BlueprintSheet['contacts'][number]['fromPoint']}]};
+    assert.ok(validateBlueprintSheetJson(malformed).some(m => m.includes('finite numeric XYZ')));
+    assert.ok(validateBlueprintIntegrity(malformed).some(m => m.includes('finite numeric XYZ')));
+    assert.equal(checkBlueprintContacts(malformed)[0].ok, false);
+  }
+});
+
 test('All 7 AI/LLM Assembly mechanisms build >= 25 real parts, pass BlueprintSheets, and obey math/motion invariants', () => {
   for (const bp of ALL_AI_BLUEPRINTS) {
     assertBlueprintContacts(bp);
+    assert.deepEqual(validateBlueprintSheetJson(bp), []);
   }
   const summary = assertAllAiMechanisms();
   assert.equal(summary.length, 7);

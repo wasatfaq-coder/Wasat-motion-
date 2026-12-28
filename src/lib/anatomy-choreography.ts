@@ -233,106 +233,106 @@ export function verifyRealViewAngleCut(
 export interface SceneAnatomyRef {
   /** Exact plate filename in styles/anatomy/refs/. */
   ref: string;
-  /** Visual class matched by the reference plate. */
-  category: 'cutaway-mechanism' | 'dial-gears' | 'isometric-platform' | 'layered-panel' | 'signal-flow';
-  /** Why this plate is the closest Anatomy benchmark for this scene. */
+  /** Visual class of what is actually visible in the reference plate. */
+  category: 'cutaway-mechanism' | 'dial-gears' | 'isometric-platform' | 'layered-panel' | 'signal-flow' | 'character-staging' | 'mechanical-linkage';
+  /** Observed plate content, intended visual comparison and explicit limit; not a semantic or mechanical approval. */
   rationale: string;
 }
 
 /**
- * Grounded per-scene mapping to real Anatomy reference plates (styles/anatomy/refs/AnatomyUniversal-*.png)
- * informed by docs/art-core-review.md instead of one generic plate for every scene.
+ * Per-scene mapping based on the actual internal PNG plates and production-scenes.json.
+ * These are visual analogues, not the original Anatomy films or proofs of scene semantics.
  */
 export const SCENE_ANATOMY_REFS: Readonly<Record<string, Readonly<Record<string, SceneAnatomyRef>>>> = {
   'gpu-how': {
     'scene-01': {
-      ref: 'AnatomyUniversal-13.png',
+      ref: 'AnatomyUniversal-14.png',
       category: 'layered-panel',
-      rationale: 'Panel framing, clean line weights, and focused reticle hierarchy.',
+      rationale: 'Monitor on a stand with a bar chart: compare screen thickness, support and coral contrast. Limit: no mountain mesh or reticle is shown.',
     },
     'scene-02': {
-      ref: 'AnatomyUniversal-20.png',
+      ref: 'AnatomyUniversal-19.png',
       category: 'cutaway-mechanism',
-      rationale: 'Isometric cutaway assembly, exploded shroud clearance, and inner die depth.',
+      rationale: 'Cabinet with a partly withdrawn drawer and visible internal compartments: compare separated layers and occlusion. Limit: not a GPU, chip or verified electronics layout.',
     },
     'scene-03': {
-      ref: 'AnatomyUniversal-20.png',
-      category: 'cutaway-mechanism',
-      rationale: 'Isometric 3D vertex/edge/face assembly with crisp normal vector hierarchy.',
+      ref: 'AnatomyUniversal-6.png',
+      category: 'isometric-platform',
+      rationale: 'Cluster of rounded blocks with a coral appendage: compare separation of 3D volumes and silhouette. Limit: no triangular mesh, vertices or normal vectors are depicted.',
     },
     'scene-04': {
       ref: 'AnatomyUniversal-18.png',
       category: 'layered-panel',
-      rationale: 'Crisp grid thickness, subtle internal seams, and active cell contrast.',
+      rationale: 'Keypad-like array of individually outlined cells: compare cell borders, gaps and accent contrast. Limit: no rasterization or pixel-center rule is shown.',
     },
     'scene-05': {
-      ref: 'AnatomyUniversal-16.png',
-      category: 'signal-flow',
-      rationale: 'Parallel directional route markers and trajectory readability.',
+      ref: 'AnatomyUniversal-5.png',
+      category: 'mechanical-linkage',
+      rationale: 'Linear mechanical rail with several mounted components: compare route readability and separation of linked parts. Limit: no parallel GPU lanes or actual computation is depicted.',
     },
     'scene-06': {
       ref: 'AnatomyUniversal-18.png',
       category: 'layered-panel',
-      rationale: 'Tonal planes and clean directional lighting steps.',
+      rationale: 'Array of raised cells with different tonal faces: compare light and dark face separation and restrained accents. Limit: no shader or lighting calculation is demonstrated.',
     },
     'scene-07': {
-      ref: 'AnatomyUniversal-2.png',
-      category: 'isometric-platform',
-      rationale: 'Balanced framing, clear coral focal cue, and final readout legibility.',
+      ref: 'AnatomyUniversal-14.png',
+      category: 'layered-panel',
+      rationale: 'Monitor on a stand displaying a bar chart: compare stable device silhouette, contact and final high-contrast readout, as in scene-01. Limit: no frame buffer transfer or new camera frame is proved.',
     },
   },
   'majority-why': {
     'scene-01': {
-      ref: 'AnatomyUniversal-4.png',
-      category: 'isometric-platform',
-      rationale: 'Grounded isometric platform slabs, edges, and clear spatial staging.',
+      ref: 'AnatomyUniversal-12.png',
+      category: 'character-staging',
+      rationale: 'Two spaced groups of small standing figures: compare group separation and individual readability. Limit: no fork or choice between paths is shown.',
     },
     'scene-02': {
-      ref: 'AnatomyUniversal-4.png',
-      category: 'isometric-platform',
-      rationale: 'Walkway depth separation and figure-to-floor contact clarity.',
+      ref: 'AnatomyUniversal-11.png',
+      category: 'character-staging',
+      rationale: 'Compact group of standing figures with one coral figure: compare attention hierarchy and figure-to-ground contact. Limit: no route cue, question card or walking phase is demonstrated.',
     },
     'scene-03': {
-      ref: 'AnatomyUniversal-14.png',
-      category: 'cutaway-mechanism',
-      rationale: 'Physical mechanical barrier, lever console, and coupled linkage framing.',
+      ref: 'AnatomyUniversal-11.png',
+      category: 'character-staging',
+      rationale: 'Grouped figures with one highlighted person: compare isolation of the focal person against bystanders. Limit: no social pressure, card rejection or physical barrier is demonstrated.',
     },
     'scene-04': {
-      ref: 'AnatomyUniversal-13.png',
+      ref: 'AnatomyUniversal-1.png',
       category: 'layered-panel',
-      rationale: 'Side-by-side schematic comparison cards and disciplined typography.',
+      rationale: 'Repeated upright bars on a shared base, one bar in coral: compare ordered lanes and restrained emphasis. Limit: no informational or normative motive is encoded in the plate.',
     },
     'scene-05': {
-      ref: 'AnatomyUniversal-14.png',
-      category: 'cutaway-mechanism',
-      rationale: 'Lever actuation, signal conduit release, and open barrier gate clearance.',
+      ref: 'AnatomyUniversal-12.png',
+      category: 'character-staging',
+      rationale: 'Separated groups of figures on a shared ground: compare spacing and visually distinct silhouettes. Limit: no independent path choice, lever or gate is demonstrated.',
     },
   },
   'time-why': {
     'scene-01': {
       ref: 'AnatomyUniversal-17.png',
       category: 'isometric-platform',
-      rationale: 'Street/table isometric planes, crisp shadows, and focal object scale.',
+      rationale: 'Tabletop with upright apparatus and supported legs: compare perspective, edges, contact and focal scale. Limit: no street, bakery shutter or synchronized clocks are shown.',
     },
     'scene-02': {
-      ref: 'AnatomyUniversal-18.png',
+      ref: 'AnatomyUniversal-10.png',
       category: 'layered-panel',
-      rationale: 'Repeating strip elements, thickness hierarchy, and compression clarity.',
+      rationale: 'Slatted rectangular panel with a single coral item: compare repeated strip spacing and restrained emphasis. Limit: no film strip, memory trace or compression action is demonstrated.',
     },
     'scene-03': {
-      ref: 'AnatomyUniversal-13.png',
+      ref: 'AnatomyUniversal-14.png',
       category: 'layered-panel',
-      rationale: 'Quantitative bar contrast and legible value spacing at 360x640.',
+      rationale: 'Monitor with contrasting upright bars: compare chart contrast and clean separation. Limit: no survey values, statistical inference or measured 360x640 readability is established by the plate.',
     },
     'scene-04': {
       ref: 'AnatomyUniversal-18.png',
       category: 'layered-panel',
-      rationale: 'Structured 12-month grid comparison with restrained coral accents.',
+      rationale: 'Regular array of square raised cells: compare grid spacing and contrast. Limit: no 12-month calendar or scientific hypothesis is present.',
     },
     'scene-05': {
-      ref: 'AnatomyUniversal-5.png',
-      category: 'dial-gears',
-      rationale: 'Precision dial indicator, meshing involute gears, and detail lens clarity.',
+      ref: 'AnatomyUniversal-2.png',
+      category: 'mechanical-linkage',
+      rationale: 'Balance-type apparatus with supported and suspended components: compare instrument silhouette, structural supports and restrained accents. Limit: no clock dial or meshing gears are present; their geometry requires independent review.',
     },
   },
 };

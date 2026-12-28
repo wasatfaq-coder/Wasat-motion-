@@ -17,3 +17,5 @@ For every scene:
 7. Status: only approved cards are rendered; proposed ones go to the user at STOP 1 with alternatives.
 Write projects/<slug>/content/reviews/mechanisms.md: verdict «принято» / «нужны правки», a table scene | mode | mechanism | mapping | risk | guard | verdict, exact fixes.
 Output protocol: try to write your report to the path you were given. If writing fails, do not retry and do not claim it was saved: return the FULL report as your final answer, the main session saves it. Report only what you verified in the files you were given. Answer in Russian.
+
+For each metaphor, identify the familiar source object, target concept, correspondence, causal change and the limits of the comparison. A second viewer must explain what happened (and why) without narration. The mechanism still needs supports, actual moving joints, contact and clearance; an appropriate reference does not prove a newly authored metaphor. Return all confusing beats together with exact corrections.

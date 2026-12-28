@@ -87,6 +87,25 @@ test('all three productions use complete plans and monotone, seekable clocks in 
     const partial = structuredClone(tl);
     partial.scenes[0].beats.pop();
     assert.throws(() => checkInventory(partial, script), /event/);
+    // The rendering plan and shortened timeline can agree while silently losing
+    // the authored result hold. Compare against the independent script inventory.
+    const shortened = structuredClone(tl);
+    const shortenedPlan = structuredClone(plan);
+    const last = shortened.scenes.at(-1)!;
+    last.durationInFrames -= 6;
+    last.pages.at(-1)!.endFrame -= 6;
+    for (const word of last.pages.at(-1)!.words) word.endFrame -= 6;
+    shortened.totalFrames -= 6;
+    shortenedPlan.beats.at(-1)!.endSeconds -= 6 / tl.fps;
+    shortenedPlan.beats.at(-1)!.holdFrame -= 6;
+    assert.doesNotThrow(() => compileEventBoard(shortened, shortenedPlan, refs));
+    assert.throws(() => checkInventory(shortened, script), /authored silent duration/);
+    assert.throws(() => checkInventory({...tl, fps: 30}, script), /frame rate/);
+    assert.throws(() => checkInventory(tl, {...script, fps: 30}), /frame rate/);
+    const detached = structuredClone(plan);
+    detached.beats[0].witnesses[0].box = [48, 510, 108, 570];
+    detached.beats[0].actionBox = [600, 750, 750, 950];
+    assert.throws(() => compileEventBoard(tl, detached, refs), /detached from named witness/);
     const board = compileEventBoard(tl, plan, refs);
     scenes += board.cards.length;
     anchors += board.actions.length;

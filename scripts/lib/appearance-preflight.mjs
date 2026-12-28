@@ -39,6 +39,26 @@ function pngDigest(file,inspect){
  inspect(p);
  return {sha256:digestFile(file),pixelSha256:createHash('sha256').update(p).digest('hex')};
 }
+// Both pack writer and verifier use the same digest, including every selected
+// comparison plate. The legacy one-plate format is retained only when no
+// per-scene reference contract applies. A hash binds evidence, not visual truth.
+export function appearanceEvidenceSha({root,slug,selection,frames,sceneIds,requireSceneRefs=false}){
+ const refDir=path.resolve(root,'styles','anatomy','refs');
+ const namedRef=ref=>{
+  reject(typeof ref==='string'&&/^AnatomyUniversal-\d+\.png$/.test(ref),'compare with a named Anatomy reference frame from the kit');
+  return digestFile(own(refDir,ref));
+ };
+ const base=[slug,selection.author,selection.styleReference,namedRef(selection.styleReference),frames];
+ const refs=selection.sceneReferences;
+ if(refs===undefined&&!requireSceneRefs)return sha(base);
+ reject(refs&&typeof refs==='object'&&!Array.isArray(refs)&&Object.keys(refs).length===sceneIds.length&&sceneIds.every(id=>Object.hasOwn(refs,id)),'every timed scene needs an individually selected reference');
+ const plates=sceneIds.map(id=>{
+  const r=refs[id];
+  reject(r&&r.isFallback===false&&typeof r.category==='string'&&r.category.trim()&&concrete(r.rationale),'scene '+id+' needs a specific reference rationale (not a fallback)');
+  return [id,r.ref,r.category,r.rationale,namedRef(r.ref)];
+ });
+ return sha([...base,plates]);
+}
 export function appearancePolicy(register){
  return productionFlowPolicy(register) || register?.appearancePolicyVersion!==undefined || register?.appearancePreflight?.required===true;
 }
@@ -104,11 +124,9 @@ export function verifyAppearance(root,slug,{identityOnly=false,includeWitnesses=
  }).sort((a,b)=>a.frame-b.frame);
  reject([...shots.keys()].every(id=>counts.has(id))&&[...counts.values()].every(n=>n<=12),'each scene needs 1–12 decoded witnesses');
  art?.complete();
- const style=own(path.resolve(root,'styles','anatomy','refs'),selection.styleReference??'');
- reject(/^AnatomyUniversal-\d+\.png$/.test(selection.styleReference??''),'compare with a named Anatomy reference frame from the kit');
  const composition=pascalOf(slug)+'Main';
  const sourceSha256=sha([fingerprintFrameSource({root,composition,timeline:tl,witnesses:[]}),reg,plan]);
- const evidenceSha256=sha([slug,author,selection.styleReference,digestFile(style),frames]);
+ const evidenceSha256=appearanceEvidenceSha({root,slug,selection,frames,sceneIds:[...shots.keys()],requireSceneRefs:reg.extendedQA?.required===true});
  const identity={version:1,topic:slug,sourceSha256,evidenceSha256,...(predecessorsSha256?{predecessorsSha256}:{})};
  if(identityOnly)return {...identity,frames};
  const review=read(path.join(t.content,'reviews','appearance.json'));

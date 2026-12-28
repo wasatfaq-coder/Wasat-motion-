@@ -32,6 +32,7 @@ import {openBrowser, renderMedia, renderStill, selectComposition} from '@remotio
 import {findBrowser} from './lib/browser.mjs';
 import {argOf, pascalOf} from './lib/topic.mjs';
 import {digestFile, fingerprintFrameSource} from './lib/frame-determinism.mjs';
+import {appearanceEvidenceSha} from './lib/appearance-preflight.mjs';
 import {inspectProductionPilot} from './lib/production-pilot-media.mjs';
 
 const TOPIC_CONFIGS = {
@@ -235,7 +236,6 @@ async function processTopic(root, slug, serveUrl, browser, chromeMode) {
     styleReference: cfg.styleReference,
     frames: rawFrames,
   };
-  fs.writeFileSync(path.join(appearanceDir, 'frames.json'), JSON.stringify(selection, null, 2) + '\n');
 
   // 4. Verify PNG decodes + uniqueness and compute exact appearance-preflight hashes
   const seenPixels = new Set();
@@ -250,18 +250,16 @@ async function processTopic(root, slug, serveUrl, browser, chromeMode) {
     })
     .sort((a, b) => a.frame - b.frame);
 
-  const stylePath = path.resolve(root, 'styles', 'anatomy', 'refs', cfg.styleReference);
   const sourceSha256 = shaJson([
     fingerprintFrameSource({root, composition: compId, timeline, witnesses: []}),
     register,
     plan,
   ]);
-  const evidenceSha256 = shaJson([slug, author, cfg.styleReference, digestFile(stylePath), hashedFrames]);
 
   const choreoMod = await tsImport(pathToFileURL(path.resolve(root, 'src/lib/anatomy-choreography.ts')).href, import.meta.url);
   const sceneRefPairs = timeline.scenes.map((s, idx) => {
     const info = choreoMod.sceneAnatomyRefFor(slug, s.id);
-    if (!info?.ref) {
+    if (!info?.ref || info.isFallback) {
       throw new Error(`${slug}/${s.id}: missing per-scene Anatomy reference`);
     }
     const refFile = path.resolve(root, 'styles', 'anatomy', 'refs', info.ref);
@@ -270,6 +268,10 @@ async function processTopic(root, slug, serveUrl, browser, chromeMode) {
     }
     return {scene: s.id, ref: info.ref, category: info.category, rationale: info.rationale, sceneFile: resultFiles[idx], refFile};
   });
+
+  selection.sceneReferences = Object.fromEntries(sceneRefPairs.map(p=>[p.scene,{ref:p.ref,category:p.category,rationale:p.rationale,isFallback:false}]));
+  const evidenceSha256=appearanceEvidenceSha({root,slug,selection,frames:hashedFrames,sceneIds:timeline.scenes.map(s=>s.id),requireSceneRefs:true});
+  fs.writeFileSync(path.join(appearanceDir, 'frames.json'), JSON.stringify(selection, null, 2) + '\n');
 
   // 5. Write PENDING appearance.template.json (NEVER sign appearance.json as author!)
   const appearanceTemplate = {
@@ -387,7 +389,6 @@ async function refreshSheetsOnly(root, slug) {
   const contentDir = path.resolve(root, 'projects', slug, 'content');
   const timelinePath = path.resolve(root, 'src', 'projects', slug, 'data', 'timeline.json');
   const appearanceDir = path.join(contentDir, 'reviews', 'appearance-frames');
-  const tplPath = path.join(contentDir, 'reviews', 'appearance.template.json');
   const outDir = path.resolve(root, 'out', slug);
   const sheetPath = path.join(outDir, 'appearance-contact-sheet.png');
 
@@ -395,7 +396,7 @@ async function refreshSheetsOnly(root, slug) {
   const choreoMod = await tsImport(pathToFileURL(path.resolve(root, 'src/lib/anatomy-choreography.ts')).href, import.meta.url);
   const sceneRefPairs = timeline.scenes.map((s) => {
     const info = choreoMod.sceneAnatomyRefFor(slug, s.id);
-    if (!info?.ref) throw new Error(`${slug}/${s.id}: missing per-scene Anatomy reference`);
+    if (!info?.ref || info.isFallback) throw new Error(`${slug}/${s.id}: missing per-scene Anatomy reference`);
     const refFile = path.resolve(root, 'styles', 'anatomy', 'refs', info.ref);
     if (!fs.existsSync(refFile)) throw new Error(`${slug}/${s.id}: Anatomy reference not found: ${refFile}`);
     const sceneFile = path.join(appearanceDir, `${s.id}-result.png`);
@@ -405,12 +406,8 @@ async function refreshSheetsOnly(root, slug) {
 
   buildPairedContactSheet(sceneRefPairs, sheetPath);
 
-  const tpl = JSON.parse(fs.readFileSync(tplPath, 'utf8'));
-  tpl.guide.sceneReferences = Object.fromEntries(
-    sceneRefPairs.map((p) => [p.scene, {ref: `styles/anatomy/refs/${p.ref}`, category: p.category, rationale: p.rationale}])
-  );
-  fs.writeFileSync(tplPath, JSON.stringify(tpl, null, 2) + '\n');
-
+  // A contact sheet refresh may show old rendered stills. Never rebind the
+  // appearance receipt or its source fingerprint to an unrendered revision.
   return {topic: slug, contactSheet: sheetPath, pairs: sceneRefPairs.map((p) => `${p.scene}:${p.ref}`)};
 }
 

@@ -196,6 +196,14 @@ test('extended QA: plan view-cut validator rejects fake zoom and per-scene Anato
   const refAudit = auditSceneAnatomyRefs(map, refsDir);
   assert.equal(refAudit.count, 17);
   assert.equal(refAudit.defects.length, 0);
+  // Every internal reference has a human-readable limit rather than claiming that
+  // the plate proves the scene's mechanism, facts or motion.
+  for (const info of Object.values(map)) assert.match(info.rationale, /Limit: .+/);
+  assert.equal(sceneAnatomyRefFor('majority-why', 'scene-03').ref, 'AnatomyUniversal-11.png');
+  assert.equal(sceneAnatomyRefFor('majority-why', 'scene-05').ref, 'AnatomyUniversal-12.png');
+  assert.equal(sceneAnatomyRefFor('time-why', 'scene-05').category, 'mechanical-linkage');
+  assert.match(sceneAnatomyRefFor('time-why', 'scene-05').rationale, /no clock dial or meshing gears/);
+  assert.equal(sceneAnatomyRefFor('time-why', 'scene-03').ref, 'AnatomyUniversal-14.png');
 });
 
 test('extended QA: windowsFromTimeline extracts real silent caption pages (scene.pages) with startFrame/endFrame', () => {

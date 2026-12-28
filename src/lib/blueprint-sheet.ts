@@ -1,7 +1,8 @@
 /**
- * Pure TypeScript Blueprint Sheet contract & geometric contact validator.
+ * Pure TypeScript Blueprint Sheet contract & contact-coordinate validator.
  * Define dimensions, mount hierarchy, and shared contact ports BEFORE writing
- * Assembly geometry so two touching parts cannot drift apart silently.
+ * Assembly geometry to catch gaps and out-of-envelope points in the declaration.
+ * Surface contact requires per-part poses/geometry and runtime review; dimensions alone cannot prove it.
  * Zero React/DOM dependencies; safe for node:test / tsx --test.
  */
 
@@ -29,6 +30,7 @@ export interface BlueprintContactSpec {
   id: string;
   fromPart: string;
   toPart: string;
+  // Absolute Assembly world XYZ: centred X/Y, Z above the ground.
   fromPoint: Point3;
   toPoint: Point3;
   tolerance?: number;
@@ -61,15 +63,28 @@ export function pointDistance3(a: Point3, b: Point3): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
+function validPoint3(p: unknown): p is Point3 {
+  return Array.isArray(p) && p.length === 3 && p.every((v) => typeof v === 'number' && Number.isFinite(v));
+}
+
+// Bounding box checks the assembly envelope, not the surface of an individual part.
+function inAssemblyBounds(p: unknown, bounds: BlueprintSheet['bounds']): boolean {
+  const {width, depth, height} = bounds;
+  return validPoint3(p) && [width, depth, height].every((v) => Number.isFinite(v) && v > 0) &&
+    Math.abs(p[0]) <= width / 2 + 1e-8 && Math.abs(p[1]) <= depth / 2 + 1e-8 &&
+    p[2] >= -1e-8 && p[2] <= height + 1e-8;
+}
+
 export function checkBlueprintContacts(sheet: BlueprintSheet): BlueprintContactCheck[] {
   return sheet.contacts.map((c) => {
-    const distance = pointDistance3(c.fromPoint, c.toPoint);
-    const tolerance = c.tolerance ?? 0.25;
+    const distance = validPoint3(c.fromPoint) && validPoint3(c.toPoint) ? pointDistance3(c.fromPoint, c.toPoint) : NaN;
+    const tolerance = c.tolerance === undefined ? 0.25 : c.tolerance;
     return {
       id: c.id,
       distance,
       tolerance,
-      ok: Number.isFinite(distance) && distance <= tolerance,
+      ok: Number.isFinite(distance) && Number.isFinite(tolerance) && tolerance >= 0 && distance <= tolerance &&
+        inAssemblyBounds(c.fromPoint, sheet.bounds) && inAssemblyBounds(c.toPoint, sheet.bounds),
     };
   });
 }
@@ -114,8 +129,19 @@ export function validateBlueprintIntegrity(sheet: BlueprintSheet): string[] {
     if (!partIds.has(c.toPart)) {
       issues.push(`BlueprintSheet(${sheet.objectId}): contact "${c.id}" references unknown toPart "${c.toPart}"`);
     }
+    const tol = c.tolerance === undefined ? 0.25 : c.tolerance;
+    if (!validPoint3(c.fromPoint) || !validPoint3(c.toPoint)) {
+      issues.push(`BlueprintSheet(${sheet.objectId}): contact "${c.id}" must contain finite numeric XYZ points`);
+      continue;
+    }
+    if (!Number.isFinite(tol) || tol < 0) {
+      issues.push(`BlueprintSheet(${sheet.objectId}): contact "${c.id}" requires a finite nonnegative tolerance`);
+      continue;
+    }
+    if (!inAssemblyBounds(c.fromPoint, sheet.bounds) || !inAssemblyBounds(c.toPoint, sheet.bounds)) {
+      issues.push(`BlueprintSheet(${sheet.objectId}): contact "${c.id}" outside Assembly bounds (centred X/Y; ground Z)`);
+    }
     const d = pointDistance3(c.fromPoint, c.toPoint);
-    const tol = c.tolerance ?? 0.25;
     if (!Number.isFinite(d) || d > tol) {
       issues.push(
         `BlueprintSheet(${sheet.objectId}): contact "${c.id}" gap ${d.toFixed(3)} exceeds tolerance ${tol.toFixed(3)}`,

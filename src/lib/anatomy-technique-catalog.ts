@@ -1,4 +1,4 @@
-import {evaluateChoreography} from './anatomy-choreography';
+import {evaluateChoreography, evaluateMatchCut} from './anatomy-choreography';
 import {cascadeConfig, cascadePose} from './anatomy-cascade';
 import {cutawayConfig, cutawayFrameLayout, cutawayState} from './anatomy-cutaway';
 import {compileSemanticTransition, semanticTransitionAt} from './anatomy-semantic-transition';
@@ -120,6 +120,17 @@ export const ANATOMY_TECHNIQUES = [
     verification: 'The unchanged 8 remains fully visible; 24 becomes 32 under one stable ID.',
     frames: 151, fps: 60,
     sample: (frame: number) => semanticTransitionAt(semanticPlan, frame / 60),
+  },
+  {
+    id: 'shared-anchor-match-cut',
+    purpose: 'Pass a single tracked silhouette between two artwork versions at shared geometry.',
+    when: 'Both versions represent the same object and share an aligned interpolated rectangle.',
+    avoid: 'Not an arbitrary shape morph; both drawings must align to the shared geometry and be visually reviewed.',
+    implementation: 'src/lib/anatomy-choreography.ts',
+    verification: 'One fully opaque owner at every frame; interpolated center and dimensions stay continuous.',
+    frames: 61, fps: 60,
+    sample: (frame: number) => evaluateMatchCut({cx: 540, cy: 960, w: 200, h: 160, rx: 12},
+      {cx: 546, cy: 964, w: 210, h: 168, rx: 16}, frame / 60),
   },
   {
     id: 'exclusive-meaning-handover',

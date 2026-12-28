@@ -180,6 +180,21 @@ test('JSON and TS contact-coordinate checks reject aligned points outside Assemb
     contacts: [{id: 'seat', fromPart: 'top', toPart: 'base', mode: 'seat', fromPoint: [0, 0, 2], toPoint: [0, 0, 2], tolerance: 0.1}],
   };
   assert.deepEqual(validateBlueprintSheetJson(valid), []);
+  for (const malformed of [
+    {...valid, units: 'meters'}, {...valid, sources: []}, {...valid, kind: 'unknown'},
+    {...valid, parts: [{...valid.parts[0], dimensions: [1, 2]}, valid.parts[1]]},
+    {...valid, parts: [...valid.parts, valid.parts[0]]},
+    {...valid, contacts: [...valid.contacts, valid.contacts[0]]},
+    {...valid, parts: [...valid.parts, {id: 'loop', mount: 'loop', dimensions: [1, 1, 1], purpose: 'bad'}]},
+    {...valid, contacts: [{...valid.contacts[0], fromPart: 'base'}]},
+    {...valid, contacts: [{...valid.contacts[0], mode: 'fake'}]},
+    {...valid, parts: [null]}, {...valid, contacts: [null]},
+  ]) {
+    const jsonIssues = validateBlueprintSheetJson(malformed);
+    assert.ok(jsonIssues.length > 0);
+    assert.deepEqual(validateBlueprintIntegrity(malformed as unknown as BlueprintSheet), jsonIssues);
+  }
+
   assert.deepEqual(validateBlueprintIntegrity(valid), []);
   assert.equal(assertBlueprintContacts(valid)[0].ok, true);
   for (const point of [[1000, 1000, 1000], [10.01, 0, 2], [0, -8.01, 2], [0, 0, -0.01], [0, 0, 12.01]] as const) {

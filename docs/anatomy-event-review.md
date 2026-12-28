@@ -37,3 +37,22 @@ npm run review:extended -- --topic gpu-how --video out/gpu-how/animatic.mp4 --ou
 Использованы идеи общей шкалы событий из [claude-motion](https://github.com/us3ruseruseruser200/claude-motion), раскадровки из [animate](https://github.com/cth9191/animate), непрерывности объекта из [product-launch-motion](https://github.com/AbubakrChan/product-launch-motion), звуковых пиков из [claude-motion-design](https://github.com/howseen-ai/claude-motion-design) и постановки движения из [Motion Design Skill](https://github.com/LottieFiles/motion-design-skill). Реализация использует имеющиеся Remotion, SVG и FFmpeg.
 
 Для выбора готовых постановочных инструментов см. [каталог исполняемых приёмов](anatomy-technique-catalog.md). Он содержит реальный код и тесты, но не заменяет авторскую сцену, физическую проверку и независимый просмотр.
+
+### Локальные проверки посадки и предложения SFX
+
+- `validateBlueprintIntegrity` и JSON-проверка используют один декларативный
+  валидатор. Дополнительно `verifyBlueprintSeatsAtSnapshot(sheet, assembly, bindings)`
+  проверяет только `seat` по реальным именованным телам, противоположным нормалям
+  и материалу на обеих сторонах точки. Обязательно передавайте уже построенную
+  геометрию в нужной позе; неподтверждённые моды, SVG-переносы и отсутствие
+  привязки не являются доказательством контакта. Тест на существующем механизме:
+  `node --import tsx --test scripts/selftest-blueprint-seat-contact.test.ts`.
+  Это локальная техническая проверка, не автоматический допуск всех сцен.
+- `node scripts/propose-event-sfx.mjs --plan <directing-plan.json> [--requests <array.json>]`
+  предлагает локальные эффекты только для явных запросов автора
+  `{id,beatId,phase,effect,reason,material?}`. Время определяется действием
+  или результатом существующего события. SHA-256 и CC0 сверяются с локальным
+  файлом и манифестом; новые эффекты не генерируются. `gap` при отсутствии
+  материала не допускает случайную подмену; предупреждение повтора не
+  заменяет эффект самостоятельно. Результат требует подбора и прослушивания
+  звукорежиссёром, проверки пика и сведения существующими инструментами.

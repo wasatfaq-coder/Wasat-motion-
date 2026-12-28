@@ -131,12 +131,20 @@ export interface MatchCutState {
   rx: number;
   x: number;
   y: number;
-  /** Uniform scale relative to `from` width. */
+  /** Per-axis scale relative to the outgoing rectangle. */
   scaleX: number;
   scaleY: number;
-  /** Opacity cross-handover preserving one legible silhouette (never two ghosted duplicates). */
+  /** Exactly one owner is fully visible; both versions must use the interpolated geometry. */
   fromOpacity: number;
   toOpacity: number;
+}
+
+function assertMatchCutRect(rect: MatchCutRect): void {
+  if (![rect.cx, rect.cy, rect.w, rect.h, rect.rx ?? 0].every(Number.isFinite) ||
+      rect.w <= 0 || rect.h <= 0 || (rect.rx ?? 0) < 0 ||
+      (rect.rx ?? 0) > Math.min(rect.w, rect.h) / 2) {
+    throw new Error('Invalid Match Cut rectangle');
+  }
 }
 
 /**
@@ -144,6 +152,9 @@ export interface MatchCutState {
  * incoming anchor of scene N+1. Ensures continuous position, size, and single-silhouette handover.
  */
 export function evaluateMatchCut(from: MatchCutRect, to: MatchCutRect, progress: number): MatchCutState {
+  assertMatchCutRect(from);
+  assertMatchCutRect(to);
+  if (!Number.isFinite(progress)) throw new Error('Invalid Match Cut progress');
   const t = snap(clamp01(progress));
   const cx = lerp(from.cx, to.cx, t);
   const cy = lerp(from.cy, to.cy, t);
@@ -160,8 +171,10 @@ export function evaluateMatchCut(from: MatchCutRect, to: MatchCutRect, progress:
     y: cy - h / 2,
     scaleX: w / Math.max(1e-6, from.w),
     scaleY: h / Math.max(1e-6, from.h),
-    fromOpacity: clamp01(1 - t * 1.8),
-    toOpacity: clamp01((t - 0.35) / 0.65),
+    // A crossfade between two drawings can create ghosting or dim the hero.
+    // Switch ownership at the shared geometry, not the position/scale.
+    fromOpacity: t < 0.5 ? 1 : 0,
+    toOpacity: t < 0.5 ? 0 : 1,
   };
 }
 
@@ -174,8 +187,14 @@ export function assertMatchCutContinuity(
   incoming: MatchCutRect,
   opts: {maxCenterDeltaPx?: number; maxSizeRatio?: number} = {},
 ): {centerDeltaPx: number; sizeRatio: number} {
+  assertMatchCutRect(outgoing);
+  assertMatchCutRect(incoming);
   const maxCenterDeltaPx = opts.maxCenterDeltaPx ?? 16;
   const maxSizeRatio = opts.maxSizeRatio ?? 1.25;
+  if (!Number.isFinite(maxCenterDeltaPx) || maxCenterDeltaPx < 0 ||
+      !Number.isFinite(maxSizeRatio) || maxSizeRatio < 1) {
+    throw new Error('Invalid Match Cut tolerances');
+  }
   const centerDeltaPx = Math.hypot(incoming.cx - outgoing.cx, incoming.cy - outgoing.cy);
   const sizeRatio = Math.max(
     incoming.w / Math.max(1e-6, outgoing.w),

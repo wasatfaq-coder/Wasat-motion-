@@ -9,7 +9,7 @@ const {cutawayConfig, cutawayState, cutawayFrameLayout, assertViewCutContinuity,
   await tsImport('../src/lib/anatomy-cutaway.ts', import.meta.url);
 
 const ids = ANATOMY_TECHNIQUES.map((entry) => entry.id);
-assert.equal(ids.length, 9);
+assert.equal(ids.length, 10);
 assert.equal(new Set(ids).size, ids.length);
 assert.throws(() => anatomyTechniqueById('unknown'), /Unknown Anatomy technique/);
 
@@ -25,6 +25,15 @@ for (const e of ANATOMY_TECHNIQUES) {
 }
 
 const trace = (id) => Array.from({length: anatomyTechniqueById(id).frames}, (_, f) => sample(id, f));
+const cut = trace('shared-anchor-match-cut');
+assert.equal(cut[0].fromOpacity, 1);
+assert.equal(cut.at(-1).toOpacity, 1);
+for (let i = 0; i < cut.length; i++) {
+  const s = cut[i];
+  assert.equal(s.fromOpacity + s.toOpacity, 1);
+  assert.equal(s.fromOpacity * s.toOpacity, 0);
+  if (i > 0) assert.ok(s.cx >= cut[i - 1].cx && s.cx - cut[i - 1].cx < 1);
+}
 const settled = trace('rigid-settle');
 assert.equal(settled[0].main, 0);
 assert.equal(settled.at(-1).main, 1);
@@ -91,4 +100,4 @@ assert.deepEqual(front.at(-1), {near: 1, far: 1});
 assert.ok(front.some((p) => p.near > 0 && p.far === 0));
 assert.ok(front.every((p) => p.near >= p.far));
 
-console.log('Anatomy technique catalogue: 9 executable examples, exact endpoint/causality checks and out-of-order probes passed.');
+console.log(`Anatomy technique catalogue: ${ids.length} executable examples, exact endpoint/causality checks and out-of-order probes passed.`);

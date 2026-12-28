@@ -70,6 +70,19 @@ test('match cut: continuous anchor passes, jumped anchor fails', () => {
   assert.ok(ok.centerDeltaPx < 10);
   const mid = evaluateMatchCut(a, b, 0.5);
   assert.ok(mid.cx > 540 && mid.cx < 546);
+  for (let frame = 0; frame <= 60; frame++) {
+    const state = evaluateMatchCut(a, b, frame / 60);
+    assert.equal(state.fromOpacity + state.toOpacity, 1, 'never dim the shared hero');
+    assert.equal(state.fromOpacity * state.toOpacity, 0, 'never show both owners');
+  }
+  assert.equal(evaluateMatchCut(a, b, 0).fromOpacity, 1);
+  assert.equal(evaluateMatchCut(a, b, 1).toOpacity, 1);
+  for (const invalid of [{...a, cx: NaN}, {...a, w: 0}, {...a, h: -1}, {...a, rx: 1000}]) {
+    assert.throws(() => evaluateMatchCut(invalid, b, 0.5), /Invalid Match Cut/);
+    assert.throws(() => assertMatchCutContinuity(invalid, b), /Invalid Match Cut/);
+  }
+  assert.throws(() => evaluateMatchCut(a, b, NaN), /Invalid Match Cut/);
+  assert.throws(() => assertMatchCutContinuity(a, b, {maxCenterDeltaPx: NaN}), /Invalid Match Cut/);
 
   assert.throws(
     () => assertMatchCutContinuity(a, {cx: 800, cy: 600, w: 200, h: 160}),

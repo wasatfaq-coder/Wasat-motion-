@@ -1,3 +1,5 @@
+import {validateBlueprintDeclaration} from '../../src/lib/blueprint-integrity.mjs';
+
 /**
  * Strict craft honesty & Blueprint Sheet gate (v2).
  * Closes the legacy "mode: schematic + objects: []" escape hatch for NEW topics
@@ -131,70 +133,7 @@ export function validateSchematicHonesty(register, {manifest = null, force = fal
  * Node-side structural validation for a JSON Blueprint Sheet file.
  */
 export function validateBlueprintSheetJson(sheet) {
-  const problems = [];
-  if (!sheet || typeof sheet !== 'object') return ['blueprint: пустой документ'];
-  if (!sheet.objectId || typeof sheet.objectId !== 'string') {
-    problems.push('blueprint: отсутствует objectId');
-  }
-  const b = sheet.bounds ?? {};
-  if (![b.width, b.depth, b.height].every((v) => typeof v === 'number' && Number.isFinite(v) && v > 0)) {
-    problems.push(`blueprint(${sheet.objectId}): bounds.width/depth/height должны быть > 0`);
-  }
-  // The current Blueprint Sheet has dimensions but no per-part pose/surface.
-  // Its contact coordinates are Assembly world coordinates (centred X/Y,
-  // Z measured from the base). Check envelope membership, not surface contact.
-  const boundsValid = [b.width, b.depth, b.height].every((v) => typeof v === 'number' && Number.isFinite(v) && v > 0);
-  const validPoint = (p) => Array.isArray(p) && p.length === 3 && p.every((v) => typeof v === 'number' && Number.isFinite(v));
-  const inBounds = (p) => boundsValid && validPoint(p) && Math.abs(p[0]) <= b.width / 2 + 1e-8 &&
-    Math.abs(p[1]) <= b.depth / 2 + 1e-8 && p[2] >= -1e-8 && p[2] <= b.height + 1e-8;
-  const sources = Array.isArray(sheet.sources) ? sheet.sources : [];
-  const views = new Set(sources.map((s) => s?.view).filter(Boolean));
-  if (sheet.kind === 'real' && views.size < 2) {
-    problems.push(`blueprint(${sheet.objectId}): реальный предмет требует минимум 2 разных ракурса в sources`);
-  }
-  for (const s of sources) {
-    if (String(s?.ref ?? '').includes('.refs-tmp/')) {
-      problems.push(`blueprint(${sheet.objectId}): source "${s.id}" ссылается на .refs-tmp/; укажите первоисточник.`);
-    }
-  }
-  const parts = Array.isArray(sheet.parts) ? sheet.parts : [];
-  const partIds = new Set(parts.map((p) => p?.id).filter(Boolean));
-  if (!parts.some((p) => p?.mount === 'ground')) {
-    problems.push(`blueprint(${sheet.objectId}): нужна хотя бы одна базовая деталь с mount="ground"`);
-  }
-  for (const p of parts) {
-    if (p.mount !== 'ground' && !partIds.has(p.mount)) {
-      problems.push(`blueprint(${sheet.objectId}): деталь "${p.id}" опирается на неизвестный узел "${p.mount}"`);
-    }
-  }
-  const contacts = Array.isArray(sheet.contacts) ? sheet.contacts : [];
-  for (const c of contacts) {
-    if (!partIds.has(c?.fromPart) || !partIds.has(c?.toPart)) {
-      problems.push(`blueprint(${sheet.objectId}): контакт "${c?.id}" ссылается на несуществующую деталь`);
-      continue;
-    }
-    const tol = c.tolerance === undefined ? 0.25 : c.tolerance;
-    if (!validPoint(c.fromPoint) || !validPoint(c.toPoint)) {
-      problems.push(`blueprint(${sheet.objectId}): contact "${c.id}" must contain finite numeric XYZ points`);
-      continue;
-    }
-    if (!Number.isFinite(tol) || tol < 0) {
-      problems.push(`blueprint(${sheet.objectId}): contact "${c.id}" requires a finite nonnegative tolerance`);
-      continue;
-    }
-    if (!inBounds(c.fromPoint) || !inBounds(c.toPoint)) {
-      problems.push(`blueprint(${sheet.objectId}): contact "${c.id}" outside Assembly bounds (centred X/Y; ground Z)`);
-    }
-    const [fx, fy, fz] = c.fromPoint;
-    const [tx, ty, tz] = c.toPoint;
-    const dist = Math.hypot(fx - tx, fy - ty, fz - tz);
-    if (!Number.isFinite(dist) || dist > tol) {
-      problems.push(
-        `blueprint(${sheet.objectId}): зазор контакта "${c.id}" (${dist.toFixed(3)}) превышает допуск ${tol}`,
-      );
-    }
-  }
-  return problems;
+  return validateBlueprintDeclaration(sheet);
 }
 
 /**

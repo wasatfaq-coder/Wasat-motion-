@@ -19,7 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {tsImport} from 'tsx/esm/api';
-import {markPassed, passedBefore} from './lib-cache.mjs';
+import {AUDIT_INPUTS, hashInputs, markPassed, passedBefore} from './lib-cache.mjs';
 import {checkProgression} from './lib/scene-progression.mjs';
 import {atlasProblems} from './lib/atlas-layout.mjs';
 import {retentionProblems} from './lib/retention-plan.mjs';
@@ -148,10 +148,17 @@ const runTsc = () => {
 
 /** run(), but skipped when the inputs are unchanged since the last pass (slow geometry checks; CI has no cache) */
 const runCached = (name, cmd, inputs) => {
-  if (passedBefore(name, inputs)) return add('ok', `${name} (unchanged since the last pass)`);
+  const completeInputs = [...AUDIT_INPUTS, ...inputs];
+  const snapshot = hashInputs(completeInputs, cmd);
+  const cacheKey = `${name}:${crypto.createHash('sha256').update(cmd).digest('hex')}`;
+  if (passedBefore(cacheKey, snapshot)) return add('ok', `${name} (unchanged since the last pass)`);
   const before = out.error.length;
   run(name, cmd);
-  if (out.error.length === before) markPassed(name, inputs);
+  if (out.error.length === before) {
+    if (snapshot && hashInputs(completeInputs, cmd) !== snapshot)
+      add('error', `${name}: inputs changed during the check; rerun against stable sources`);
+    else markPassed(cacheKey, completeInputs, cmd, snapshot);
+  }
 };
 
 // 1) types, lint (warnings are errors too), captions of THIS topic's timeline.

@@ -24,6 +24,7 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - name: provision FFmpeg for MP4 and audio regressions
+        id: provision
         run: |
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
             sudo apt-get update
@@ -32,30 +33,35 @@ jobs:
           ffmpeg -version
           ffprobe -version
       - name: shared Anatomy regressions (story, voice, contacts, exact release, MP4)
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: npm run test:regressions
       - name: live local Chromium render and frame decoding smoke
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: npm run doctor:wasat -- --smoke
-      - run: node scripts/audit.mjs
+      - name: audit shared core
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
+        run: node scripts/audit.mjs
       - name: audit every topic in projects/
-        run: |
-          # audit.mjs --topic checks one topic plus the shared core; without --topic it checks the shared core
-          for d in projects/*/; do
-            [ -d "$d" ] || continue
-            slug=$(basename "$d")
-            echo "== $slug"
-            node scripts/audit.mjs --topic "$slug"
-          done
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
+        run: node scripts/audit-topics.mjs
       - name: line-end checker (core and ordered topics block unanchored lines)
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/lines-check.mjs --selftest
       - name: motion check catches every defect kind on broken inputs (crop, depth, through, air, layout, jerk, pop, seam)
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/motion-check.mjs --selftest
       - name: object lint catches every root cause on broken objects (through, encircled, mount, terminal, fold, self-overlap, owner)
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/object-audit.mjs --selftest
       - name: house style has not drifted (showcase stills against styles/anatomy/refs, no colour but coral)
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/style-check.mjs
       - name: handedness of the kit (right-hand rules must use physCross)
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/handed-check.mjs
       - name: the topic scaffold still compiles and audits clean
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/selftest-new-topic.mjs
       - name: docs/rules is in sync with MASTER_PROMPT_FINAL.md (and the splitter catches stale/missing sections)
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/rules-split.mjs --selftest && node scripts/rules-split.mjs --check

@@ -1,21 +1,20 @@
 # Кулиса в Remotion — проверка SVG и Three.js
 
-Изолированная техническая проба на основе `AnatomyCrank`. Вход находится в этой папке. Обычная точка входа `src/index.ts`, зависимости проекта и правила выпуска не изменены. В производственном рендере по-прежнему действуют [§7](../../docs/rules/07.md), [§9](../../docs/rules/09.md) и [§18](../../docs/rules/18.md).
+Изолированная техническая проба на основе `AnatomyCrank`. Вход находится в этой папке. Обычная точка входа `src/index.ts` и правила выпуска не изменены. Библиотеки для пробы закреплены как devDependencies, общий пространственный слой находится в [render-tools](../render-tools/README.md). В производственном рендере по-прежнему действуют [§7](../../docs/rules/07.md), [§9](../../docs/rules/09.md) и [§18](../../docs/rules/18.md).
 
 Все три композиции использовали Remotion от первого до последнего кадра. За 180 кадров колесо делает один оборот. [crankPose](../../src/lib/anatomy-crank.ts) вычисляет положение пальца, сухаря и ползуна из номера кадра. Подписи и фон берутся из `StudyFrame`. `YokeSvg` рисует исходный механизм. `YokeFront` и `YokeDepth` показывают одну объёмную модель с двух фиксированных сторон. Это стилизованный макет с упрощёнными спицами и опорами. Размеры по глубине выбраны для эксперимента.
 
 ## Повторить в отдельной рабочей копии
 
-Из корня этой ветки с Node.js 24, FFmpeg и FFprobe. Установка без сохранения нужна только для эксперимента. Обычному проекту эти пакеты не требуются. Манифесты четырёх дополнительных пакетов указывают лицензию MIT.
+Из корня этой ветки с Node.js 24, FFmpeg и FFprobe. Пакеты устанавливаются `npm ci`; обычной точке входа они не требуются. Манифесты четырёх дополнительных пакетов указывают лицензию MIT.
 
 ```sh
 npm ci
-npm install --no-save three@0.188.0 @types/three@0.188.0 @react-three/fiber@9.8.2 @remotion/three@4.0.549
 npx tsc -p experiments/drive-depth
 mkdir -p out
 for view in Svg Front Depth; do
   npx remotion render experiments/drive-depth/index.tsx "Yoke$view" "out/$view.mp4" \
-    --concurrency=2 --gl=swiftshader --crf=16 --jpeg-quality=96
+    --concurrency=2 --gl=swangle --crf=16 --jpeg-quality=96
 done
 node experiments/drive-depth/check.mjs out/Svg.mp4 out/Front.mp4 out/Depth.mp4
 ```

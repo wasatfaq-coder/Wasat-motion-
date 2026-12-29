@@ -1,5 +1,5 @@
 import {Composition, registerRoot, useCurrentFrame} from 'remotion';
-import {ThreeCanvas} from '@remotion/three';
+import {SpatialLayer, graphicsRect} from '../render-tools/layers';
 import {FORMAT} from '../../src/theme/format';
 import {SAFE, ZONES} from '../../src/theme/layout';
 import {crank as D, crankPose} from '../../src/lib/anatomy-crank';
@@ -30,17 +30,11 @@ function Trial({view}: {view: View}) {
         )}
       </StudyFrame>
       {view !== 'Svg' && (
-        <div style={{position: 'absolute', top: ZONES.graphicsTop, left: SAFE.left, width, height}}>
-          <ThreeCanvas orthographic width={width} height={height} dpr={1} flat
-            gl={{alpha: true, antialias: true, preserveDrawingBuffer: true}}
-            camera={{position: [0, 0, 1500], zoom: scale, near: 1, far: 3000}}>
-            <group rotation={view === 'Depth' ? [0.19, -0.55, 0, 'XYZ'] : [0, 0, 0]}>
-              <group position={[0, mid - D.axisY, 0]}>
-                <Drive pose={pose} />
-              </group>
-            </group>
-          </ThreeCanvas>
-        </div>
+        <SpatialLayer rect={graphicsRect} view={{zoom: scale, rotation: view === 'Depth' ? [0.19, -0.55, 0] : [0, 0, 0]}}>
+          <group position={[0, mid - D.axisY, 0]}>
+            <Drive pose={pose} />
+          </group>
+        </SpatialLayer>
       )}
     </>
   );

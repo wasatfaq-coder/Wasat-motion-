@@ -7,6 +7,7 @@ import {runAuditBatch} from './lib/audit-batch.mjs';
 
 // The original regression commands, in the same order. No shell chaining that skips later failures.
 export const REGRESSION_COMMANDS = [
+  ["npm", "run", "test:render-tools"],
   ["node", "--test", "scripts/selftest-audit-completeness.mjs"],
   ["npm", "run", "test:events"],
   ["node", "scripts/selftest-anatomy-technique-catalog.mjs"],
@@ -90,6 +91,7 @@ export const FULL_COMMANDS = [
   ["node", "scripts/audit.mjs"],
   ["node", "scripts/audit-topics.mjs", "--kit-ci"],
   ["node", "scripts/doctor-wasat.mjs", "--smoke"],
+  ["node", "scripts/test-render-tools.mjs"],
   ["node", "scripts/lines-check.mjs", "--selftest"],
   ["node", "scripts/motion-check.mjs", "--selftest"],
   ["node", "scripts/object-audit.mjs", "--selftest"],

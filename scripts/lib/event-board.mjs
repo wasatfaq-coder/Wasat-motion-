@@ -1,4 +1,5 @@
 import {execFileSync} from 'node:child_process';
+import {partitionEvents} from './event-partitions.mjs';
 import {scaleBoxToPhone} from './anatomy-directing-audit.mjs';
 import {windowsFromTimeline, GRAPHICS_BAND_360} from './anatomy-qa-extended.mjs';
 import {normalizeSpeechWord as norm, speechWords} from './speech-tokens.mjs';
@@ -56,7 +57,7 @@ export function checkInventory(timeline, script) {
 
 // One named event per scene in the production plan. Smaller cues, captions,
 // sounds and handoffs stay on the same local clock as the rendered artwork.
-export function compileEventBoard(timeline, plan, refs) {
+function compilePartitionBoard(timeline, plan, refs) {
   const {fps, scenes, totalFrames} = timeline;
   if (
     !Number.isInteger(fps) ||
@@ -219,7 +220,7 @@ export function storyboardHtml(report, byFrame) {
   <style>body{background:#f4efe6;color:#24242b;font:16px/1.45 system-ui;max-width:980px;margin:auto;padding:2vw}
   section{border-top:2px solid #222;padding-bottom:24px;break-inside:avoid}div{display:grid;grid-template-columns:repeat(4,1fr);gap:1vw}
   img{width:100%}figure{margin:0}small{overflow-wrap:anywhere}b{color:#94331c}h1{line-height:1.1}</style>
-  <h1>${esc(report.topic)} · ${report.cards.length} сцен</h1>
+  <h1>${esc(report.topic)} · ${new Set(report.cards.map(c=>c.scene??c.id)).size} сцен · ${report.cards.length} событий</h1>
   <p>${report.audioMode === 'silent' ? 'Без диктора' : 'С диктором'} · ${report.fps} кадр/с · ${esc(report.status)}</p>
   <small>SHA-256 · ${report.sha256}</small>
   ${report.cards
@@ -247,8 +248,8 @@ export function storyboardHtml(report, byFrame) {
 
 // Do not let a footer lamp certify an unrelated action even if its ID was
 // renamed to match the hero. All boxes below are 1080 x 1920 source pixels.
-export function checkEventTargets(timeline,plan,register,refs) {
-  const board=compileEventBoard(timeline,plan,refs);
+function checkPartitionTargets(timeline,plan,register,refs,{meta=new Map()}={}) {
+  const board=compilePartitionBoard(timeline,plan,refs);
   if(plan.width!==1080 || plan.height!==1920) throw Error('Expected canonical event coordinates');
   for(const [i,card] of board.cards.entries()){
     const beat=plan.beats[i], scene=timeline.scenes[i];
@@ -267,6 +268,59 @@ export function checkEventTargets(timeline,plan,register,refs) {
         card.frames[1]<scene.from+event.frame || card.frames[2]!==scene.from+event.resultFrame ||
         card.frames[3]-card.frames[2]<12 || card.frames[3]>scene.from+event.change.visibleThrough)
       throw Error(card.id+': event, action and result clocks disagree');
+    if(meta.has(card.id)){
+      if(!['lighter','darker'].includes(patch.direction) || !Number.isSafeInteger(patch.notBefore) ||
+        patch.notBefore<=event.frame||patch.notBefore>event.resultFrame ||
+        JSON.stringify(event.evidenceBox)!==JSON.stringify(beat.actionBox??beat.witnesses.find(w=>w.part===card.part).box))
+        throw Error(card.id+': require an exact signed result witness and declared arrival in named action area');
+      card.resultWitness={part:patch.part,box:scaleBoxToPhone(patch.box),direction:patch.direction,
+        notBefore:scene.from+patch.notBefore};
+      board.probes.push(card.resultWitness.notBefore-1,card.resultWitness.notBefore);
+    }
   }
+  board.probes=[...new Set(board.probes)];
   return board;
+}
+
+function describePartitions(board,expanded){
+  for(const card of board.cards){
+    const info=expanded.meta.get(card.id);
+    if(info)Object.assign(card,info);
+  }
+  return {...board,reviewPlan:expanded.plan};
+}
+export function compileEventBoard(timeline,plan,refs){
+  const expanded=partitionEvents(timeline,plan,refs);
+  return describePartitions(compilePartitionBoard(expanded.timeline,expanded.plan,expanded.refs),expanded);
+}
+export function checkEventTargets(timeline,plan,register,refs){
+  const expanded=partitionEvents(timeline,plan,refs,register);
+  return describePartitions(checkPartitionTargets(expanded.timeline,expanded.plan,expanded.register,expanded.refs,expanded),expanded);
+}
+
+// Every independent event uses its own four-frame evidence and a tight signed
+// patch. Nearby movement or a later event in the same scene cannot satisfy it.
+export function checkEventResultWitness(card,samples){
+  const w=card.resultWitness;
+  if(!w)return {defects:[],evidence:null};
+  const fail=(message)=>({defects:[{code:'event-result-witness',beat:card.id,message:card.id+': '+message}],evidence:null});
+  const byFrame=new Map(samples.map(s=>[s.frame,s.rgb]));
+  const before=byFrame.get(card.frames[0]);
+  const [x,y,r,b]=w.box,sign=w.direction==='lighter'?1:-1;
+  if(!before||!byFrame.has(w.notBefore-1)||!byFrame.has(card.frames[2])||!byFrame.has(card.frames[3]))
+    return fail('missing signed result samples');
+  let pixels=[];
+  for(let row=y;row<b;row++)for(let col=x;col<r;col++)pixels.push((row*360+col)*3);
+  const minimum=Math.max(3,Math.ceil(pixels.length*.2));
+  const luma=(buf,i)=>buf[i]*.299+buf[i+1]*.587+buf[i+2]*.114;
+  const retained=(rgb,indices)=>indices.filter(i=>sign*(luma(rgb,i)-luma(before,i))>=18);
+  const checkedFrames=[];
+  for(const s of [...samples].sort((a,b)=>a.frame-b.frame)){
+    if(s.frame<card.frames[0]||s.frame>card.frames[3])continue;
+    checkedFrames.push(s.frame);
+    if(s.frame<w.notBefore&&retained(s.rgb,pixels).length>=minimum)return fail('result changed before declared arrival');
+    if(s.frame>=card.frames[2])pixels=retained(s.rgb,pixels);
+  }
+  if(pixels.length<minimum)return fail('signed result did not persist on the named part');
+  return {defects:[],evidence:{part:w.part,direction:w.direction,box:w.box,notBefore:w.notBefore,checkedFrames,stablePixels:pixels.length,minimum}};
 }

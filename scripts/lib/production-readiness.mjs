@@ -11,6 +11,10 @@ import {releaseSourceProblems} from './release-inputs.mjs';
 import {productionStagingProblems} from './production-staging.mjs';
 import {releaseScope,scopeCoverageProblems,fingerprint,slugPattern} from './topic-intake.mjs';
 import {digestFile} from './frame-determinism.mjs';
+import {verifyStageRoleReviews} from './independent-role-review.mjs';
+import {checkEventTargets,checkInventory} from './event-board.mjs';
+import {hasEventPartitions} from './event-partitions.mjs';
+import {readSceneReferences} from './review-pack.mjs';
 
 const read=file=>JSON.parse(fs.readFileSync(file,'utf8'));
 const insist=(ok,message)=>{if(!ok)throw new Error(message);};
@@ -47,7 +51,7 @@ export function productionPaths(root,slug){
 // Read-only. No receipt is created by a status lookup, and later validators are not run while a predecessor is blocked.
 export function inspectProductionReadiness(root,slug){
   const p=productionPaths(root,slug), register=read(path.join(p.content,'visual-register.json'));
-  const strict=productionFlowPolicy(register), stages=[];
+  const strict=productionFlowPolicy(register), stages=[], roleProof=[];
   let script, dossier, scope, receipt, timeline, cards, pilotProof, animaticProof;
   const readContent=name=>read(path.join(p.content,name+'.json'));
   const validate=(id,fn)=>{
@@ -67,6 +71,7 @@ export function inspectProductionReadiness(root,slug){
     insist(ids.length&&ids.every(id=>typeof id==='string'&&id.trim())&&new Set(ids).size===ids.length,'write a script with nonempty unique scene IDs');
     dossier=readContent('dossier');
     noProblems(releaseSourceProblems(register,ids,script,dossier,{scope,mechanismCards:false}));
+    if(strict)roleProof.push(...verifyStageRoleReviews(root,slug,'sources'));
   }))return {stages,strict};
   if(!validate('staging',()=>{
     cards=readContent('production-scenes');
@@ -79,6 +84,7 @@ export function inspectProductionReadiness(root,slug){
     const errors=[];
     checkReferenceFidelity(register,(_,msg)=>errors.push(msg));noProblems(errors);
     noProblems(releaseSourceProblems(register,ids,script,dossier,{scope}));
+    if(strict)roleProof.push(...verifyStageRoleReviews(root,slug,'staging'));
   }))return {stages,strict};
   if(!validate('timing',()=>{
     timeline=read(p.timeline);releaseScope(receipt,{slug,timeline});
@@ -94,6 +100,26 @@ export function inspectProductionReadiness(root,slug){
     const voice=spawnSync(process.execPath,['scripts/vo-check.mjs','--topic',slug,'--timeline',p.timeline,'--quiet'],
       {cwd:root,encoding:'utf8',timeout:120_000,maxBuffer:2**21});
     insist(voice.status===0,[voice.stdout,voice.stderr,voice.error?.message].filter(Boolean).join('\n').trim()||'voice verification did not pass');
+    if(strict){
+      const plan=readContent('directing-plan');
+      const multi=hasEventPartitions(plan)||timeline.scenes.some(s=>(register.eventDirection?.scenes?.[s.id]?.events?.length??0)>1);
+      if(multi||register.extendedQA?.required===true){
+        insist(register.extendedQA?.required===true,'multiple visual events require extendedQA.required=true');
+        checkInventory(timeline,script);
+        checkEventTargets(timeline,plan,register,readSceneReferences(p.content,timeline,path.resolve(root,'styles/anatomy/refs')));
+      }
+    }
+    if(strict&&timeline.scenes.some(s=>{
+      const sc=register.scenes?.[s.id];return !!(sc&&(sc.mode==='mechanism'||Object.hasOwn(sc,'mechanism')||Object.hasOwn(sc,'craft')));
+    })){
+      const trajectory=spawnSync(process.execPath,['scripts/blueprint-check.mjs','--topic',slug,'--trajectory'],
+        {cwd:root,encoding:'utf8',timeout:120_000,maxBuffer:2**21});
+      insist(trajectory.status===0,[trajectory.stdout,trajectory.stderr,trajectory.error?.message].filter(Boolean).join('\n').trim()||'mechanism trajectory verification did not pass');
+    }
+    if(strict){
+      roleProof.push(...verifyStageRoleReviews(root,slug,'timing'));
+      insist(new Set(roleProof.map(p=>p.executionId)).size===roleProof.length,'role reviews must have distinct execution IDs');
+    }
   }))return {stages,strict};
   if(!validate('pilot',()=>{
     const report=p.record('production-preflight'), receiptSha256=digestFile(report);
@@ -114,5 +140,5 @@ export function inspectProductionReadiness(root,slug){
     animaticProof={sha256:actual.sha256,planSha256:review.planSha256,receiptSha256};
   }))return {stages,strict};
   return {stages,strict,predecessorsSha256:fingerprint({scope:receipt.fingerprint,
-    sources:dossier,script,timeline,pilot:pilotProof,animatic:animaticProof})};
+    sources:dossier,script,timeline,roleProof,pilot:pilotProof,animatic:animaticProof})};
 }

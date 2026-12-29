@@ -79,6 +79,7 @@ export const REGRESSION_COMMANDS = [
   ["node", "scripts/selftest-defect-evidence.mjs"],
   ["node", "scripts/selftest-appearance-preflight.mjs"],
   ["node", "scripts/selftest-production-readiness.mjs"],
+  ["node", "scripts/selftest-independent-role-review.mjs"],
   ["node", "scripts/selftest-anatomy-agent-contract.mjs"],
   ["node", "scripts/selftest-vo-cache.mjs"],
   ["node", "scripts/selftest-doctor-wasat.mjs"],

@@ -4,6 +4,7 @@ import {createReadStream} from 'node:fs';
 import {resolve} from 'node:path';
 import {compareMontageToAnatomy, resolveAnatomyBenchmark} from './anatomy-reference-benchmarks.mjs';
 import {ffmpegPassthroughArgs} from './ffmpeg-compat.mjs';
+import {flattenDirectingEvents,hasEventPartitions} from './event-partitions.mjs';
 
 export const DIRECTING_AUDIT_SCHEMA = 'wasat.directing-audit.v1';
 
@@ -278,6 +279,7 @@ export function detectRepeatedIllustrations(
  * beat readability, cadence monotony, and mute-first clarity.
  */
 export function auditDirectingPlan(plan, {profile = 'default', strict = false} = {}) {
+  plan=flattenDirectingEvents(plan);
   const b = resolveAnatomyBenchmark(profile);
   if (!plan || !finite(plan.fps) || plan.fps <= 0 || !Array.isArray(plan.beats) || plan.beats.length === 0) {
     throw new Error('Directing plan requires positive fps and at least one beat');
@@ -653,6 +655,8 @@ async function decodeFrames360(videoPath, frameIndexes) {
  * - Compares quantitative results against the 6-axis Anatomy benchmark profile.
  */
 export async function auditDirectingVideo(videoPath, plan, {profile = 'default', strict = false} = {}) {
+  const partitioned=hasEventPartitions(plan);
+  plan=flattenDirectingEvents(plan);
   const absolute = resolve(videoPath);
   const shaBefore = await fileSha256(absolute);
   const probed = JSON.parse(
@@ -712,6 +716,7 @@ export async function auditDirectingVideo(videoPath, plan, {profile = 'default',
     beatProbeSpecs.push({
       beat: beat.id,
       reprise: Boolean(beat.reprise),
+      sceneFinal: !beat.eventScene||beat.eventFinal,
       frames: {before: fBefore, action: fAction, result: fResult, hold: fHold},
       witnessBoxes: (beat.witnesses ?? []).map((w) => w.box),
     });
@@ -760,7 +765,7 @@ export async function auditDirectingVideo(videoPath, plan, {profile = 'default',
       frames: spec.frames,
       ...regionReport,
     });
-    resultFramesForRepeatCheck.push({beat: spec.beat, reprise: spec.reprise, rgb: resultRgb});
+    if(spec.sceneFinal)resultFramesForRepeatCheck.push({beat: spec.beat, reprise: spec.reprise, rgb: resultRgb});
   }
 
   const repeatReport = detectRepeatedIllustrations(resultFramesForRepeatCheck);
@@ -777,6 +782,7 @@ export async function auditDirectingVideo(videoPath, plan, {profile = 'default',
     minPersistentFraction: finite(minPersistentFraction) ? minPersistentFraction : null,
   };
   const benchmark = compareMontageToAnatomy(metrics, {profile});
+  if(partitioned)warnings.push({code:'extended-event-proof-required',message:'Multi-event numeric approval requires signed result and timeline-bound review:extended.'});
   if (defects.length || warnings.length || !beatReports.length || beatReports.length!==plan.beats.length)
     benchmark.score=null;
 

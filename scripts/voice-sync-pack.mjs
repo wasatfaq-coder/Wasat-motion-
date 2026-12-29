@@ -196,7 +196,7 @@ export function applyVoicedMode(root, slug) {
     for (const scene of voiceScript.scenes) {
       const dirScene = reg.eventDirection.scenes[scene.id];
       const spoken = sceneSpokenText(scene);
-      if (dirScene?.referenceBeats?.length) {
+      if (dirScene?.referenceBeats?.length===1) {
         dirScene.referenceBeats[0].clause = spoken;
       }
     }

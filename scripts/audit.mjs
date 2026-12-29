@@ -619,6 +619,15 @@ else {
       }
     } catch (e) { error(`cannot load craft plan/model: ${e.message}`); }
   }
+  if(tl.scenes.length && reg.productionFlowVersion!==undefined) {
+    const {inspectCraftTrajectory}=await import('./lib/craft-trajectory.mjs');
+    try {
+      const result=await inspectCraftTrajectory(process.cwd(),TOPIC.slug,reg,tl,contentDir);
+      result.issues.forEach(msg=>add('error',msg));
+      if(!result.issues.length&&result.reports.length)
+        add('ok','craft trajectory: '+result.reports.reduce((n,r)=>n+r.checkedFrames,0)+' rebuilt frame(s), local physical witnesses only');
+    }catch(e){ add('error','craft trajectory: '+e.message); }
+  }
   if(tl.scenes.length&&(reg.scopePolicyVersion===1||reg.constructionDetail?.required===true))
     checkConstructionDetailPlan(reg,tl,add,{lookup:(scene,layer)=>detailInventory.get(scene+'/'+layer)});
   if (Object.keys(reg.metaphors ?? {}).length) add('error', 'register: `metaphors` is the old registry; describe each invented image as a mechanism card in `mechanisms` (decision 40)');

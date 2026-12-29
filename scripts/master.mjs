@@ -47,6 +47,7 @@ const receipt = readOptional(path.join(TOPIC.content,'scope-approval.json'));
 const canonicalContent = path.join('projects',TOPIC.slug,'content');
 const canonicalRegister = readOptional(path.join(canonicalContent,'visual-register.json'));
 const orderedProduction=productionFlowPolicy(canonicalRegister)||productionFlowPolicy(referenceRegister);
+if(orderedProduction&&!productionFlowPolicy(canonicalRegister))throw new Error('ordered production requires the canonical workflow policy');
 const scoped = orderedProduction || referenceRegister.scopePolicyVersion === 1 || canonicalRegister?.scopePolicyVersion === 1 || !!receipt;
 if (scoped && (TOPIC.comp !== `${pascalOf(TOPIC.slug)}Main` ||
     path.resolve(TOPIC.content) !== path.resolve(canonicalContent) ||

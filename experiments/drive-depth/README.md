@@ -14,7 +14,7 @@ npx tsc -p experiments/drive-depth
 mkdir -p out
 for view in Svg Front Depth; do
   npx remotion render experiments/drive-depth/index.tsx "Yoke$view" "out/$view.mp4" \
-    --concurrency=2 --gl=swiftshader --crf=16 --jpeg-quality=96
+    --concurrency=2 --gl=swangle --crf=16 --jpeg-quality=96
 done
 node experiments/drive-depth/check.mjs out/Svg.mp4 out/Front.mp4 out/Depth.mp4
 ```

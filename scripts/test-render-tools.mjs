@@ -20,7 +20,9 @@ assert.ok(rawExecutable,'Real Chromium required: run the existing render doctor 
 const executable=fs.realpathSync(rawExecutable);
 const chromeMode=/headless[-_]shell/.test(path.basename(executable))?'headless-shell':'chrome-for-testing';
 const work=fs.mkdtempSync(path.join(os.tmpdir(),'wasat-render-tools-'));
-const gl={gl:'swiftshader'};
+// Chrome headless on GPU-less runners needs ANGLE's SwiftShader backend.
+// The legacy --use-gl=swiftshader is not a supported implementation in Chrome 159.
+const gl={gl:'swangle'};
 let browser;
 try {
  const empty=path.join(work,'public');fs.mkdirSync(empty);

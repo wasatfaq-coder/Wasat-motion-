@@ -1,13 +1,14 @@
 import {useLayoutEffect, useRef, type ReactNode} from 'react';
 import {ThreeCanvas} from '@remotion/three';
-import {Euler, Vector3} from 'three';
+import {Euler, OrthographicCamera, Vector3} from 'three';
+import {useThree} from '@react-three/fiber';
 import {useCurrentFrame} from 'remotion';
 import {SAFE, ZONES} from '../../src/theme/layout';
 import {FORMAT} from '../../src/theme/format';
 
 export type Rect = Readonly<{left: number; top: number; width: number; height: number}>;
 export type Point3 = readonly [number, number, number];
-export type FixedView = Readonly<{zoom: number; rotation: Point3}>;
+export type FixedView = Readonly<{zoom: number; rotation: Point3; offset?: Point3}>;
 
 // Full-frame coordinates so SVG callouts and renderer layers share one origin.
 export const graphicsRect: Rect = {
@@ -24,7 +25,7 @@ export function checkRect(rect: Rect) {
   }
 }
 function checkView(view: FixedView) {
-  if (!Number.isFinite(view.zoom) || view.zoom <= 0 || view.rotation.length !== 3 || !view.rotation.every(Number.isFinite)) {
+  if (!Number.isFinite(view.zoom) || view.zoom <= 0 || view.rotation.length !== 3 || !view.rotation.every(Number.isFinite) || (view.offset !== undefined && (view.offset.length !== 3 || !view.offset.every(Number.isFinite)))) {
     throw new Error('Invalid fixed orthographic view');
   }
 }
@@ -34,7 +35,7 @@ function checkView(view: FixedView) {
 export function spatialAnchor(rect: Rect, view: FixedView, point: Point3) {
   checkRect(rect); checkView(view);
   if (point.length !== 3 || !point.every(Number.isFinite)) throw new Error('Invalid spatial anchor');
-  const p = new Vector3(...point).applyEuler(new Euler(...view.rotation, 'XYZ'));
+  const p = new Vector3(...point).applyEuler(new Euler(...view.rotation, 'XYZ')).add(new Vector3(...(view.offset ?? [0,0,0])));
   const x = rect.left + rect.width / 2 + p.x * view.zoom;
   const y = rect.top + rect.height / 2 - p.y * view.zoom;
   if (x < rect.left || y < rect.top || x > rect.left + rect.width || y > rect.top + rect.height || p.z >= 1499 || p.z <= -1500) {
@@ -43,15 +44,26 @@ export function spatialAnchor(rect: Rect, view: FixedView, point: Point3) {
   return {x, y};
 }
 
-/** Fixed camera, transparent overlay, no autonomous simulation or second timeline.
+/** Update the actual projection at every seek, before ThreeCanvas advances. */
+function SpatialZoom({zoom}:{zoom:number}){
+  const camera=useThree(s=>s.camera);
+  useLayoutEffect(()=>{
+    if(!(camera instanceof OrthographicCamera))throw Error('Spatial layer requires orthographic camera');
+    camera.zoom=zoom;
+    camera.updateProjectionMatrix();
+  },[camera,zoom]);
+  return null;
+}
+/** Orthographic camera, transparent overlay, no autonomous simulation or second timeline.
  * For experimental spatial cutaways only; not a production release exemption. */
-export function SpatialLayer({rect, view, children}: {rect: Rect; view: FixedView; children: ReactNode}) {
+export function SpatialLayer({rect, view, children, fadeEdges=false}: {rect: Rect; view: FixedView; children: ReactNode; fadeEdges?:boolean}) {
   checkRect(rect); checkView(view);
-  return <div style={{position: 'absolute', ...rect, pointerEvents: 'none'}}>
+  return <div style={{position: 'absolute', ...rect, pointerEvents: 'none', ...(fadeEdges?{maskImage:'linear-gradient(to bottom,transparent,#000 6%,#000 94%,transparent), linear-gradient(to right,transparent,#000 6%,#000 94%,transparent)', maskComposite:'intersect'}:{})}}>
     <ThreeCanvas orthographic width={rect.width} height={rect.height} dpr={1} flat
       gl={{alpha: true, antialias: true, preserveDrawingBuffer: true}}
-      camera={{position: [0, 0, 1500], zoom: view.zoom, near: 1, far: 3000}}>
-      <group rotation={[...view.rotation, 'XYZ']}>{children}</group>
+      camera={{position: [0, 0, 1500], zoom: 1, near: 1, far: 3000}}>
+      <SpatialZoom zoom={view.zoom}/>
+      <group position={[...(view.offset ?? [0,0,0])]}><group rotation={[...view.rotation, 'XYZ']}>{children}</group></group>
     </ThreeCanvas>
   </div>;
 }

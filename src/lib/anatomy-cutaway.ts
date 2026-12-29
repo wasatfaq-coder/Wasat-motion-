@@ -36,6 +36,9 @@ export const cutawayConfig = {
     lidLift: 10.5,
     shroudPull: 10.0,
     indexRadius: 5.2,
+    indexPinR: 1.25,
+    indexPinH: 4.4,
+    indexCapR: 1.35,
   },
   anchors: {
     groundOrigin: [0, 0, 0] as Point3,
@@ -227,8 +230,9 @@ export function buildCutawayAssembly(state: CutawayState) {
 
   // Neutral, physical index pin retains a distinct silhouette and the same rotation.
   const [ix, iy] = state.indexPinTip;
-  A.cyl('index.pin', ix, iy, 1.25, gearZ + gearH, 4.4, {className: 'cl-dark', bevel: 0.25});
-  A.ball('index.cap', [ix, iy, gearZ + gearH + 4.4], 1.35, {className: 'cl-dark'});
+  const {indexPinR,indexPinH,indexCapR}=cutawayConfig.dims;
+  A.cyl('index.pin', ix, iy, indexPinR, gearZ + gearH, indexPinH, {className: 'cl-dark', bevel: 0.25});
+  A.ball('index.cap', [ix, iy, gearZ + gearH + indexPinH], indexCapR, {className: 'cl-dark'});
 
   const inRad = (state.angles.input * Math.PI) / 180;
   A.cyl(

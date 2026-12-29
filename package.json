@@ -84,7 +84,7 @@
     "export:explorer": "node --import tsx scripts/export-explorer.tsx",
     "test:explorer": "node scripts/selftest-explorer.mjs",
     "review:phone-audio": "node scripts/check-phone-audio-review.mjs",
-    "test:render-tools": "tsc -p experiments/drive-depth && tsc -p experiments/render-tools && node --import tsx --test experiments/render-tools/selftest.ts experiments/render-tools/check-grid.test.mjs",
+    "test:render-tools": "tsc -p experiments/drive-depth && tsc -p experiments/render-tools && node --import tsx --test experiments/render-tools/selftest.ts experiments/render-tools/check-grid.test.mjs experiments/render-tools/spatial-director.test.ts experiments/render-tools/check-spatial-video.test.mjs",
     "test:render-tools:live": "node scripts/test-render-tools.mjs"
   },
   "allowScripts": {

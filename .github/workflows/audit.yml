@@ -38,9 +38,19 @@ jobs:
       - name: live local Chromium render and frame decoding smoke
         if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: npm run doctor:wasat -- --smoke
-      - name: live experimental Three.js and Canvas comparison (all decoded frames)
+      - name: live spatial direction, Three.js and Canvas comparison (all decoded frames)
         if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
+        env:
+          WASAT_SPATIAL_EVIDENCE: ${{ runner.temp }}/wasat-spatial-evidence
         run: npm run test:render-tools:live
+      - name: retain exact spatial director proof
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: spatial-director-proof
+          path: ${{ runner.temp }}/wasat-spatial-evidence
+          if-no-files-found: warn
+          retention-days: 7
       - name: audit shared core
         if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/audit.mjs

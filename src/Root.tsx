@@ -36,6 +36,8 @@ import {SignalStudy, signalFrames} from './samples/craft/SignalStudy';
 import {TimeStudy} from './samples/craft/TimeStudy';
 import {timeFrames} from './samples/craft/TimeScore';
 import {MajorityStudy, majorityFrames} from './samples/craft/MajorityStudy';
+import {SpatialRevealStudy} from './samples/craft/SpatialRevealStudy';
+import {revealFrames} from './lib/anatomy-spatial-reveal';
 import {CutawayStudy, cutawayFrames} from './samples/craft/CutawayStudy';
 import {CascadeStudy, cascadeFrames} from './samples/craft/CascadeStudy';
 import {ActorMechanismStudy, actorMechanismFrames} from './samples/craft/ActorMechanismStudy';
@@ -75,6 +77,7 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="AnatomyMemoryStreet" component={AnatomyMemoryStreetSample} {...FORMAT} durationInFrames={routeScore.totalFrames} />
   <Composition id="AnatomySignalStudy" component={SignalStudy} {...FORMAT} durationInFrames={signalFrames} />
   <Composition id="AnatomyMajorityStudy" component={MajorityStudy} {...FORMAT} durationInFrames={majorityFrames} />
+  <Composition id="AnatomySpatialReveal" component={SpatialRevealStudy} {...FORMAT} durationInFrames={revealFrames} />
   <Composition id="AnatomyCutawayStudy" component={CutawayStudy} {...FORMAT} durationInFrames={cutawayFrames} />
   <Composition id="AnatomyCascadeStudy" component={CascadeStudy} {...FORMAT} durationInFrames={cascadeFrames} />
   <Composition id="AnatomyActorMechanismStudy" component={ActorMechanismStudy} {...FORMAT} durationInFrames={actorMechanismFrames} />

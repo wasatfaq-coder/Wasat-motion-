@@ -64,8 +64,10 @@ export function verifyRoleResponse(request, result) {
     ['model','human'].includes(result.reviewer.kind) &&
     nonempty(result.reviewer.host) && !request.authors.some(a=>a.toLowerCase()===result.reviewer.id.toLowerCase()),
     'independent reviewer identity and actual execution ID required');
+  const blockerText=Array.isArray(result.blockers)&&result.blockers.length?
+    ': '+JSON.stringify(result.blockers).slice(0,2000):'';
   insist(result.status === 'pass' && Array.isArray(result.blockers) && result.blockers.length===0,
-    'role review blocked: '+request.role);
+    'role review blocked: '+request.role+blockerText);
   const expected = new Set(request.sceneIds.flatMap(scene=>request.criteria.map(criterion=>scene+'/'+criterion)));
   insist(Array.isArray(result.findings), 'role findings required');
   for(const finding of result.findings){
@@ -80,13 +82,22 @@ export function verifyRoleResponse(request, result) {
 const receiptPath=(root,request)=>path.join(root,'projects',request.slug,'content','reviews','role-'+request.stage+'-'+request.role+'.json');
 
 export function verifyStageRoleReviews(root, slug, stage) {
-  return stageRoles[stage].map(role=>{
-    const request=roleRequest(root,slug,stage,role);
-    const file=receiptPath(root,request);
-    const bytes=fs.readFileSync(file);
-    const response=verifyRoleResponse(request,JSON.parse(bytes));
-    return {role,stage,executionId:response.executionId,reviewerId:response.reviewer.id,receiptSha256:hash(bytes)};
-  });
+  insist(Object.hasOwn(stageRoles,stage),'unknown required role review stage');
+  const proofs=[],failures=[];
+  for(const role of stageRoles[stage]){
+    try{
+      const request=roleRequest(root,slug,stage,role);
+      const file=receiptPath(root,request);
+      const bytes=fs.readFileSync(file),receiptSha256=hash(bytes);
+      const response=verifyRoleResponse(request,JSON.parse(bytes));
+      insist(roleRequest(root,slug,stage,role).requestSha256===request.requestSha256,'review inputs changed during stage verification');
+      insist(hash(fs.readFileSync(file))===receiptSha256,'role receipt changed during stage verification');
+      proofs.push({role,stage,executionId:response.executionId,reviewerId:response.reviewer.id,receiptSha256});
+    }catch(error){failures.push(stage+'/'+role+': '+error.message);}
+  }
+  if(new Set(proofs.map(p=>p.executionId)).size!==proofs.length)failures.push('role reviews must have distinct execution IDs within '+stage);
+  insist(failures.length===0,failures.join('\n'));
+  return proofs;
 }
 
 // Native host bridge: the host must actually dispatch the request to a

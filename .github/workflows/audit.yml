@@ -51,6 +51,9 @@ jobs:
           path: ${{ runner.temp }}/wasat-spatial-evidence
           if-no-files-found: warn
           retention-days: 7
+      - name: live control production (caption pixels, exact audio timing, blocked handoff)
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
+        run: node scripts/selftest-control-production.mjs --live
       - name: audit shared core
         if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/audit.mjs

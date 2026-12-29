@@ -1,0 +1,21 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createSpatialProofBatch} from './lib/spatial-proof-batch.mjs';
+test('spatial proof collects independent failures and never grants incomplete evidence',async()=>{
+  const seen=[];
+  let phase='';
+  const b=createSpatialProofBatch({getPhase:()=>phase,onFailure:f=>seen.push(f.phase)});
+  phase='SVG exact seek 0';
+  assert.equal(await b.attempt(phase,()=>{throw Error('RGB mismatch');}),undefined);
+  phase='Three.js full-frame proof';
+  assert.equal(await b.attempt(phase,async()=>840),840);
+  phase='Canvas all-frame proof';
+  assert.equal(await b.attempt(phase,async()=>{throw Error('missing frame');}),undefined);
+  phase='Full HD diagnostic';
+  assert.equal(await b.attempt(phase,()=>5),5);
+  assert.deepEqual(seen,['SVG exact seek 0','Canvas all-frame proof']);
+  assert.throws(()=>b.assertComplete(),/2 spatial proof failure/);
+  const c=createSpatialProofBatch();
+  assert.equal(await c.attempt('valid',()=>true),true);
+  c.assertComplete();
+});

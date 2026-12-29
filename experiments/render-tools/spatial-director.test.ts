@@ -1,4 +1,8 @@
 import {test} from 'node:test';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {SpatialShotArtwork} from '../../src/components/AnatomySpatialShot';
+import {SAFE,ZONES} from '../../src/theme/layout';
 import assert from 'node:assert/strict';
 import {A} from '../../src/lib/assembly';
 import {calloutAnchor,corners,posedSolids,solidBounds,visibleSurface} from '../../src/lib/anatomy-spatial-director';
@@ -75,5 +79,22 @@ test('visibility rejects hidden, detached and back-facing anchors; all cues bind
     const s=revealSvg(f);
     assert.ok(s.pin,'authored SVG callout interval must remain visible '+f);
     assert.ok(spatialRevealPose(f).pin,'authored spatial callout interval must remain visible '+f);
+  }
+});
+
+test('SVG paper fade only covers four edge bands, not the artwork centre',()=>{
+  const shot=revealSvg(420);
+  const markup=()=>renderToStaticMarkup(createElement('svg',null,createElement(SpatialShotArtwork,{shot})));
+  const html=markup();
+  assert.equal(html,markup());
+  const rects=[...html.matchAll(/<rect\b[^>]*fill="url\(#reveal-paper-(top|bottom|left|right)\)"[^>]*>/g)];
+  assert.equal(rects.length,4);
+  const x=SAFE.left,y=ZONES.graphicsTop+88,w=1080-SAFE.left-SAFE.right,h=ZONES.graphicsBottom-y;
+  const expected={top:[x,y,w,h*.06],bottom:[x,y+h*.94,w,h*.06],left:[x,y,w*.06,h],right:[x+w*.94,y,w*.06,h]};
+  for(const [tag,side] of rects){
+    const bounds=['x','y','width','height'].map(key=>Number(tag.match(new RegExp(' '+key+'="([^"]+)"'))?.[1]));
+    assert.deepEqual(bounds,expected[side as keyof typeof expected]);
+    const [rx,ry,rw,rh]=bounds;
+    assert.ok(!(rx<x+w/2&&rx+rw>x+w/2&&ry<y+h/2&&ry+rh>y+h/2));
   }
 });

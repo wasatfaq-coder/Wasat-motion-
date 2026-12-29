@@ -29,7 +29,11 @@ if(evidence){fs.mkdirSync(evidence,{recursive:true});assert.equal(fs.readdirSync
 // Chrome headless on GPU-less runners needs ANGLE's SwiftShader backend.
 // The legacy --use-gl=swiftshader is not a supported implementation in Chrome 159.
 const gl={gl:'swangle'};
-let browser;
+// Vector-only compositions use a separate CPU raster/compositing path for
+// the actual movie and all stills. Do not mix this with the WebGL renderer.
+const svgRaster={gl:'swangle',flags:{'disable-gpu-rasterization':true,'disable-gpu-compositing':true}};
+const isSpatialSvg=id=>id==='SpatialRevealSvgMute'||id==='SpatialRevealSvg';
+let browser,vectorBrowser;
 let experimentalUrl;
 let phase="browser setup";
 const batch=createSpatialProofBatch({getPhase:()=>phase,onFailure:f=>console.error('Spatial proof failure:',f.phase,f.message)});
@@ -37,7 +41,11 @@ const attempt=(label,check)=>{phase=label;return batch.attempt(label,check);};
 try {
  const empty=path.join(work,'public');fs.mkdirSync(empty);
  browser=await openBrowser('chrome',{browserExecutable:executable,chromeMode,chromiumOptions:gl,logLevel:'error'});
- const opts={puppeteerInstance:browser,chromiumOptions:gl,logLevel:'error',timeoutInMilliseconds:60_000};
+ const optsFor=async id=>{
+   const vector=isSpatialSvg(id);
+   if(vector&&!vectorBrowser)vectorBrowser=await openBrowser('chrome',{browserExecutable:executable,chromeMode,chromiumOptions:svgRaster,logLevel:'error'});
+   return {puppeteerInstance:vector?vectorBrowser:browser,chromiumOptions:vector?svgRaster:gl,logLevel:'error',timeoutInMilliseconds:60_000};
+ };
  const renderSet=async(entry,ids,scale)=>{
   phase=`${entry}: bundle`;
   const start=Date.now();
@@ -48,6 +56,8 @@ try {
   const results=[];
   for(const id of ids){
    phase=`${id}: render clip`;
+   const opts=await attempt(id+': browser profile',()=>optsFor(id));
+   if(!opts){results.push(undefined);continue;}
    const composition=await attempt(phase,()=>selectComposition({serveUrl:url,id,...opts}));
    if(!composition){results.push(undefined);continue;}
    const outputLocation=path.join(work,id+'.mp4');
@@ -124,6 +134,8 @@ try {
  // evidence and exact fingerprints for the independent director review.
  const spatialUrl=experimentalUrl;
  for(const id of ['SpatialRevealSvg','SpatialReveal3D']){
+   const opts=await attempt(id+': browser profile',()=>optsFor(id));
+   if(!opts)continue;
    const composition=await attempt(id+': select Full HD composition',()=>selectComposition({serveUrl:spatialUrl,id,...opts}));
    if(!composition)continue;
    for(const frame of [0,240,420,540,839])await attempt(`${id}: Full HD still ${frame}`,async()=>{
@@ -133,7 +145,7 @@ try {
    });
  }
  phase='aggregate independent spatial checks';batch.assertComplete();
- if(evidence)fs.writeFileSync(path.join(evidence,'proof.json'),JSON.stringify({spatialReports,source:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),artisticApproval:false},null,2));
+ if(evidence)fs.writeFileSync(path.join(evidence,'proof.json'),JSON.stringify({spatialReports,rasterProfiles:{svg:svgRaster,webgl:gl},source:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),artisticApproval:false},null,2));
  console.log('Experimental render checks: 540 mechanism, 240 grid and 1680 spatial pictures, repeated seek stills; no artistic or release approval.');
 } catch(error){
  if(evidence){
@@ -142,6 +154,7 @@ try {
  }
  throw error;
 } finally {
+ if(vectorBrowser) await vectorBrowser.close({silent:true});
  if(browser) await browser.close({silent:true});
  fs.rmSync(work,{recursive:true,force:true});
 }

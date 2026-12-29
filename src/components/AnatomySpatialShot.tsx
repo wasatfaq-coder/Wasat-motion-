@@ -19,18 +19,24 @@ export function SpatialShotArtwork({shot}:{shot:Pick<ReturnType<typeof svgSpatia
       <clipPath id="reveal-clip" clipPathUnits="userSpaceOnUse">
         <rect x={x} y={y} width={w} height={h}/>
       </clipPath>
-      <linearGradient id="reveal-paper-v" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stopColor={C.bg}/><stop offset="0.06" stopColor={C.bg} stopOpacity="0"/>
-        <stop offset="0.94" stopColor={C.bg} stopOpacity="0"/><stop offset="1" stopColor={C.bg}/>
+      <linearGradient id="reveal-paper-top" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stopColor={C.bg}/><stop offset="1" stopColor={C.bg} stopOpacity="0"/>
       </linearGradient>
-      <linearGradient id="reveal-paper-h" x1="0" x2="1" y1="0" y2="0">
-        <stop offset="0" stopColor={C.bg}/><stop offset="0.06" stopColor={C.bg} stopOpacity="0"/>
-        <stop offset="0.94" stopColor={C.bg} stopOpacity="0"/><stop offset="1" stopColor={C.bg}/>
+      <linearGradient id="reveal-paper-bottom" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stopColor={C.bg} stopOpacity="0"/><stop offset="1" stopColor={C.bg}/>
+      </linearGradient>
+      <linearGradient id="reveal-paper-left" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stopColor={C.bg}/><stop offset="1" stopColor={C.bg} stopOpacity="0"/>
+      </linearGradient>
+      <linearGradient id="reveal-paper-right" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stopColor={C.bg} stopOpacity="0"/><stop offset="1" stopColor={C.bg}/>
       </linearGradient>
     </defs>
     <g clipPath="url(#reveal-clip)"><g transform={shot.view.transform}><Kit svg={shot.svg}/></g></g>
-    <rect x={x} y={y} width={w} height={h} fill="url(#reveal-paper-v)" pointerEvents="none"/>
-    <rect x={x} y={y} width={w} height={h} fill="url(#reveal-paper-h)" pointerEvents="none"/>
+    <rect x={x} y={y} width={w} height={h*0.06} fill="url(#reveal-paper-top)" pointerEvents="none"/>
+    <rect x={x} y={y+h*0.94} width={w} height={h*0.06} fill="url(#reveal-paper-bottom)" pointerEvents="none"/>
+    <rect x={x} y={y} width={w*0.06} height={h} fill="url(#reveal-paper-left)" pointerEvents="none"/>
+    <rect x={x+w*0.94} y={y} width={w*0.06} height={h} fill="url(#reveal-paper-right)" pointerEvents="none"/>
   </>;
 }
 export function SpatialCallout({pin,label}:{pin:{x:number;y:number}|null;label:string}) {

@@ -38,6 +38,9 @@ jobs:
       - name: live local Chromium render and frame decoding smoke
         if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: npm run doctor:wasat -- --smoke
+      - name: live experimental Three.js and Canvas comparison (all decoded frames)
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
+        run: npm run test:render-tools:live
       - name: audit shared core
         if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/audit.mjs

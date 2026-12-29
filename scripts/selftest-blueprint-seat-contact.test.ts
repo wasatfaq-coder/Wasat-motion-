@@ -84,3 +84,108 @@ test('authored Claude attention bridge: exact name bindings of nine real seat co
     assert.equal(rejected.status,'fail');assert.match(rejected.issues.join('\n'),/Seat deck-on-plinth:.*inside\/outside/);
   }
 });
+
+import {verifyBlueprintContactTrajectory} from '../src/lib/blueprint-contact-trajectory';
+import {descriptor,build as buildTrajectory,translations} from './fixtures/contact-trajectory.parts';
+import {inspectCraftTrajectory} from './lib/craft-trajectory.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+test('actual moving slider and coaxial pin/bore are verified at all 101 authored frames',()=>{
+  const report=verifyBlueprintContactTrajectory(descriptor,101,buildTrajectory,translations);
+  assert.equal(report.status,'pass',report.issues.join('\n'));
+  assert.equal(report.checkedFrames,101);
+  assert.deepEqual(report.contactIds,['rail-seat','rail-slide','shaft-seat','bearing-axis']);
+  for(const [fault,reason] of [['gap',/inside\/outside/],['sink',/inside\/outside/],['axis',/axes/],['interfere',/interference/],
+    ['detached',/unapplied SVG/],['travel',/inside\/outside|translation/],['floating',/ground mount/]] as const){
+    const r=verifyBlueprintContactTrajectory(descriptor,101,p=>buildTrajectory(p,fault),translations);
+    assert.equal(r.status,'fail',fault);assert.match(r.issues.join('\n'),/frame 17/);assert.match(r.issues.join('\n'),reason);
+  }
+  for(const frameCount of [0,1,2.5,NaN])assert.equal(verifyBlueprintContactTrajectory(descriptor,frameCount,buildTrajectory).status,'fail');
+});
+
+test('missing contacts, coordinate-only flow, shortened travel and missing bindings never prove physical trajectory',()=>{
+  const bad={...descriptor,sheet:{...descriptor.sheet,contacts:descriptor.sheet.contacts.filter(c=>c.id!=='rail-slide')}};
+  assert.match(verifyBlueprintContactTrajectory(bad,5,buildTrajectory).issues.join('\n'),/no physical mount witness/);
+  const flow={...descriptor,sheet:{...descriptor.sheet,contacts:descriptor.sheet.contacts.map(c=>c.id==='rail-slide'?{...c,mode:'flow' as const}:c)}};
+  assert.match(verifyBlueprintContactTrajectory(flow,5,buildTrajectory).issues.join('\n'),/no physical mount witness/);
+  const changedVector=[{...translations[0],vector:[15,0,0] as const}];
+  assert.match(verifyBlueprintContactTrajectory(descriptor,5,buildTrajectory,changedVector).issues.join('\n'),/full declared travel/);
+  assert.match(verifyBlueprintContactTrajectory({...descriptor,bindings:descriptor.bindings.slice(0,4)},5,buildTrajectory).issues.join('\n'),/cover every blueprint part/);
+});
+
+test('production craft helper requires actual inventory and complete named pose trajectory; empty deferred topic not promoted',async()=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'wasat-contact-'));
+  try{
+    const slug='trajectory',topic=path.join(root,'src','projects',slug),content=path.join(root,'projects',slug,'content');
+    fs.mkdirSync(topic,{recursive:true});fs.mkdirSync(path.join(content,'mechanisms'),{recursive:true});
+    const fixture=path.resolve('scripts/fixtures/contact-trajectory.parts.ts');
+    const model=path.join(topic,'rig.parts.ts');
+    fs.writeFileSync(model,'export {stateSweep,contactTrajectory,MECHANISM} from '+JSON.stringify(fixture)+';');
+    const plan={parts:descriptor.sheet.parts.map(p=>({ids:[p.id],mount:p.mount})),motion:translations};
+    fs.writeFileSync(path.join(content,'mechanisms','rig.craft.json'),JSON.stringify(plan));
+    const reg={productionFlowVersion:1,scenes:{s:{mode:'mechanism',mechanism:'rig'}},mechanisms:{rig:{craft:{model:'rig.parts.ts'}}}};
+    const timeline={scenes:[{id:'s',durationInFrames:101}]};
+    const result=await inspectCraftTrajectory(root,slug,reg,timeline);
+    assert.deepEqual(result.issues,[]);
+    assert.equal(result.reports[0].checkedFrames,101);
+    const literal={...reg,scenes:{s:{mode:'literal',mechanism:'rig'}}};
+    assert.equal((await inspectCraftTrajectory(root,slug,literal,timeline)).reports.length,1);
+    const orphan={...reg,scenes:{s:{mode:'literal',craft:{model:'rig.parts.ts'}}}};
+    assert.match((await inspectCraftTrajectory(root,slug,orphan,timeline)).issues.join('\n'),/requires its topic-owned craft model/);
+    const missing=structuredClone(reg);delete (missing.mechanisms.rig as Partial<typeof missing.mechanisms.rig>).craft;
+    assert.match((await inspectCraftTrajectory(root,slug,missing,timeline)).issues.join('\n'),/requires its topic-owned craft model/);
+    const badMotion={...plan,motion:[{...translations[0],members:['ghost']}]};
+    fs.writeFileSync(path.join(content,'mechanisms','rig.craft.json'),JSON.stringify(badMotion));
+    assert.match((await inspectCraftTrajectory(root,slug,reg,timeline)).issues.join('\n'),/bad craft mount/);
+    assert.deepEqual(await inspectCraftTrajectory(root,slug,reg,{scenes:[]}),{issues:[],reports:[]});
+  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+import {rotationDescriptor,rotation,buildRotation} from './fixtures/contact-trajectory.parts';
+test('rotating sleeve has real coaxial bearing plus a material off-axis witness; stationary hinge cannot prove motion',()=>{
+  const ok=verifyBlueprintContactTrajectory(rotationDescriptor,101,p=>buildRotation(p),[...translations,rotation]);
+  assert.equal(ok.status,'pass',ok.issues.join('\n'));
+  const staticWitness={...rotationDescriptor,pointsAt:(p:number,id:string)=>rotationDescriptor.pointsAt!(id==='handle-seat'?0:p,id)};
+  const still=verifyBlueprintContactTrajectory(staticWitness,101,p=>buildRotation(p,0),[...translations,rotation]);
+  assert.match(still.issues.join('\n'),/full declared visible angular travel not reached/);
+  const early=verifyBlueprintContactTrajectory(rotationDescriptor,101,p=>buildRotation(p,Math.abs(p-.17)<1e-8?p+.3:p),[...translations,rotation]);
+  assert.match(early.issues.join('\n'),/frame 17/);
+  const symmetric=verifyBlueprintContactTrajectory(rotationDescriptor,5,buildRotation,[...translations,{...rotation,witness:'bearing'}]);
+  assert.match(symmetric.issues.join('\n'),/off-axis material witness/);
+});
+
+import {dispatchPoint,dispatchProgress,dispatchState,DISPATCH_SECONDS,stateSweep as dispatchSweep} from '../src/samples/craft/Dispatch.parts';
+import dispatchPlan from '../src/samples/craft/dispatch.craft.json';
+
+test('authored dispatch mechanism: support chain and both carriages checked with actual per-frame motion clock',()=>{
+  const parts:BlueprintSheet['parts']=[{id:'base',mount:'ground',purpose:'foundation',dimensions:[124,68,5]}];
+  const contacts:BlueprintSheet['contacts']=[];
+  const homePoints=new Map<string,{part:string;point:Point3}>();
+  const seat=(id:string,mount:string,dimensions:Point3,point:Point3,mode:'seat'|'slide'='seat')=>{
+    parts.push({id,mount,purpose:'actual assembly support',dimensions});
+    contacts.push({id:id+'-seat',fromPart:id,toPart:mount,fromPoint:point,toPoint:point,mode,tolerance:.1});
+    homePoints.set(id+'-seat',{part:id,point});
+  };
+  for(const [lane,y] of [['a',16],['b',45]] as const){
+    seat('bed-'+lane,'base',[114,24,2.4],[62,y+2,5]);
+    seat('rail-'+lane,'bed-'+lane,[96,7.8,2.8],[50,y+4,7.4]);
+    seat('shoe-'+lane,'rail-'+lane,[19.9,10.3,3.8],[24.25,y+4,10.2],'slide');
+    seat('tile-'+lane,'shoe-'+lane,[11.5,8,2.8],[23.15,y+3.8,14]);
+    seat('clamp-'+lane,'shoe-'+lane,[3.7,6.6,1.6],[31.25,y+3.3,14]);
+    seat('shoe-pin-'+lane,'shoe-'+lane,[2,2,.88],[16,y+3.4,14]);
+  }
+  const realSheet:BlueprintSheet={objectId:'dispatch-trajectory-proof',kind:'mechanism',units:'kit',
+    bounds:{width:250,depth:136,height:30},sources:[{id:'model',view:'section',ref:'src/samples/craft/Dispatch.parts.ts'}],parts,contacts};
+  const frameCount=DISPATCH_SECONDS*60;
+  const phaseOf=(p:number)=>dispatchProgress(p*(frameCount-1)/60);
+  const proof=verifyBlueprintContactTrajectory({sheet:realSheet,
+    bindings:parts.map(p=>({partId:p.id,solidName:'dispatch.'+p.id})),
+    pointsAt:(p,id)=>{const h=homePoints.get(id)!;
+      const translated=dispatchPoint(h.part,[...h.point],dispatchState(phaseOf(p)));
+      return {fromPoint:translated,toPoint:translated};}},frameCount,p=>dispatchSweep.dispatch(phaseOf(p)),
+    dispatchPlan.motion.map(m=>({...m,kind:'translate' as const,vector:m.vector as unknown as Point3})));
+  assert.equal(proof.status,'pass',proof.issues.join('\n'));assert.equal(proof.checkedFrames,720);
+  assert.equal(proof.contactIds.length,12);
+});

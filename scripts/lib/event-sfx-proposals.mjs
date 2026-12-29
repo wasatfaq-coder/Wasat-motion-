@@ -1,3 +1,4 @@
+import {flattenDirectingEvents} from './event-partitions.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync, realpathSync, statSync} from 'node:fs';
 import path from 'node:path';
@@ -61,6 +62,7 @@ function candidate(root, manifest, id) {
  * @param {{root:string, plan:{beats:object[]}, requests:Request[], manifest?:object}} input
  */
 export function proposeEventSfx({root, plan, requests, manifest}) {
+  plan=flattenDirectingEvents(plan);
   if (!Array.isArray(plan?.beats) || !plan.beats.length) throw Error('A nonempty author event plan is required');
   if (!Array.isArray(requests)) throw Error('Explicit author SFX requests array is required');
   const beats = new Map();

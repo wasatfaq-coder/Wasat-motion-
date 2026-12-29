@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync,execFileSync} from 'node:child_process';
+import {stageRoles,runRoleReview} from './lib/independent-role-review.mjs';
 import {inspectProductionReadiness} from './lib/production-readiness.mjs';
 import {inspectProductionPilot} from './lib/production-pilot-media.mjs';
 import {inspectAnatomyAnimaticDraft} from './lib/anatomy-animatic-media.mjs';
@@ -87,14 +88,26 @@ try{
  fs.symlinkSync(path.join(cwd,'scripts'),path.join(tmp,'scripts'),'dir');
  put(regPath,register);check('scope',/scope-approval/);
  put(content+'/scope-approval.json',scope);check('sources',/script/);
- put(content+'/script.json',story);put(content+'/dossier.json',dossier);check('staging',/production-scenes/);
- put(content+'/production-scenes.json',{version:2,scenes:[one]});check('timing',/timeline/);
- put(timelinePath,tl);put(content+'/timing.json',{spokenNumbers:{}});
+ put(content+'/script.json',story);put(content+'/dossier.json',dossier);check('sources',/review-authors/);
+ fs.symlinkSync(path.join(cwd,'.claude'),path.join(tmp,'.claude'),'dir');
+ put(content+'/review-authors.json',{version:1,stages:{sources:['Fixture author'],staging:['Fixture artist'],timing:['Fixture editor']}});
+ const adapter=put('fixture-review-adapter.mjs',`import fs from 'node:fs'; const r=JSON.parse(fs.readFileSync(0,'utf8'));
+ console.log(JSON.stringify({version:1,requestSha256:r.requestSha256,role:r.role,stage:r.stage,status:'pass',
+ reviewer:{id:'Fixture independent test runner',kind:'model',host:'synthetic test only'},executionId:r.role+'/'+r.stage,
+ blockers:[],findings:r.sceneIds.flatMap(scene=>r.criteria.map(criterion=>({scene,criterion,verdict:'pass',observation:'Synthetic observation of a test fixture only',evidence:'fixture test data'})))}));`);
+ const recordRoles=stage=>stageRoles[stage].forEach(role=>runRoleReview(tmp,slug,stage,role,process.execPath,[adapter]));
+ check('sources',/role-sources/);recordRoles('sources');check('staging',/production-scenes/);
+ put(content+'/production-scenes.json',{version:2,scenes:[one]});check('staging',/role-staging/);
+ recordRoles('staging');check('timing',/timeline/);
+ put(timelinePath,tl);put(content+'/timing.json',{spokenNumbers:{}});put(content+'/directing-plan.json',{fixture:true});
  for (const policy of ['productionPilot','frameDeterminism','defectEvidence','phoneAudioReview']){
    put(regPath,{...register,[policy]:{required:false,version:1}});
+   check('staging',/stale/);recordRoles('staging');
    check('timing',new RegExp(policy));
  }
- put(regPath,register);check('pilot',/production-preflight/);
+ put(regPath,register);recordRoles('staging');
+ put(content+'/directing-plan.json',{beats:[{events:[{},{}]}]});check('timing',/multiple visual events require/);
+ put(content+'/directing-plan.json',{fixture:true});check('timing',/role-timing/);recordRoles('timing');check('pilot',/production-preflight/);
  fs.mkdirSync(path.join(tmp,'out',slug),{recursive:true});render(pilotPath,'testsrc2',30);
  const pArgs={slug,content:path.join(tmp,content),file:path.join(tmp,pilotPath),timeline:path.join(tmp,timelinePath),scene:'one'};
  const {identity,errors}=inspectProductionPilot({...pArgs,identityOnly:true});
@@ -138,6 +151,10 @@ try{
   scenes:[{id:'one',matchesStyle:true,detailsReadable:true,supportsVisible:true,noStandIns:true,diagramHonest:true,
     observation:'The diagram preserves the intended foreground scale.',parts:[]}],checks:[]};
  put(passFile,review);check('master',/master-report/);
+ const roleFile=content+'/reviews/role-sources-fact-checker.json';
+ const roleReceipt=JSON.parse(fs.readFileSync(path.join(tmp,roleFile),'utf8'));
+ put(roleFile,{...roleReceipt,executionId:'Different fixture execution'});check('appearance',/upstream evidence changed/);
+ fs.writeFileSync(path.join(tmp,roleFile),JSON.stringify(roleReceipt,null,2)+'\n');check('master',/master-report/);
  put(pilotReceipt,{...pilot,mobileReadability:'Readability confirmed separately on a phone'});
  check('appearance',/upstream evidence changed/);
  put(pilotReceipt,pilot);check('master',/master-report/);
@@ -179,8 +196,9 @@ try{
  await assert.rejects(handoffFile(tmp,coverPath),/complete 1080×1920 PNG/);
  fs.writeFileSync(coverPath,coverBytes);
  put(regPath,{...register,phoneAudioReview:{required:false,version:1}});
+ recordRoles('staging');
  assert.throws(()=>verifyAppearance(tmp,slug),/phoneAudioReview/);
- put(regPath,register);
+ put(regPath,register);recordRoles('staging');
  fs.appendFileSync(finalPath,'Different final bytes');check('handoff',/changed after/);
  fs.appendFileSync(path.join(tmp,animaticPath),'Different exact bytes');
  check('animatic',/SHA-256/);

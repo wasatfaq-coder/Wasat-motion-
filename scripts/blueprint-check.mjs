@@ -3,7 +3,7 @@
  * CLI validator for Blueprint Sheet files (*.blueprint.json) and built-in AI mechanism blueprints.
  * Usage:
  *   node scripts/blueprint-check.mjs <file.blueprint.json...>
- *   node scripts/blueprint-check.mjs --topic <slug>
+ *   node scripts/blueprint-check.mjs --topic <slug> [--trajectory]
  *   node scripts/blueprint-check.mjs --ai-kit
  */
 import fs from 'node:fs';
@@ -24,6 +24,20 @@ const args = process.argv.slice(2);
 const aiKit = args.includes('--ai-kit');
 const topicIdx = args.indexOf('--topic');
 const topic = topicIdx >= 0 ? args[topicIdx + 1] : null;
+
+if(args.includes('--trajectory')){
+  if(!topic||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(topic))throw Error('--trajectory requires a valid --topic');
+  const content=path.join('projects',topic,'content');
+  const {inspectCraftTrajectory}=await import('./lib/craft-trajectory.mjs');
+  const read=file=>JSON.parse(fs.readFileSync(file,'utf8'));
+  const r=await inspectCraftTrajectory(process.cwd(),topic,read(path.join(content,'visual-register.json')),
+    read(path.join('src','projects',topic,'data','timeline.json')),content);
+  if(r.issues.length){for(const issue of r.issues)console.error('ERROR '+issue);process.exit(1);}
+  console.log(r.reports.length
+    ? 'craft trajectory: '+r.reports.reduce((n,x)=>n+x.checkedFrames,0)+' rebuilt frames checked; not a rendered-pixel or universal collision proof'
+    : 'craft trajectory: not applicable (no authored ordered mechanism)');
+  process.exit(0);
+}
 
 const files = [];
 if (topic) {

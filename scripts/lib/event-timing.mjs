@@ -91,14 +91,84 @@ export function soundCue(e, beatFrame, lead, duration, voiced) {
   };
 }
 
-// Stage-5 scenes have one action and one result. Preserve their authored
-// projection and target boxes; invalidate old timing when narration changes.
+// The authored scene remains one video asset. Explicit event partitions are
+// retimed against measured anchors and whole words, not nominal durations.
+function retimeMultiple(s,b,d,fps) {
+  const fail=()=>{throw Error('Cannot retime all action/result pairs: '+s.id);};
+  const items=b.events,words=s.pages.flatMap(p=>p.words),last=s.durationInFrames-1;
+  if(!Array.isArray(items)||items.length<2||d?.events?.length!==items.length||
+    d.referenceBeats?.length!==items.length||s.beats.length!==2*items.length||
+    s.beats.some(k=>k.status!=='verified'||words[k.wordIndex]?.startFrame!==k.frame))fail();
+  const cues=items.map((item,j)=>{
+    const [a,z]=s.beats.slice(j*2,j*2+2);
+    if(item.id!==d.events[j]?.id||a.id!==item.actionCue||z.id!==item.resultCue||
+      !Number.isSafeInteger(a.frame)||!Number.isSafeInteger(z.frame)||a.frame>=z.frame)fail();
+    return [a,z];
+  });
+  const starts=[0];
+  for(let j=1;j<items.length;j++){
+    const earliest=cues[j-1][1].frame+Math.ceil(fps*.36)+1,latest=cues[j][0].frame-1;
+    // Do not split words or let an adjacent event borrow motion around a cue.
+    let boundary=earliest;
+    while(boundary<=latest&&words.some(w=>w.startFrame<boundary&&w.endFrame>boundary))boundary++;
+    if(boundary>latest)fail();
+    starts.push(boundary);
+  }
+  starts.push(last+1);
+  const receipts=[];
+  for(const [j,item] of items.entries()){
+    const [a,z]=cues[j],e=d.events[j],from=starts[j],through=starts[j+1]-1;
+    if(a.frame<=from||z.frame+Math.ceil(fps*.36)>through)fail();
+    const oldAction=e.frame,oldResult=e.resultFrame,oldArrival=e.resultWitness?.notBefore;
+    if(!Number.isSafeInteger(oldArrival)||oldArrival<=oldAction||oldArrival>oldResult)fail();
+    const fraction=(oldArrival-oldAction)/(oldResult-oldAction);
+    e.frame=a.frame;e.resultFrame=z.frame;e.change.visibleThrough=through;
+    e.resultWitness.notBefore=Math.max(a.frame+1,Math.min(z.frame,Math.round(a.frame+fraction*(z.frame-a.frame))));
+    if(e.change.before)e.change.before.frame=from;
+    if(e.change.after)e.change.after.frame=z.frame;
+    const r=d.referenceBeats[j];
+    if(r?.event!==e.id||r.kind!=='change')fail();
+    Object.assign(r,{from,through,clause:words.filter(w=>w.startFrame>=from&&w.startFrame<=through).map(w=>w.text).join(' ')});
+    receipts.push(...[a,z].map((k,index)=>({event:e.id,phase:index?'result':'action',frame:k.frame,through,
+      words:k.word,spokenFrom:k.frame,spokenThrough:Math.min(through,words[k.wordIndex].endFrame),
+      silentCue:index?e.result:e.action})));
+    Object.assign(item,{startSeconds:(s.from+from)/fps,endSeconds:(s.from+through+1)/fps,
+      actionSeconds:(s.from+a.frame)/fps,resultSeconds:(s.from+z.frame)/fps,
+      frames:[s.from+from,s.from+Math.floor((a.frame+z.frame)/2),s.from+z.frame],holdFrame:s.from+through});
+    if(d.directorCard?.event===e.id){
+      Object.assign(d.directorCard,{actionFrame:a.frame,resultFrame:z.frame,holdThrough:through});
+      if(d.directorCard.leadIn)d.directorCard.leadIn.frame=from;
+    }
+  }
+  d.speechCues=receipts;
+  if(d.causal?.asks)d.causal.asks.frame=last;
+  b.startSeconds=s.from/fps;b.endSeconds=(s.from+s.durationInFrames)/fps;
+  // Keep the optional scene-level summary synchronized; event records are
+  // authoritative for the extended review.
+  const first=items[0],final=items.at(-1);
+  Object.assign(b,{actionSeconds:first.actionSeconds,resultSeconds:final.resultSeconds,
+    frames:[first.frames[0],first.frames[1],final.frames[2]],holdFrame:final.holdFrame});
+  return {a:cues[0][0],z:cues.at(-1)[1]};
+}
+
+// The old single-event format stays unchanged.
+
 export function retimeDirection(timeline, plan, register) {
   const {fps, scenes} = timeline;
   if (plan.fps !== fps || plan.beats.length !== scenes.length) throw Error('Wrong directing plan');
   for (const [i, s] of scenes.entries()) {
     const b = plan.beats[i],
       d = register.eventDirection.scenes[s.id];
+    if (b.id !== s.id)throw Error('Wrong directing scene: '+s.id);
+    if(Object.hasOwn(b,'events')){
+      const {a,z}=retimeMultiple(s,b,d,fps);
+      if(i===0&&register.eventDirection.storySeries?.opening){
+        const opening=register.eventDirection.storySeries.opening;
+        opening.askFrame=Math.min(a.frame,fps*2);opening.revealFrame=z.frame;
+        register.eventDirection.questionChain.hook.frame=opening.askFrame;
+      }
+      continue;
+    }
     const [a, z] = s.beats,
       last = s.durationInFrames - 1;
     const words = s.pages.flatMap((p) => p.words);
@@ -155,15 +225,18 @@ export function retentionFromEvents(timeline, register) {
   const {fps, totalFrames, scenes} = timeline;
   const dir = register.eventDirection;
   const events = scenes.flatMap(({id, from}, i) => {
-    const {events: [e], focalSubject: subject} = dir.scenes[id];
+    const {events: local, focalSubject: subject} = dir.scenes[id];
+    if(!Array.isArray(local)||!local.length)throw Error('Missing retention event: '+id);
+    return local.flatMap((e,j)=>{
     const mark = (phase, kind, frame, action, result) => ({
       id: e.id + '-' + phase, scene: id, event: e.id, phase, kind, subject,
       at: (from + frame) / fps, action, result,
     });
     return [
-      mark('action', i === 0 ? 'hook' : 'cause', e.frame, e.input, e.action),
-      mark('result', i === scenes.length - 1 ? 'payoff' : 'effect', e.resultFrame, e.action, e.result),
+      mark('action', i === 0 && j === 0 ? 'hook' : 'cause', e.frame, e.input, e.action),
+      mark('result', i === scenes.length - 1 && j === local.length-1 ? 'payoff' : 'effect', e.resultFrame, e.action, e.result),
     ];
+    });
   });
   const duration = totalFrames / fps;
   const holds = events.flatMap((e, i) => {

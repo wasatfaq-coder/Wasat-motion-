@@ -80,7 +80,7 @@ export async function videoHandoff(file,{reportPath,root=process.cwd(),topic}={}
     problems(report.eventReportSha256===createHash('sha256').update(bytes).digest('hex'),'missing or changed event report');
     const qa=JSON.parse(bytes.toString('utf8'));
     verifyEventReceipt(qa,await readJson(project.timelinePath),await readJson(resolve(project.content,'script.json')),
-      await readJson(resolve(project.content,'directing-plan.json')));
+      await readJson(resolve(project.content,'directing-plan.json')),register);
     problems(qa.schema==='wasat.qa-extended.v2' && qa.status==='pass' && qa.topic===scoped &&
       qa.sha256===expected.sha256 && qa.sampleCoverageComplete===true && qa.defects?.length===0 &&
       qa.scriptSha256===await fileSha256(resolve(project.content,'script.json')) && qa.timelineSha256===await fileSha256(project.timelinePath) &&

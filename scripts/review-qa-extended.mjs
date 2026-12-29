@@ -15,7 +15,7 @@
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {hashFileSha256} from './lib/audio-provenance.mjs';
-import {checkInventory, checkEventTargets, storyboardHtml} from './lib/event-board.mjs';
+import {checkInventory, checkEventTargets, checkEventResultWitness, storyboardHtml} from './lib/event-board.mjs';
 import {analyzeBeatRegions, auditDirectingPlan} from './lib/anatomy-directing-audit.mjs';
 import path from 'node:path';
 import {parseArgs} from 'node:util';
@@ -80,11 +80,13 @@ const maxStaticSeconds = Number(values.maxStatic);
 
 const sceneRefs = readSceneReferences(path.dirname(planPath),timeline,refsDir);
 const refsReport = auditSceneAnatomyRefs(sceneRefs, refsDir);
-const viewCutsReport = verifyPlanViewCuts(plan);
+
 
 if (!Number.isFinite(maxStaticSeconds) || maxStaticSeconds <= 0) throw Error('Invalid static threshold');
-const {cards, probes, windows, actions} = checkEventTargets(timeline, plan, JSON.parse(fs.readFileSync(registerPath,'utf8')), sceneRefs);
-const planReport = auditDirectingPlan(plan);
+const register=JSON.parse(fs.readFileSync(registerPath,'utf8'));
+const {cards, probes, windows, actions, reviewPlan} = checkEventTargets(timeline, plan, register, sceneRefs);
+const planReport = auditDirectingPlan(reviewPlan);
+const viewCutsReport = verifyPlanViewCuts(reviewPlan);
 const video = probeTimeline(videoPath, timeline);
 const samples = await sampleFrames360Step(videoPath, {
   stepSeconds,
@@ -95,19 +97,24 @@ const samples = await sampleFrames360Step(videoPath, {
 const byFrame = new Map(samples.map((s) => [s.frame, s]));
 const regions = cards.map((c) => {
   const frames = c.frames.map((f) => byFrame.get(f).rgb);
-  return {
-    beat: c.id,
-    ...analyzeBeatRegions(...frames, [c.box], {
+  const region=analyzeBeatRegions(...frames, [c.box], {
       sourceWidth: 360,
       sourceHeight: 640,
       graphicsBand: [16, 170, 344, 482],
-    }),
-  };
+    });
+  if(c.resultWitness){
+    const {evidence,defects}=checkEventResultWitness(c,samples);
+    region.resultWitness=evidence;
+    region.defects.push(...defects);
+    if(!region.nodeActed||!region.nodeResulted||!region.nodeHeld)
+      region.defects.push({code:'missing-event-state',message:'Missing setup/action/result/hold change on '+c.id});
+  }
+  return {beat:c.id,...region};
 });
 const staticReport = detectStaticRuns(samples, {maxStaticSeconds});
 
 // Pick each beat's result sample for global all-pairs composition comparison
-const beatFrames = (plan.beats ?? []).map((b) => {
+const beatFrames = reviewPlan.beats.map((b) => {
   const best = byFrame.get(b.frames[2]);
   return {
     beat: b.id,
@@ -117,7 +124,10 @@ const beatFrames = (plan.beats ?? []).map((b) => {
     rgb: best?.rgb,
   };
 });
-const repeatReport = detectGlobalRepeatedCompositions(beatFrames);
+// A fixed camera can legitimately remain through multiple causal events in one
+// scene. Compare scene results globally, but inspect occupancy for every event.
+const repeatReport = detectGlobalRepeatedCompositions(
+  beatFrames.filter((_,i)=>!cards[i].scene||cards[i].final));
 const occupancyReport = auditBeatsHeroOccupancy(beatFrames);
 
 const syncReport = auditWordActionSync(windows, samples, {maxLagSeconds: 0.25});
@@ -207,7 +217,7 @@ const report = {
 
 if (report.status==='pass') {
   const {verifyEventReceipt}=await import('./lib/event-receipt.mjs');
-  verifyEventReceipt(report,timeline,JSON.parse(fs.readFileSync(scriptPath,'utf8')),plan);
+  verifyEventReceipt(report,timeline,JSON.parse(fs.readFileSync(scriptPath,'utf8')),plan,register);
 }
 if (values.board) {
   fs.mkdirSync(path.dirname(path.resolve(values.board)), {recursive: true});

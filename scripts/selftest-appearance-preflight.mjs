@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {execFileSync,spawnSync} from 'node:child_process';
-import {verifyAppearance} from './lib/appearance-preflight.mjs';
+import {verifyAppearance,appearanceEvidenceSha} from './lib/appearance-preflight.mjs';
 import {fileSha256,handoffFile,approvedPreview} from './lib/release-handoff.mjs';
 
 const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'wasat-appearance-')));
@@ -53,6 +53,23 @@ try {
   [{lit:study.shade,shade:study.lit},/indistinct or reversed/],
  ])testStudy([{...study,...changes}],expected);
  put(proof+'/frames.json',selection);
+ // A generic plate must not stand in for every distinct scene in extended QA.
+ const details={ref:'AnatomyUniversal-3.png',category:'diagram',rationale:'This reference only illustrates a layout.',isFallback:false};
+ const plate=put('styles/anatomy/refs/AnatomyUniversal-3.png',fs.readFileSync('styles/anatomy/refs/AnatomyUniversal-3.png'));
+ const evidenceArgs={root,slug,selection,frames:[],sceneIds:['physical','diagram'],requireSceneRefs:true};
+ assert.throws(()=>appearanceEvidenceSha(evidenceArgs),/every timed scene/);
+ evidenceArgs.selection={...selection,sceneReferences:{physical:details}};
+ assert.throws(()=>appearanceEvidenceSha(evidenceArgs),/every timed scene/);
+ evidenceArgs.selection.sceneReferences.diagram={...details,isFallback:true};
+ assert.throws(()=>appearanceEvidenceSha(evidenceArgs),/not a fallback/);
+ evidenceArgs.selection.sceneReferences.diagram={...details,ref:'AnatomyUniversal-2.png'};
+ const mapped=appearanceEvidenceSha(evidenceArgs);
+ const originalPlate=fs.readFileSync(plate);
+ fs.appendFileSync(plate,'changed plate bytes');
+ assert.notEqual(appearanceEvidenceSha(evidenceArgs),mapped);
+ fs.writeFileSync(plate,originalPlate);
+ evidenceArgs.selection.sceneReferences.physical={...details,rationale:'Changes in the reference explanation invalidate it.'};
+ assert.notEqual(appearanceEvidenceSha(evidenceArgs),mapped);
  const identity=verifyAppearance(root,slug,{identityOnly:true});
  assert.throws(()=>verifyAppearance(root,slug),/appearance\.json/);
  const caps={matchesStyle:true,detailsReadable:true,supportsVisible:true,noStandIns:true,diagramHonest:true};

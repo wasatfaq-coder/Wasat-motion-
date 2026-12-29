@@ -1,3 +1,5 @@
+import {validateBlueprintDeclaration} from '../../src/lib/blueprint-integrity.mjs';
+
 /**
  * Strict craft honesty & Blueprint Sheet gate (v2).
  * Closes the legacy "mode: schematic + objects: []" escape hatch for NEW topics
@@ -5,8 +7,17 @@
  * breaking existing legacy demos.
  */
 
+// Hardware names by themselves are not proof of an illustrated physical object: a
+// chart can measure GPU performance. Cutaways, part geometry and physical
+// manipulation are stronger evidence even if the layer is labelled 'chart'.
 const PHYSICAL_KEYWORDS_RE =
-  /(разрез|cutaway|плата|чип|видеокарта|gpu|vram|pcie|механизм|прибор|устройство|чайник|мотор|двигател|шестер|рычаг|шлагбаум|конвейер|станок|турбин|насос|датчик|клапан|корпус|редуктор)/i;
+  /(плата|чип|видеокарт|\bgpu\b|\bvram\b|\bpcie\b|механизм|прибор|устройств|чайник|мотор|двигател|шестер|рычаг|шлагбаум|конвейер|станок|турбин|насос|датчик|клапан|корпус|редуктор|гаечн|гайк|винт|болт|порш|\bwrench\b|\bspanner\b|\bnut\b|\bbolt\b|\bscrew\b|\bpiston\b|\bgear\b|\blever\b|\bhousing\b|\bboard\b|\bchip\b|\bdevice\b)/i;
+const PHYSICAL_DEPICTION_RE =
+  /(разрез\p{L}*|разбор\p{L}*|\bcutaway\b|\bcross[ -]section\b|\bexploded[ -]view\b|\bphysical[ -](?:model|object|device|mechanism)\b|детал\p{L}*\s+(?:в\s+сборе|механизм\p{L}*)|объ[её]мн\p{L}*\s+(?:модел\p{L}*|детал\p{L}*|предмет\p{L}*))/iu;
+const CONTACT_ACTION_RE =
+  /(\bturn(?:s|ing|ed)?\b|\btighten(?:s|ing|ed)?\b|\bunscrew(?:s|ing|ed)?\b|\bgrip(?:s|ping|ped)?\b|\bpress(?:es|ing|ed)?\b|\b(?:insert|mount|seat|lift|open)(?:s|ing|ed)?\b|\battach(?:es|ing|ed)?\b|\bslide(?:s|ing)?\b|закруч|откруч|поворач|зажима|нажима|вставл|стыку|поднима|открыва|опуска|сдвига|утаплива)/i;
+const EXPLICIT_DATA_RE =
+  /(\b(?:chart|graph|table|formula|plot|histogram|statistics|benchmark|performance|values|metric|data|timeline|raster|pixels?|grid)\b|график|диаграмм|таблиц|формул|производительност|статистик|данн|сравнен|показател|значени|пиксел|сетк)/i;
 
 const FLAT_DIAGRAM_KINDS = new Set([
   'chart',
@@ -18,6 +29,11 @@ const FLAT_DIAGRAM_KINDS = new Set([
   'interface',
   'ui',
   'text',
+  'pixels',
+  'diagram',
+  'print',
+  'background',
+  'signal',
 ]);
 
 /**
@@ -30,9 +46,16 @@ export function validateSchematicHonesty(register, {manifest = null, force = fal
     force ||
     Number(register?.craftPolicyVersion ?? 0) >= 2 ||
     register?.strictCraft === true;
-  if (!active) return [];
+  // An old topic with no craft markers remains legacy; explicitly disabling a
+  // required marker in an ordered topic is not an implicit legacy exemption.
+  const explicitOptOut = register?.productionFlowVersion !== undefined &&
+    ((Object.hasOwn(register, 'strictCraft') && register.strictCraft !== true) ||
+      (Object.hasOwn(register, 'craftPolicyVersion') &&
+        (!Number.isInteger(register.craftPolicyVersion) || register.craftPolicyVersion < 2)));
+  if (!active && !explicitOptOut) return [];
 
   const problems = [];
+  if (explicitOptOut) problems.push('craft-gate: ordered topic cannot explicitly opt out of strict craft policy');
   const scenes = register?.scenes ?? {};
   const mechanisms = register?.mechanisms ?? {};
   const refObjects = register?.referenceFidelity?.objects ?? [];
@@ -54,11 +77,19 @@ export function validateSchematicHonesty(register, {manifest = null, force = fal
     ].join(' ');
 
     const isPhysicalHint = PHYSICAL_KEYWORDS_RE.test(probeText);
+    const actionText = manifestScene?.action?.what ?? '';
+    const heroText = `${manifestScene?.hero ?? ''} ${manifestScene?.heroDescription ?? ''}`;
+    const physicalHero = PHYSICAL_KEYWORDS_RE.test(heroText) && !EXPLICIT_DATA_RE.test(heroText);
+    const explicitDepiction = physicalHero || (isPhysicalHint && PHYSICAL_DEPICTION_RE.test(probeText)) ||
+      (PHYSICAL_KEYWORDS_RE.test(actionText) && CONTACT_ACTION_RE.test(actionText) && !EXPLICIT_DATA_RE.test(actionText)) ||
+      (isPhysicalHint && CONTACT_ACTION_RE.test(probeText) && !EXPLICIT_DATA_RE.test(probeText));
     const hasOnlyFlatKinds =
       layers.length > 0 && layers.every((l) => FLAT_DIAGRAM_KINDS.has(l?.kind));
+    const hasHonestFlatData = hasOnlyFlatKinds && EXPLICIT_DATA_RE.test(probeText);
 
     // Escape hatch #1: physical object/mechanism disguised as mode: "schematic" with empty objects[]
-    if (mode === 'schematic' && objects.length === 0 && realObjects.length === 0 && isPhysicalHint && !hasOnlyFlatKinds) {
+    if (mode === 'schematic' && objects.length === 0 && realObjects.length === 0 &&
+        (explicitDepiction || (isPhysicalHint && !hasHonestFlatData))) {
       problems.push(
         `craft-gate(${sceneId}): сцена помечена mode="schematic" с пустым objects[], но описывает физический объект/механизм. Переведите её в mode="literal" или mode="mechanism", подключите *.parts.ts на Assembly и заполните Blueprint Sheet.`,
       );
@@ -102,52 +133,7 @@ export function validateSchematicHonesty(register, {manifest = null, force = fal
  * Node-side structural validation for a JSON Blueprint Sheet file.
  */
 export function validateBlueprintSheetJson(sheet) {
-  const problems = [];
-  if (!sheet || typeof sheet !== 'object') return ['blueprint: пустой документ'];
-  if (!sheet.objectId || typeof sheet.objectId !== 'string') {
-    problems.push('blueprint: отсутствует objectId');
-  }
-  const b = sheet.bounds ?? {};
-  if (![b.width, b.depth, b.height].every((v) => typeof v === 'number' && Number.isFinite(v) && v > 0)) {
-    problems.push(`blueprint(${sheet.objectId}): bounds.width/depth/height должны быть > 0`);
-  }
-  const sources = Array.isArray(sheet.sources) ? sheet.sources : [];
-  const views = new Set(sources.map((s) => s?.view).filter(Boolean));
-  if (sheet.kind === 'real' && views.size < 2) {
-    problems.push(`blueprint(${sheet.objectId}): реальный предмет требует минимум 2 разных ракурса в sources`);
-  }
-  for (const s of sources) {
-    if (String(s?.ref ?? '').includes('.refs-tmp/')) {
-      problems.push(`blueprint(${sheet.objectId}): source "${s.id}" ссылается на .refs-tmp/; укажите первоисточник.`);
-    }
-  }
-  const parts = Array.isArray(sheet.parts) ? sheet.parts : [];
-  const partIds = new Set(parts.map((p) => p?.id).filter(Boolean));
-  if (!parts.some((p) => p?.mount === 'ground')) {
-    problems.push(`blueprint(${sheet.objectId}): нужна хотя бы одна базовая деталь с mount="ground"`);
-  }
-  for (const p of parts) {
-    if (p.mount !== 'ground' && !partIds.has(p.mount)) {
-      problems.push(`blueprint(${sheet.objectId}): деталь "${p.id}" опирается на неизвестный узел "${p.mount}"`);
-    }
-  }
-  const contacts = Array.isArray(sheet.contacts) ? sheet.contacts : [];
-  for (const c of contacts) {
-    if (!partIds.has(c?.fromPart) || !partIds.has(c?.toPart)) {
-      problems.push(`blueprint(${sheet.objectId}): контакт "${c?.id}" ссылается на несуществующую деталь`);
-      continue;
-    }
-    const [fx, fy, fz] = c.fromPoint ?? [];
-    const [tx, ty, tz] = c.toPoint ?? [];
-    const tol = typeof c.tolerance === 'number' ? c.tolerance : 0.25;
-    const dist = Math.hypot(fx - tx, fy - ty, fz - tz);
-    if (!Number.isFinite(dist) || dist > tol) {
-      problems.push(
-        `blueprint(${sheet.objectId}): зазор контакта "${c.id}" (${dist.toFixed(3)}) превышает допуск ${tol}`,
-      );
-    }
-  }
-  return problems;
+  return validateBlueprintDeclaration(sheet);
 }
 
 /**

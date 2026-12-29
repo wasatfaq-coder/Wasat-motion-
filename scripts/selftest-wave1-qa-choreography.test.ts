@@ -70,6 +70,19 @@ test('match cut: continuous anchor passes, jumped anchor fails', () => {
   assert.ok(ok.centerDeltaPx < 10);
   const mid = evaluateMatchCut(a, b, 0.5);
   assert.ok(mid.cx > 540 && mid.cx < 546);
+  for (let frame = 0; frame <= 60; frame++) {
+    const state = evaluateMatchCut(a, b, frame / 60);
+    assert.equal(state.fromOpacity + state.toOpacity, 1, 'never dim the shared hero');
+    assert.equal(state.fromOpacity * state.toOpacity, 0, 'never show both owners');
+  }
+  assert.equal(evaluateMatchCut(a, b, 0).fromOpacity, 1);
+  assert.equal(evaluateMatchCut(a, b, 1).toOpacity, 1);
+  for (const invalid of [{...a, cx: NaN}, {...a, w: 0}, {...a, h: -1}, {...a, rx: 1000}]) {
+    assert.throws(() => evaluateMatchCut(invalid, b, 0.5), /Invalid Match Cut/);
+    assert.throws(() => assertMatchCutContinuity(invalid, b), /Invalid Match Cut/);
+  }
+  assert.throws(() => evaluateMatchCut(a, b, NaN), /Invalid Match Cut/);
+  assert.throws(() => assertMatchCutContinuity(a, b, {maxCenterDeltaPx: NaN}), /Invalid Match Cut/);
 
   assert.throws(
     () => assertMatchCutContinuity(a, {cx: 800, cy: 600, w: 200, h: 160}),
@@ -162,8 +175,8 @@ test('extended QA: word/fragment sync detector catches action shifted +1.5s from
   });
   const report = auditWordActionSync(
     [
-      {id: 'late-word', text: 'Чип принимает вершины', startSeconds: 0.5, endSeconds: 2.0},
-      {id: 'synced-word', text: 'Пиксели заполняют буфер', startSeconds: 3.5, endSeconds: 5.5},
+      {id: 'late-word', region: [50,250,300,370], text: 'Чип принимает вершины', startSeconds: 0.5, endSeconds: 2.0},
+      {id: 'synced-word', region: [50,250,300,370], text: 'Пиксели заполняют буфер', startSeconds: 3.5, endSeconds: 5.5},
     ],
     samples,
     {maxLagSeconds: 0.6},
@@ -196,6 +209,14 @@ test('extended QA: plan view-cut validator rejects fake zoom and per-scene Anato
   const refAudit = auditSceneAnatomyRefs(map, refsDir);
   assert.equal(refAudit.count, 17);
   assert.equal(refAudit.defects.length, 0);
+  // Every internal reference has a human-readable limit rather than claiming that
+  // the plate proves the scene's mechanism, facts or motion.
+  for (const info of Object.values(map)) assert.match(info.rationale, /Limit: .+/);
+  assert.equal(sceneAnatomyRefFor('majority-why', 'scene-03').ref, 'AnatomyUniversal-11.png');
+  assert.equal(sceneAnatomyRefFor('majority-why', 'scene-05').ref, 'AnatomyUniversal-12.png');
+  assert.equal(sceneAnatomyRefFor('time-why', 'scene-05').category, 'mechanical-linkage');
+  assert.match(sceneAnatomyRefFor('time-why', 'scene-05').rationale, /no clock dial or meshing gears/);
+  assert.equal(sceneAnatomyRefFor('time-why', 'scene-03').ref, 'AnatomyUniversal-14.png');
 });
 
 test('extended QA: windowsFromTimeline extracts real silent caption pages (scene.pages) with startFrame/endFrame', () => {

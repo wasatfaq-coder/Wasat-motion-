@@ -1,3 +1,10 @@
 {
-  "_doc": "Per scene: [{beat, offset, file, volume, reason, layer: event | response | life}]. Event-layer entries also declare phoneCue: {event, phase: action | result}. Review after every scene change, then node scripts/audit.mjs --topic <slug> --stamp-sfx."
+  "_doc": "Per scene: [{beat, offset, file, volume, reason, layer: event | response | life}]. Event-layer entries also declare phoneCue: {event, phase: action | result}. Review after every scene change, then node scripts/audit.mjs --topic <slug> --stamp-sfx.",
+  "_reviewed": {
+    "scene-01": "cc031e8f4cf82746",
+    "scene-02": "e02b991eafc1ad79",
+    "scene-03": "02a59f9f6c0118bb",
+    "scene-04": "a2cdbee33d1030a7",
+    "scene-05": "fd3e4cd52f6e0468"
+  }
 }

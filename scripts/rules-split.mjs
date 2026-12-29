@@ -15,7 +15,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Source links are relative to MASTER_PROMPT_FINAL.md, but sections live two levels deeper.
 // Do not alter examples or inline code, local anchors, or external links.
 export const rebaseRuleLinks = (line) => line.split(/(`+[^`]*`+)/g).map((part,i) =>
-  i % 2 ? part : part.replace(/\]\((<?)(?:\.\/)?docs\//g, ']($1../')).join('');
+  i % 2 ? part : part.replace(/\]\((<?)(?![a-z][a-z0-9+.-]*:|\/|#)([^\s>)]+)/gi,
+    (_, bracket, target) => {
+      const relative = target.replace(/^\.\//, '');
+      return `](${bracket}${relative.startsWith('docs/') ? '../' + relative.slice(5) : '../../' + relative}`;
+    })).join('');
 
 export function split(text) {
   const lines = text.split('\n');
@@ -122,11 +126,14 @@ function main() {
       .map((n) => files[n].replace(GEN, ''))
       .join('\n');
     const lost = master.split('\n').filter((l) => l.trim() && !joined.includes(l) && !joined.includes(rebaseRuleLinks(l)));
-    const sample=split('## 1. Test\n[Link](docs/next.md#section) `[Example](docs/sample.md)` [Web](https://example.org/).\n```md\n[Example](docs/sample.md)\n```\n');
+    const sample=split('## 1. Test\n[Link](docs/next.md#section) `[Example](docs/sample.md)` [Web](https://example.org/) [Root](WORKFLOW.md) [Root2](./README.md#title) [Anchor](#heading).\n```md\n[Example](docs/sample.md)\n```\n');
     const rebased=sample['01.md'].includes('[Link](../next.md#section)') &&
       sample['01.md'].includes('`[Example](docs/sample.md)`') &&
       sample['01.md'].includes('\n[Example](docs/sample.md)\n') &&
-      sample['01.md'].includes('[Web](https://example.org/)');
+      sample['01.md'].includes('[Web](https://example.org/)') &&
+      sample['01.md'].includes('[Root](../../WORKFLOW.md)') &&
+      sample['01.md'].includes('[Root2](../../README.md#title)') &&
+      sample['01.md'].includes('[Anchor](#heading)');
     const broken=brokenLinks(dir,files);
     fs.rmSync(tmp, { recursive: true, force: true });
     const res = { inSync: ok, catchesStale: stale, catchesMissing: missing, linksRebased: rebased, brokenLinks: broken.length, linesLost: lost.length };

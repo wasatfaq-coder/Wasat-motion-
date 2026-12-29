@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {pascalOf,requireTopic} from './lib/topic.mjs';
+import {assertTopicNotDeferred} from './lib/topic-draft-policy.mjs';
 import {inspectExportMotion} from './lib/export-motion.mjs';
 import {releaseInputProblems} from './lib/release-inputs.mjs';
 import {renderHash} from './check-reference-release.mjs';
@@ -34,6 +35,7 @@ const arg = (name, def) => {
 };
 if (process.argv.includes('--candidate')) throw new Error('master requires separately authored production scenes and an exact reviewed animatic; --candidate cannot bypass those checks');
 const TOPIC = requireTopic('master');
+assertTopicNotDeferred(process.cwd(), TOPIC.slug);
 const COMP = TOPIC.comp;
 // a topic's cover is <Slug>Cover next to <Slug>Main; its variant is the one the user chose (projects/<slug>/content/cover.json)
 const COVER = TOPIC.cover;
@@ -96,7 +98,9 @@ const loudnorm = (input, filter) => {
 
 const t0 = Date.now();
 const log = (m) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)} s] ${m}`);
+const eventCoverageRequired = referenceRegister.extendedQA?.required===true || canonicalRegister?.extendedQA?.required===true;
 const additionalRequiredChecks = [
+  ['event coverage',{required:eventCoverageRequired}],
   ['hardest scene pilot',referenceRegister.productionPilot],
   ['Anatomy appearance', {required: appearancePolicy(referenceRegister)||appearancePolicy(canonicalRegister)}],
   ['frame determinism',referenceRegister.frameDeterminism],
@@ -321,6 +325,9 @@ if(referenceRegister.defectEvidence?.required===true)
   runGate('defect evidence',['scripts/check-defect-evidence.mjs','--topic',TOPIC.slug,'--content',TOPIC.content,'--file',subject]);
 
 // Review identifies the exact encoded file. A generated candidate can be viewed but is not approved before opening it independently.
+if (eventCoverageRequired)
+  runGate('event coverage',['scripts/review-qa-extended.mjs','--topic',TOPIC.slug,'--content',TOPIC.content,
+    '--timeline',TIMELINE,'--video',subject,'--out',path.join(OUT,`qa-${checkedSha}.json`)]);
 runGate('visual release',['scripts/check-reference-release.mjs','--require-anatomy','--topic',TOPIC.slug,'--content',TOPIC.content,'--timeline',TIMELINE,'--file',subject,'--animatic',animatic]);
 
 // 4) cover

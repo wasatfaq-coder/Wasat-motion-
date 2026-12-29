@@ -183,6 +183,11 @@ try {
   assert.equal(cleanReport.independentReviewRequired, true);
   assert.equal(cleanReport.benchmark.meetsAll, true);
   assert.equal(cleanReport.benchmark.score, 100);
+  for (const field of ['measuredBeats','minSignalToBgRatio','minPersistentFraction','decodedFrames','staticWorkingNodeCount']) {
+    const incomplete = compareMontageToAnatomy({...cleanReport.metrics, [field]: null});
+    assert.equal(incomplete.score, null);
+    assert.equal(incomplete.meetsAll, false);
+  }
   assert.equal(cleanReport.benchmark.axes.length, 6);
   assert.equal(cleanReport.metrics.staticWorkingNodeCount, 0);
   assert.equal(cleanReport.metrics.repeatedIllustrationCount, 0);

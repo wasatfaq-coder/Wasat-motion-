@@ -19,7 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {tsImport} from 'tsx/esm/api';
-import {markPassed, passedBefore} from './lib-cache.mjs';
+import {AUDIT_INPUTS, hashInputs, markPassed, passedBefore} from './lib-cache.mjs';
 import {checkProgression} from './lib/scene-progression.mjs';
 import {atlasProblems} from './lib/atlas-layout.mjs';
 import {retentionProblems} from './lib/retention-plan.mjs';
@@ -41,6 +41,7 @@ import {checkDirectorCardPlan} from './lib/anatomy-director-card.mjs';
 import {checkFacelessPlan} from './lib/anatomy-faceless-qa.mjs';
 import {checkPoseContactPlan} from './lib/anatomy-pose-contact-qa.mjs';
 import {topicFrom} from './lib/topic.mjs';
+import {AUDIT_REPORT_PREFIX, DRAFT_RELEASE_BLOCK, loadDraftManifest} from './lib/topic-draft-policy.mjs';
 import {sceneSourceId} from './lib/scene-source.mjs';
 import {checkConstructionDetailPlan} from './lib/anatomy-construction-detail.mjs';
 import {findRefsTmpLeaks, validateBlueprintSheetJson, validateSchematicHonesty} from './lib/craft-gate.mjs';
@@ -65,11 +66,33 @@ const step = (name) => only.size === 0 || only.has(name);
 const out = {error: [], warn: [], ok: []};
 const add = (lvl, msg) => out[lvl].push(msg);
 const finish = () => {
+  if (TOPIC && !quick && !only.size && Object.hasOwn(loadDraftManifest(), TOPIC.slug)) add('error', DRAFT_RELEASE_BLOCK);
   for (const lvl of ['error', 'warn']) for (const m of out[lvl]) console.log(`${lvl.toUpperCase()} ${m}`);
   console.log(`\n${out.error.length} errors, ${out.warn.length} warnings, ${out.ok.length} ok`);
+  if (process.argv.includes('--report-json')) console.log(AUDIT_REPORT_PREFIX + JSON.stringify({version: 1, full: !quick && !only.size, slug: TOPIC?.slug ?? null, errors: out.error, warnings: out.warn}));
   process.exit(out.error.length ? 1 : 0);
 };
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
+// The intake archive contains planning receipts, never a playable topic.
+if (TOPIC?.slug === '_intake') {
+  const {approvedEpisodes, fingerprint} = await import('./lib/topic-intake.mjs');
+  const dir = path.join('projects', '_intake');
+  const files = fs.readdirSync(dir).filter(name => name.endsWith('.json'));
+  const names = new Set(files.map(name => name.replace(/-(analysis|proposal|decision)\.json$/, '')));
+  if (!names.size) add('error', 'empty intake archive');
+  for (const name of names) {
+    try {
+      const read = suffix => readJson(path.join(dir, name + '-' + suffix + '.json'));
+      const analysis = read('analysis'), proposal = read('proposal'), decision = read('decision');
+      if (fingerprint(analysis) !== fingerprint(proposal.analysis) || fingerprint(proposal) !== fingerprint(decision.proposal))
+        throw Error('analysis, proposal and decision disagree');
+      approvedEpisodes(decision);
+      add('ok', name + ' intake');
+    } catch (error) { add('error', name + ': ' + error.message); }
+  }
+  console.log('Intake receipts only. No production video checked.');
+  finish();
+}
 const q = (s) => JSON.stringify(s);
 const under = (file, dir) => file === dir || file.startsWith(dir + path.sep);
 // A topic run checks src/projects/<slug>; a core run checks the shared core only.
@@ -128,10 +151,17 @@ const runTsc = () => {
 
 /** run(), but skipped when the inputs are unchanged since the last pass (slow geometry checks; CI has no cache) */
 const runCached = (name, cmd, inputs) => {
-  if (passedBefore(name, inputs)) return add('ok', `${name} (unchanged since the last pass)`);
+  const completeInputs = [...AUDIT_INPUTS, ...inputs];
+  const snapshot = hashInputs(completeInputs, cmd);
+  const cacheKey = `${name}:${crypto.createHash('sha256').update(cmd).digest('hex')}`;
+  if (passedBefore(cacheKey, snapshot)) return add('ok', `${name} (unchanged since the last pass)`);
   const before = out.error.length;
   run(name, cmd);
-  if (out.error.length === before) markPassed(name, inputs);
+  if (out.error.length === before) {
+    if (snapshot && hashInputs(completeInputs, cmd) !== snapshot)
+      add('error', `${name}: inputs changed during the check; rerun against stable sources`);
+    else markPassed(cacheKey, completeInputs, cmd, snapshot);
+  }
 };
 
 // 1) types, lint (warnings are errors too), captions of THIS topic's timeline.
@@ -148,6 +178,10 @@ if (TOPIC && step('captions')) {
 if (TOPIC && step('voice')) {
   const trDir = path.join(contentDir, 'transcripts');
   if (fs.existsSync(trDir) && fs.readdirSync(trDir).some((f) => f.endsWith('.json'))) runFile('voice', process.execPath, ['scripts/vo-check.mjs', '--content', contentDir, '--quiet']);
+  else if (fs.existsSync(timelineFile) && fs.existsSync(path.join(contentDir,'script.json')) &&
+    [readJson(timelineFile),readJson(path.join(contentDir,'script.json'))].every(data =>
+      data.audioMode === 'silent' && data.scenes?.length && data.scenes.every(s => !s.audio && (s.audioMode ?? 'silent') === 'silent')))
+    console.log('N/A voice: explicitly silent script and timeline, no speech verified');
   else add('warn', `voice: no transcripts in ${trDir}; run scripts/transcribe.mjs after the voice so scripts/vo-check.mjs can compare it with the script`);
 }
 if (only.size && [...only].every((name) => name === 'tsc' || name === 'eslint' || name === 'captions' || name === 'voice')) finish();

@@ -23,6 +23,7 @@
       "action": "Трое прохожих проходят по пути А, а герой останавливается на развилке",
       "result": "Трое закрепились на пути А и поставили героя перед выбором А или Б",
       "changes": [{"channel": "fork-crowd", "property": "position"}],
+      "actionBox": [339, 813, 792, 1176],
       "witnesses": [{"part": "fork-stage", "box": [80, 540, 1000, 1380]}]
     },
     {
@@ -42,6 +43,7 @@
       "action": "Герой без ориентира [?] поворачивает вслед за тройкой и идёт на путь А",
       "result": "Герой прошёл по пути А, приняв направление тройки за подсказку",
       "changes": [{"channel": "info-choice", "property": "position"}],
+      "actionBox": [339, 813, 792, 1176],
       "witnesses": [{"part": "fork-stage", "box": [80, 540, 1000, 1380]}]
     },
     {
@@ -61,6 +63,7 @@
       "action": "Трое оборачиваются с пути А, герой перечёркивает свой ориентир Б и уходит на путь А",
       "result": "Герой отказался от своего ориентира Б и присоединился к тройке на пути А",
       "changes": [{"channel": "norm-yield", "property": "state"}],
+      "actionBox": [339, 813, 792, 1176],
       "witnesses": [{"part": "fork-stage", "box": [80, 540, 1000, 1380]}]
     },
     {
@@ -80,6 +83,7 @@
       "action": "Один внешний шаг расходится на две карточки: поиск подсказки [?] и уступку [Б → А]",
       "result": "Оба мотива разведены наглядно: нехватка данных против желания не выделяться",
       "changes": [{"channel": "motive-bars", "property": "scale"}],
+      "actionBox": [126, 807, 936, 1302],
       "witnesses": [{"part": "motive-board", "box": [80, 540, 1000, 1380]}]
     },
     {
@@ -100,6 +104,7 @@
       "result": "Герой довёл собственный выбор до конца пути Б, закрыв вопрос развилки",
       "changes": [{"channel": "independent-step", "property": "position"}],
       "viewCut": {"fromAzimuth": 45, "toAzimuth": 60, "anchorErrorPx": 0, "phaseContinuous": true},
+      "actionBox": [330, 801, 810, 1191],
       "witnesses": [{"part": "fork-stage", "box": [80, 540, 1000, 1380]}]
     }
   ]

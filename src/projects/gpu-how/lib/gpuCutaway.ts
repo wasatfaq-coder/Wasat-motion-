@@ -1,3 +1,4 @@
+import {COLORS} from '../../../theme/tokens';
 import {Assembly, Point3} from '../../../lib/assembly';
 import {detailView, type Bounds, type Joint} from '../../../lib/anatomy-art';
 import {evaluateChoreography, verifyRealViewAngleCut} from '../../../lib/anatomy-choreography';
@@ -361,14 +362,14 @@ export function buildGpuCutawayModel(frame: number): {
 
   // Animated entry & bus packets seated strictly along 3D PCB conduits
   const entryScreen = iso(state.entryPacketPos, P);
-  const entryDot = `<circle cx="${entryScreen[0].toFixed(2)}" cy="${entryScreen[1].toFixed(2)}" r="3.6" fill="#E8563E" stroke="#232226" stroke-width="1.35" />`;
+  const entryDot = `<circle cx="${entryScreen[0].toFixed(2)}" cy="${entryScreen[1].toFixed(2)}" r="3.6" fill="${COLORS.accent}" stroke="${COLORS.ink}" stroke-width="1.35" />`;
 
   const busDots = state.busPackets
     .map((pt, i) => {
       const [px, py] = iso(pt, P);
       const r = i === 0 ? 3.8 : 3.0;
-      const fill = i === 0 ? '#E8563E' : '#F5F0E8';
-      return `<circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="${r}" fill="${fill}" stroke="#232226" stroke-width="1.3" />`;
+      const fill = i === 0 ? COLORS.accent : COLORS.bg;
+      return `<circle cx="${px.toFixed(2)}" cy="${py.toFixed(2)}" r="${r}" fill="${fill}" stroke="${COLORS.ink}" stroke-width="1.3" />`;
     })
     .join('');
 
@@ -384,12 +385,15 @@ export function buildGpuCutawayModel(frame: number): {
           .map(([a, b]) => {
             const pa = iso(a, P);
             const pb = iso(b, P);
-            return `<path d="M${pa[0].toFixed(2)} ${pa[1].toFixed(2)}L${pb[0].toFixed(2)} ${pb[1].toFixed(2)}" fill="none" stroke="#6E6A63" stroke-width="0.9" stroke-dasharray="2.4 2.4" opacity="${Math.min(0.8, state.shroudLift).toFixed(2)}" />`;
+            return `<path d="M${pa[0].toFixed(2)} ${pa[1].toFixed(2)}L${pb[0].toFixed(2)} ${pb[1].toFixed(2)}" fill="none" stroke="${COLORS.inkSoft}" stroke-width="0.9" stroke-dasharray="2.4 2.4" opacity="${Math.min(0.8, state.shroudLift).toFixed(2)}" />`;
           })
           .join('')
       : '';
 
-  const svg = A.svg() + guides + hatchMarkup + busSvg + entryDot + busDots;
+  const svg = A.svg({}, {extra: [
+    {name: 'section-guides', at: [3.5, 14.9, 2.5], svg: guides + hatchMarkup, annotation: true},
+    {name: 'bus-markers', at: state.entryPacketPos, svg: busSvg + entryDot + busDots, annotation: true},
+  ]});
 
   const bounds = modelBoundsForAzimuth(state.azimuth);
   const busMidKit = iso(GPU_CUTAWAY_CONFIG.anchors.busMid, P) as Joint;

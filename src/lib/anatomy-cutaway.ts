@@ -217,15 +217,18 @@ export function buildCutawayAssembly(state: CutawayState) {
   A.extruded('gear.out', gearRingAt(DRIVEN_GEAR, drivenCenter[0], drivenCenter[1], state.angles.output), gearZ, gearH, {
     concave: true,
     tone: 'mid',
+    // The driven gear is the working accent in both overview and contact lens.
+    // Its teeth remain visible at phone size; the small index pin may be occluded.
+    lit: true,
   });
 
   A.cyl('hub.in', driveCenter[0], driveCenter[1], 2.2, gearZ + gearH, 4.0, {className: 'cl-dark'});
   A.cyl('hub.out', drivenCenter[0], drivenCenter[1], 2.5, gearZ + gearH, 4.0, {className: 'cl-dark'});
 
-  // Single coral working landmark: index pin rotating on the driven gear.
+  // Neutral, physical index pin retains a distinct silhouette and the same rotation.
   const [ix, iy] = state.indexPinTip;
-  A.cyl('index.pin', ix, iy, 1.25, gearZ + gearH, 4.4, {lit: true, bevel: 0.25});
-  A.ball('index.cap', [ix, iy, gearZ + gearH + 4.4], 1.35, {lit: true});
+  A.cyl('index.pin', ix, iy, 1.25, gearZ + gearH, 4.4, {className: 'cl-dark', bevel: 0.25});
+  A.ball('index.cap', [ix, iy, gearZ + gearH + 4.4], 1.35, {className: 'cl-dark'});
 
   const inRad = (state.angles.input * Math.PI) / 180;
   A.cyl(

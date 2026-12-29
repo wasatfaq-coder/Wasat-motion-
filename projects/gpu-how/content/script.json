@@ -59,7 +59,7 @@
       "fragments": [
         {"display": "Треугольник ложится на сетку.", "startFrame": 0},
         {"display": "Сетка проверяет накрытые пиксели.", "startFrame": 125},
-        {"display": "Выбраны контрольные ячейки A и B.", "startFrame": 250}
+        {"display": "Выбраны ячейки A и B.", "startFrame": 250}
       ]
     },
     {

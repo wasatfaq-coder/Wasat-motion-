@@ -10,11 +10,13 @@
 
 Авторская модель по регламенту (`AGENTS.md`, п. 4–5) **не подписывает** `anatomy-animatic.json` и `appearance.json`. Оба файла должны быть заполнены и подписаны отдельным рецензентом (`reviewer.independent: true`, имя отличается от `Wasat Motion`).
 
-| Тема | 360×640 MP4 аниматика (SHA-256) | Шаблон аниматика | Контрольные PNG 360×640 и эталоны | Шаблон внешнего вида (`sourceSha256` / `evidenceSha256`) | Парный контакт-лист | Directing Audit / Extended QA |
-| --- | --- | --- | --- | --- | --- | --- |
-| `gpu-how` (54 с, 3240f) | `out/gpu-how/animatic.mp4` (`57d36cf2…4516c62`) | `projects/gpu-how/content/reviews/anatomy-animatic.template.json` | `projects/gpu-how/content/reviews/appearance-frames/` (12 PNG) + 6 посценовых эталонов Anatomy | `projects/gpu-how/content/reviews/appearance.template.json` (`21f16006…` / `6d7efb01…`) | `out/gpu-how/appearance-contact-sheet.png` (парами) | 100/100, 0 дефектов, 0 предупреждений · QA PASS (`maxStatic=2.50s`, `repeats=0/15`, `viewCuts=1`, `refs=6/6`) |
-| `majority-why` (46 с, 2760f) | `out/majority-why/animatic.mp4` (`5d4c1d50…a631619`) | `projects/majority-why/content/reviews/anatomy-animatic.template.json` | `projects/majority-why/content/reviews/appearance-frames/` (10 PNG) + 5 посценовых эталонов Anatomy | `projects/majority-why/content/reviews/appearance.template.json` (`a0c9f505…` / `5635cd2a…`) | `out/majority-why/appearance-contact-sheet.png` (парами) | 100/100, 0 дефектов, 0 предупреждений · QA PASS (`maxStatic=3.00s`, `repeats=0/10`, `viewCuts=0`, `refs=5/5`) |
-| `time-why` (54 с, 3240f: 10 / 12 / 10 / 11.5 / 10.5 с) | `out/time-why/animatic.mp4` (`57bf38c7…ecefc1d4`) | `projects/time-why/content/reviews/anatomy-animatic.template.json` | `projects/time-why/content/reviews/appearance-frames/` (10 PNG) + 5 посценовых эталонов Anatomy | `projects/time-why/content/reviews/appearance.template.json` (`c6c747ac…` / `da0d4ab0…`) | `out/time-why/appearance-contact-sheet.png` (парами) | 100/100, 0 дефектов, 0 предупреждений · QA PASS (`maxStatic=3.50s`, `repeats=0/10`, `viewCuts=0`, `refs=5/5`) |
+| Тема | Сцен | Кадров при 60 кадрах/с | Длительность | Ключевых действий |
+| --- | ---: | ---: | ---: | ---: |
+| `gpu-how` | 7 | 3690 | 61,5 с | 14 |
+| `majority-why` | 5 | 2760 | 46 с | 10 |
+| `time-why` | 5 | 3240 | 54 с | 10 |
+
+Таблица описывает текущие немые таймлайны. Хеши, результаты проверок и кадры предыдущих сборок устарели. Для нового просмотра [пересоберите пакет](anatomy-event-review.md) и используйте только отчёт для точного файла. Сопоставьте каждую сцену с назначенным ей эталоном.
 
 ## 3. Порядок действий для независимого рецензента (для каждого `SLUG`)
 
@@ -31,7 +33,7 @@
    ```sh
    npm run stage:appearance -- --topic SLUG --identity
    ```
-2. Открыть кадры `projects/SLUG/content/reviews/appearance-frames/*.png`, сводный лист `out/SLUG/appearance-contact-sheet.png` и эталон `styles/anatomy/refs/AnatomyUniversal-2.png`.
+2. Открыть кадры `projects/SLUG/content/reviews/appearance-frames/*.png`, сводный лист `out/SLUG/appearance-contact-sheet.png` и соответствующие эталоны из `styles/anatomy/refs/`.
 3. Перенести `projects/SLUG/content/reviews/appearance.template.json` в `projects/SLUG/content/reviews/appearance.json`, заполнить `predecessorsSha256`, `reviewer` (`independent: true`), конкретные наблюдения и булевы флаги для всех сцен, убрать блок `guide` и проверить:
    ```sh
    npm run stage:appearance -- --topic SLUG
@@ -51,4 +53,4 @@ node scripts/voice-sync-pack.mjs --check
 ```sh
 node scripts/voice-sync-pack.mjs --topic SLUG --apply-voiced
 ```
-Команда автоматически прогонит `transcribe.mjs` → `build-timeline.mjs` → `vo-check.mjs`, обновит `script.json`, `visual-register.json` и `src/projects/SLUG/data/timeline.json` с пословными субтитрами в той же зоне `y = 262..450`.
+Команда автоматически прогонит `transcribe.mjs` → `build-timeline.mjs` → `vo-check.mjs`, обновит `script.json`, `visual-register.json` и `directing-plan.json`, собирает `src/projects/SLUG/data/timeline.json` с пословными субтитрами в той же зоне `y = 262..450`.

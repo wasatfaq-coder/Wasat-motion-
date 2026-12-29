@@ -7,6 +7,7 @@ import {basename, dirname, extname, isAbsolute, relative, resolve, sep} from 'no
 import {finalReviewEvidence,verifyFinalReviewEvidence} from './final-review-evidence.mjs';
 import {orderedFinalChecks,productionFlowPolicy} from './production-readiness.mjs';
 import {verifyReleaseCover} from './cover-release.mjs';
+import {assertTopicNotDeferred} from './topic-draft-policy.mjs';
 import {appearancePolicy,canonicalAppearanceTopic,previewTopic,verifyAppearance,verifyPreviewAppearance} from './appearance-preflight.mjs';
 
 const hashPattern=/^[0-9a-f]{64}$/;
@@ -17,7 +18,7 @@ const finalChecks=[
   'early animatic','visible motion','video stream','frame rate','frame count','audio stream','streams',
   'faststart','motion','visual release','cover','unchanged export','promotion',
 ];
-const supportedAdditionalChecks=new Set(['hardest scene pilot','frame determinism','defect evidence','phone speaker mix','Anatomy appearance']);
+const supportedAdditionalChecks=new Set(['event coverage','hardest scene pilot','frame determinism','defect evidence','phone speaker mix','Anatomy appearance']);
 const problems=(condition,msg)=>{if(!condition)throw new Error(msg);};
 export const isHandoffMedia=file=>typeof file==='string'&&[stillExt,videoExt].some(k=>k.has(extname(file).toLowerCase()));
 export async function fileSha256(file){
@@ -68,8 +69,19 @@ export async function videoHandoff(file,{reportPath,root=process.cwd(),topic}={}
   }
   problems(!topic||!report.topic||topic===report.topic,'topic disagrees with master report');
   const scoped=scopedArtifact(root,resolve(root,file),absolute,topic??report.topic);
+  assertTopicNotDeferred(root, scoped);
   const project=scoped?canonicalAppearanceTopic(root,scoped):null;
   const register=project?.register;
+  if(register?.extendedQA?.required===true){
+    required.push('event coverage');
+    problems(hashPattern.test(expected?.sha256),'missing final hash for event coverage');
+    const qa=await readJson(resolve(dirname(absolute),`qa-${expected.sha256}.json`));
+    problems(qa.schema==='wasat.qa-extended.v2' && qa.status==='pass' && qa.topic===scoped &&
+      qa.sha256===expected.sha256 && qa.sampleCoverageComplete===true && qa.defects?.length===0 &&
+      qa.scriptSha256===await fileSha256(resolve(project.content,'script.json')) && qa.timelineSha256===await fileSha256(project.timelinePath) &&
+      qa.planSha256===await fileSha256(resolve(project.content,'directing-plan.json')),
+      'missing or stale event coverage for this exact MP4, timeline or directing plan');
+  }
   const strictAppearance=appearancePolicy(register);
   let cover;
   if(productionFlowPolicy(register)){

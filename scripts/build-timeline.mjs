@@ -3,6 +3,7 @@
 // Each voiced word gets verified (matched Whisper) or approximate (draft interpolation).
 // An explicit silent scene uses durationInFrames and beats [{id,frame}], no generated voice or fake ASR.
 import fs from 'node:fs';
+import {anchorIndices,motionTrack,peakFrame,soundCue} from './lib/event-timing.mjs';
 import path from 'node:path';
 import {requireTopic} from './lib/topic.mjs';
 import {hashFileSha256,voiceDurationMs} from './lib/audio-provenance.mjs';
@@ -99,10 +100,15 @@ const timeline = {fps: FPS, audioMode, hasAudio: false, scenes: [], totalFrames:
 let cursor = 0, voicedScenes = 0;
 const report = [];
 const localFrame=(f,dur)=>Number.isSafeInteger(f)&&f>=0&&f<dur;
-const sfxFor=(scene,beats)=>(soundMap[scene.id]??[]).map(e=>{
+const peaks = new Map();
+const sfxFor=(scene,beats,duration,voiced=false)=>(soundMap[scene.id]??[]).map(e=>{
   const b=beats.find(x=>x.id===e.beat);
   if(!b||b.frame===null)throw new Error(`sound-map: ${scene.id} refers to an unknown or untimed beat «${e.beat}»`);
-  return {file:e.file,frame:Math.max(0,b.frame+e.offset-(LEAD[e.file]??0)),volume:e.volume,reason:e.reason};
+  if(e.align==='peak' && !peaks.has(e.file)){
+    if(!/^audio\/sfx\/[a-z0-9-]+\.wav$/.test(e.file)) throw Error('Expected local SFX');
+    peaks.set(e.file,peakFrame(path.join('public',e.file),FPS));
+  }
+  return soundCue(e,b.frame,e.align==='peak'?peaks.get(e.file):LEAD[e.file]??0,duration,voiced);
 });
 
 function silentScene(scene){
@@ -125,7 +131,7 @@ function silentScene(scene){
       throw new Error(`${scene.id}: silent caption pages need ordered local startFrame values`);
     return {text:display.display,startFrame,endFrame:next,words:display.words.map(text=>({text,startFrame,endFrame:next,status:'visual'}))};
   });
-  const sfx=sfxFor(scene,beats);
+  const sfx=sfxFor(scene,beats,dur);
   timeline.hasAudio ||= sfx.length>0;
   timeline.scenes.push({
     id:scene.id,from:cursor,durationInFrames:dur,audio:'',audioDurationInFrames:0,voiceStartFrame:0,
@@ -196,12 +202,9 @@ script.scenes.forEach((scene, si) => {
         {trimBefore: 0, trimAfter: Math.round((cutMs / 1000) * FPS), startFrame: voiceStart},
         {trimBefore: Math.round((cutMs / 1000) * FPS), trimAfter: null, startFrame: voiceStart + Math.round((cutMs / 1000) * FPS) + pauseFrames},
       ];
-  const used = new Map();
-  const beats = (scene.beats??[]).map((b) => {
-    const target = norm(b.word),from=used.get(target)??0;
-    const idx = target?words.findIndex((w,k)=>k>=from&&norm(w.text)===target):-1;
-    const w = words[idx];
-    if(idx>=0)used.set(target,idx+1);
+  const indices=anchorIndices(scene.beats??[],words.map(w=>w.text));
+  const beats = (scene.beats??[]).map((b,i) => {
+    const idx=indices[i], w=words[idx];
     return {id: b.id, word: b.word, wordIndex: idx, frame: w ? wf(w.startMs) : null, status: w ? w.status : 'missing'};
   });
   const pages = fragments.flatMap((f, fi) => {
@@ -227,7 +230,8 @@ script.scenes.forEach((scene, si) => {
     audioSegments,
     beats,
     pages,
-    sfx: sfxFor(scene,beats),
+    sfx: sfxFor(scene,beats,dur,true),
+    ...(scene.authoredMotion ? {motion:motionTrack(scene.authoredMotion,beats,dur)} : {}),
   });
   cursor += dur;
 });

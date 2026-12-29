@@ -1,9 +1,9 @@
-import {spawn} from 'node:child_process';
+import {spawn, execFileSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import path from 'node:path';
 import {ffmpegPassthroughArgs} from './ffmpeg-compat.mjs';
 
-export const EXTENDED_QA_SCHEMA = 'wasat.qa-extended.v1';
+export const EXTENDED_QA_SCHEMA = 'wasat.qa-extended.v2';
 export const PHONE_WIDTH = 360;
 export const PHONE_HEIGHT = 640;
 // Graphics band at 360x640 scale (excludes top title/caption band y=0..169 and bottom footer y=495..640)
@@ -62,7 +62,7 @@ export function detectStaticRuns(
   } = {},
 ) {
   if (!Array.isArray(samples) || samples.length < 2) {
-    return {runs: [], maxStaticSecondsObserved: 0, defects: []};
+    throw new Error('Missing frame coverage for static check');
   }
   const expectedBytes = width * height * 3;
   const sorted = [...samples].sort((a, b) => a.timeSeconds - b.timeSeconds);
@@ -89,7 +89,11 @@ export function detectStaticRuns(
       if (dur > maxObserved) maxObserved = dur;
     } else if (runStart !== null) {
       const durationSeconds = Number((runEnd - runStart).toFixed(3));
-      runs.push({startSeconds: Number(runStart.toFixed(3)), endSeconds: Number(runEnd.toFixed(3)), durationSeconds});
+      runs.push({
+        startSeconds: Number(runStart.toFixed(3)),
+        endSeconds: Number(runEnd.toFixed(3)),
+        durationSeconds,
+      });
       runStart = null;
       runEnd = null;
     }
@@ -184,20 +188,59 @@ export function auditWordActionSync(
     width = PHONE_WIDTH,
     height = PHONE_HEIGHT,
     graphicsBand = GRAPHICS_BAND_360,
-    maxLagSeconds = 0.75,
+    maxLagSeconds = 0.25,
     minChangedFraction = 0.004,
     minMeanColor = 0.16,
   } = {},
 ) {
   if (!Array.isArray(windows) || windows.length === 0) {
-    return {windows: [], defects: [], syncedRatio: 1};
+    return {
+      windows: [],
+      defects: [{code: 'missing-windows', message: 'Нет проверяемых интервалов.'}],
+      syncedRatio: null,
+    };
   }
   const sorted = [...samples].sort((a, b) => a.timeSeconds - b.timeSeconds);
+  if (
+    sorted.some(
+      (s, i) =>
+        s.rgb?.length !== width * height * 3 ||
+        !finite(s.timeSeconds) ||
+        (i && (s.timeSeconds <= sorted[i - 1].timeSeconds || s.timeSeconds - sorted[i - 1].timeSeconds > 0.251)),
+    )
+  )
+    throw Error('Incomplete or invalid frame sampling');
   const results = [];
   const defects = [];
 
   for (const w of windows) {
-    const region = w.region ?? graphicsBand;
+    const region = w.region;
+    if (
+      !Array.isArray(region) ||
+      region.length !== 4 ||
+      !region.every(finite) ||
+      region[0] < graphicsBand[0] ||
+      region[1] < graphicsBand[1] ||
+      region[2] > graphicsBand[2] ||
+      region[3] > graphicsBand[3] ||
+      region[2] <= region[0] ||
+      region[3] <= region[1] ||
+      !finite(w.startSeconds) ||
+      !finite(w.endSeconds) ||
+      w.startSeconds < 0 ||
+      w.endSeconds <= w.startSeconds ||
+      sorted.length < 2 ||
+      sorted[0].timeSeconds > w.startSeconds ||
+      sorted.at(-1).timeSeconds + (w.frameSeconds ?? 0) + 1e-6 < w.endSeconds
+    ) {
+      defects.push({
+        code: 'missing-action-evidence',
+        id: w.id,
+        message: `Нет области действия или полного интервала ${w.id}`,
+      });
+      results.push({id: w.id, synced: false});
+      continue;
+    }
     const lo = w.startSeconds - maxLagSeconds;
     const hi = w.endSeconds + maxLagSeconds;
     let peakChanged = 0;
@@ -209,14 +252,20 @@ export function auditWordActionSync(
     for (let i = 1; i < sorted.length; i++) {
       const prev = sorted[i - 1];
       const curr = sorted[i];
-      if (curr.timeSeconds < lo || prev.timeSeconds > hi) continue;
+      if (
+        curr.timeSeconds < lo ||
+        curr.timeSeconds > hi ||
+        prev.timeSeconds < w.sceneStart ||
+        curr.timeSeconds >= w.sceneEnd
+      )
+        continue;
       const diff = measureRegionDiff(prev.rgb, curr.rgb, region, {width, height, threshold: 10});
       if (diff.changedFraction > peakChanged || diff.meanColor > peakMean) {
         peakChanged = Math.max(peakChanged, diff.changedFraction);
         peakMean = Math.max(peakMean, diff.meanColor);
         peakTime = curr.timeSeconds;
       }
-      if (curr.timeSeconds >= w.startSeconds && prev.timeSeconds <= w.endSeconds) {
+      if (curr.timeSeconds >= w.startSeconds && curr.timeSeconds < w.endSeconds) {
         windowChanged = Math.max(windowChanged, diff.changedFraction);
         windowMean = Math.max(windowMean, diff.meanColor);
       }
@@ -224,11 +273,15 @@ export function auditWordActionSync(
 
     const activeInWindow = windowChanged >= minChangedFraction || windowMean >= minMeanColor;
     const activeNearby = peakChanged >= minChangedFraction || peakMean >= minMeanColor;
-    const lagSeconds = peakTime === null ? null : Number(Math.max(0, w.startSeconds - peakTime, peakTime - w.endSeconds).toFixed(3));
+    const lagSeconds =
+      peakTime === null
+        ? null
+        : Number(Math.max(0, w.startSeconds - peakTime, peakTime - w.endSeconds).toFixed(3));
     const synced = activeInWindow || (activeNearby && lagSeconds !== null && lagSeconds <= maxLagSeconds);
 
     results.push({
       id: w.id,
+      region,
       text: w.text,
       mode: w.mode ?? 'silent-fragment',
       startSeconds: Number(w.startSeconds.toFixed(3)),
@@ -252,7 +305,7 @@ export function auditWordActionSync(
   const syncedCount = results.filter((r) => r.synced).length;
   return {
     windows: results,
-    syncedRatio: results.length ? Number((syncedCount / results.length).toFixed(3)) : 1,
+    syncedRatio: syncedCount / results.length,
     defects,
   };
 }
@@ -268,10 +321,10 @@ export function verifyPlanViewCuts(plan, {minAzimuthDeltaDeg = 10, maxAnchorErro
     const vc = beat?.viewCut;
     if (!vc) continue;
     const delta = Math.abs((vc.toAzimuth ?? 0) - (vc.fromAzimuth ?? 0));
-    const err = vc.anchorErrorPx ?? 0;
-    const continuous = vc.phaseContinuous !== false;
+    const err = vc.anchorErrorPx;
+    const continuous = vc.phaseContinuous === true;
     const issues = [];
-    if (!finite(delta) || delta < minAzimuthDeltaDeg) {
+    if (!finite(vc.fromAzimuth) || !finite(vc.toAzimuth) || !finite(delta) || delta < minAzimuthDeltaDeg) {
       issues.push(`fake-angle-cut: Δазимут ${delta.toFixed(1)}° < ${minAzimuthDeltaDeg}°`);
       defects.push({
         code: 'fake-angle-cut',
@@ -279,12 +332,12 @@ export function verifyPlanViewCuts(plan, {minAzimuthDeltaDeg = 10, maxAnchorErro
         message: `Бит «${beat.id}»: подмена смены ракурса плоским зумом/сдвигом (Δазимут ${delta.toFixed(1)}° < ${minAzimuthDeltaDeg}°).`,
       });
     }
-    if (!finite(err) || err > maxAnchorErrorPx) {
-      issues.push(`anchor-drift: ошибка выноски ${err.toFixed(3)} px > ${maxAnchorErrorPx} px`);
+    if (!finite(err) || err < 0 || err > maxAnchorErrorPx) {
+      issues.push(`anchor-drift: ошибка выноски ${Number(err).toFixed(3)} px > ${maxAnchorErrorPx} px`);
       defects.push({
         code: 'view-cut-anchor-drift',
         beat: beat.id,
-        message: `Бит «${beat.id}»: смещение выноски при смене ракурса ${err.toFixed(3)} px > ${maxAnchorErrorPx} px.`,
+        message: `Бит «${beat.id}»: смещение выноски при смене ракурса ${Number(err).toFixed(3)} px > ${maxAnchorErrorPx} px.`,
       });
     }
     if (!continuous) {
@@ -295,7 +348,14 @@ export function verifyPlanViewCuts(plan, {minAzimuthDeltaDeg = 10, maxAnchorErro
         message: `Бит «${beat.id}»: скачок фазы механизма на склейке ракурсов.`,
       });
     }
-    checked.push({beat: beat.id, fromAzimuth: vc.fromAzimuth, toAzimuth: vc.toAzimuth, deltaAzimuthDeg: delta, anchorErrorPx: err, ok: issues.length === 0});
+    checked.push({
+      beat: beat.id,
+      fromAzimuth: vc.fromAzimuth,
+      toAzimuth: vc.toAzimuth,
+      deltaAzimuthDeg: delta,
+      anchorErrorPx: err,
+      ok: issues.length === 0,
+    });
   }
   return {checked, defects};
 }
@@ -308,12 +368,19 @@ export function auditSceneAnatomyRefs(sceneRefs, refsDir) {
   const entries = Object.entries(sceneRefs ?? {});
   for (const [sceneId, info] of entries) {
     const file = info?.ref;
-    if (!file || typeof file !== 'string' || !existsSync(path.join(refsDir, file))) {
+    if (
+      !file ||
+      typeof file !== 'string' ||
+      path.basename(file) !== file ||
+      !/\.png$/i.test(file) ||
+      !existsSync(path.join(refsDir, file))
+    ) {
       missing.push({sceneId, ref: file ?? null, reason: 'missing-ref-file'});
     } else if (!info?.rationale || !String(info.rationale).trim()) {
       missing.push({sceneId, ref: file, reason: 'missing-rationale'});
     }
   }
+  if (!entries.length) missing.push({sceneId: '*', ref: null, reason: 'empty-map'});
   const defects = missing.map((m) => ({
     code: 'missing-anatomy-ref',
     scene: m.sceneId,
@@ -326,69 +393,115 @@ export function auditSceneAnatomyRefs(sceneRefs, refsDir) {
  * Extracts caption/word windows from timeline.json.
  * Uses exact word timings when present (voiced mode), otherwise silent fragment display windows.
  */
-export function windowsFromTimeline(timeline) {
-  const fps = timeline?.fps ?? 60;
+export function windowsFromTimeline(timeline, regions = {}) {
+  const {fps, scenes} = timeline;
   const out = [];
-  for (const scene of timeline?.scenes ?? []) {
-    const sceneStart = (scene.from ?? 0) / fps;
-    const sceneEnd = sceneStart + (scene.durationInFrames ?? 0) / fps;
-    if (Array.isArray(scene.words) && scene.words.length > 0 && scene.audioMode !== 'silent') {
-      // Group words into short readable phrases (~1.5–2.5s) to align with visual actions
-      const chunkSize = 4;
-      for (let i = 0; i < scene.words.length; i += chunkSize) {
-        const chunk = scene.words.slice(i, i + chunkSize);
-        const startSec = sceneStart + (chunk[0].startMs ?? 0) / 1000;
-        const endSec = sceneStart + (chunk[chunk.length - 1].endMs ?? 0) / 1000;
-        out.push({
-          id: `${scene.id}:w${i}`,
-          scene: scene.id,
-          mode: 'voiced-words',
-          text: chunk.map((w) => String(w.text ?? '').trim()).join(' ').trim(),
-          startSeconds: startSec,
-          endSeconds: Math.max(startSec + 0.25, endSec),
-        });
-      }
-      continue;
+  for (const scene of scenes) {
+    const start = scene.from / fps;
+    const voiced =
+      (scene.audioMode ?? (scene.audio ? 'voiced' : scene.audio === '' ? 'silent' : timeline.audioMode)) ===
+      'voiced';
+    const pages = scene.pages ?? scene.captions ?? [];
+    const nested = pages.flatMap((p) => p.words ?? []);
+    const items = voiced ? (nested.length ? nested : (scene.words ?? [])) : pages;
+    if (!items.length || (voiced && pages.some((p) => !p.words?.length))) {
+      throw new Error(`${scene.id}: missing ${voiced ? 'word' : 'caption'} timing`);
     }
-    const captions =
-      Array.isArray(scene.pages) && scene.pages.length > 0
-        ? scene.pages
-        : Array.isArray(scene.captions)
-          ? scene.captions
-          : [];
-    for (let i = 0; i < captions.length; i++) {
-      const c = captions[i];
-      const next = captions[i + 1];
-      const startSec = c.startMs !== undefined ? sceneStart + c.startMs / 1000 : sceneStart + (c.startFrame ?? 0) / fps;
-      const endSec =
-        c.endMs !== undefined
-          ? sceneStart + c.endMs / 1000
-          : c.endFrame !== undefined
-            ? sceneStart + c.endFrame / fps
-            : next
-              ? sceneStart + (next.startFrame ?? (scene.durationInFrames ?? 0)) / fps
-              : sceneEnd;
-      const text = String(c.text ?? c.display ?? '').trim();
-      if (!text) continue;
+    let previous = -1;
+    for (const [i, item] of items.entries()) {
+      const first = item.startFrame ?? (item.startMs * fps) / 1000;
+      const last = item.endFrame ?? (item.endMs * fps) / 1000;
+      const text = String(item.text ?? item.display ?? '').trim();
+      if (
+        !text ||
+        !finite(first) ||
+        !finite(last) ||
+        first < 0 ||
+        first < previous ||
+        last <= first ||
+        last > scene.durationInFrames ||
+        (voiced && item.status !== 'verified')
+      ) {
+        throw new Error(`${scene.id}/${i}: invalid or unverified timing`);
+      }
+      previous = first;
       out.push({
-        id: `${scene.id}:c${i}`,
+        id: `${scene.id}:${voiced ? 'w' : 'c'}${i}`,
         scene: scene.id,
-        mode: 'silent-fragment',
         text,
-        startSeconds: startSec,
-        endSeconds: Math.max(startSec + 0.25, endSec),
+        region: regions[scene.id],
+        mode: voiced ? 'voiced-words' : 'silent-fragment',
+        frameSeconds: 1 / fps,
+        sceneStart: start,
+        sceneEnd: start + scene.durationInFrames / fps,
+        startSeconds: start + first / fps,
+        endSeconds: start + last / fps,
       });
     }
   }
   return out;
 }
 
-/**
- * Decodes evenly spaced 360x640 RGB24 frames across the entire MP4 (e.g. every 0.25 s).
- */
-export async function sampleFrames360Step(videoPath, {stepSeconds = 0.25, maxSamples = 320} = {}) {
+// Verify the actual stream, not just the authoring plan. Decode once, including
+// the last source frame and all requested probes (even between regular samples).
+export function probeTimeline(file, timeline) {
+  const {streams} = JSON.parse(
+    execFileSync(
+      'ffprobe',
+      [
+        '-v',
+        'error',
+        '-count_packets',
+        '-show_entries',
+        'stream=codec_type,width,height,avg_frame_rate,r_frame_rate,nb_read_packets,duration',
+        '-of',
+        'json',
+        file,
+      ],
+      {encoding: 'utf8'},
+    ),
+  );
+  const videos = streams.filter((s) => s.codec_type === 'video');
+  const v = videos[0];
+  const rate = (s) => {
+    const [n, d] = s.split('/').map(Number);
+    return n / d;
+  };
+  if (
+    videos.length !== 1 ||
+    v.width * 16 !== v.height * 9 ||
+    rate(v.avg_frame_rate) !== timeline.fps ||
+    rate(v.r_frame_rate) !== timeline.fps ||
+    Number(v.nb_read_packets) !== timeline.totalFrames ||
+    !finite(Number(v.duration)) ||
+    Math.abs(Number(v.duration) * timeline.fps - timeline.totalFrames) > 0.5
+  )
+    throw new Error('MP4 does not cover the exact timeline (frames, duration, aspect or fps)');
+  if ((timeline.hasAudio || timeline.audioMode === 'voiced') && !streams.some((s) => s.codec_type === 'audio'))
+    throw new Error('Expected audio stream missing');
+  return v;
+}
+
+export async function sampleFrames360Step(videoPath, {stepSeconds = 0.25, fps, totalFrames, probes = []} = {}) {
+  if (
+    !finite(stepSeconds) ||
+    stepSeconds < 0.1 ||
+    stepSeconds > 0.25 ||
+    !Number.isSafeInteger(fps) ||
+    fps < 1 ||
+    !Number.isSafeInteger(totalFrames) ||
+    totalFrames < 2
+  )
+    throw new Error('Invalid sampling settings (step 0.1..0.25s, fps, totalFrames)');
+  const stride = Math.max(1, Math.floor(fps * stepSeconds));
+  if (probes.some((f) => !Number.isSafeInteger(f) || f < 0 || f >= totalFrames))
+    throw Error('Invalid probe index');
+  const extra = new Set([...probes, totalFrames - 1]);
+  const frames = [];
+  for (let f = 0; f < totalFrames; f++) if (f % stride === 0 || extra.has(f)) frames.push(f);
+  const select = ['not(mod(n,' + stride + '))', ...Array.from(extra, (f) => 'eq(n,' + f + ')')].join('+');
   const frameBytes = PHONE_WIDTH * PHONE_HEIGHT * 3;
-  const outFps = 1 / Math.max(0.1, stepSeconds);
+
   const child = spawn(
     'ffmpeg',
     [
@@ -396,6 +509,7 @@ export async function sampleFrames360Step(videoPath, {stepSeconds = 0.25, maxSam
       '-v',
       'error',
       '-nostdin',
+      '-xerror',
       '-threads',
       '2',
       '-i',
@@ -403,10 +517,9 @@ export async function sampleFrames360Step(videoPath, {stepSeconds = 0.25, maxSam
       '-an',
       '-sn',
       '-vf',
-      `fps=${outFps.toFixed(4)},scale=${PHONE_WIDTH}:${PHONE_HEIGHT}:flags=area,format=rgb24`,
+      `select='${select}',scale=${PHONE_WIDTH}:${PHONE_HEIGHT}:flags=area,format=rgb24`,
       ...ffmpegPassthroughArgs(),
-      '-frames:v',
-      String(maxSamples),
+
       '-c:v',
       'rawvideo',
       '-f',
@@ -435,7 +548,7 @@ export async function sampleFrames360Step(videoPath, {stepSeconds = 0.25, maxSam
         from += count;
         offset += count;
         if (offset === frameBytes) {
-          samples.push({timeSeconds: Number((idx * stepSeconds).toFixed(3)), rgb: buf});
+          samples.push({frame: frames[idx], timeSeconds: frames[idx] / fps, rgb: buf});
           idx++;
           offset = 0;
           buf = Buffer.allocUnsafe(frameBytes);
@@ -444,6 +557,7 @@ export async function sampleFrames360Step(videoPath, {stepSeconds = 0.25, maxSam
     }
     const err = await done;
     if (err) throw new Error(err);
+    if (offset || idx !== frames.length) throw new Error(`Incomplete decode: ${idx}/${frames.length}`);
     return samples;
   } finally {
     if (child.exitCode === null && !child.killed) child.kill();
@@ -466,7 +580,7 @@ export function detectHeroOccupancy(
     minAreaFraction = 0.015,
     emptyAreaFraction = 0.004,
     minBoxWidthFraction = 0.14,
-    minBoxHeightFraction = 0.10,
+    minBoxHeightFraction = 0.1,
   } = {},
 ) {
   const expectedBytes = width * height * 3;
@@ -572,7 +686,7 @@ export function auditBeatsHeroOccupancy(beatFrames, opts = {}) {
   let maxAreaFraction = 0;
 
   for (const bf of beatFrames ?? []) {
-    if (!bf?.rgb) continue;
+    if (!bf?.rgb) throw Error('Missing hero sample');
     const res = detectHeroOccupancy({timeSeconds: bf.timeSeconds ?? 0, rgb: bf.rgb}, opts);
     if (res.areaFraction < minAreaFraction) minAreaFraction = res.areaFraction;
     if (res.areaFraction > maxAreaFraction) maxAreaFraction = res.areaFraction;

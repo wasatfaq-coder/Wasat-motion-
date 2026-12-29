@@ -16,6 +16,7 @@ const {objects} = JSON.parse(fs.readFileSync('src/lib/catalog.json', 'utf8'));
 const modules = Object.keys(objects).filter(id => objects[id].kind === 'kit');
 assert.deepEqual(Object.keys(views).sort(), modules.sort());
 const names = [...KIT_PAGES.map(p => p.id), ...extras];
+assert.equal(new Set(names).size, names.length, 'Each decoded phone proof must have a unique ID');
 for (const id of modules) assert(names.includes(views[id]), 'No phone view for ' + id);
 
 // Ratios are measured in world space before camera fitting. Normalise relative

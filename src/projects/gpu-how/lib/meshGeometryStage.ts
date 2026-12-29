@@ -1,3 +1,4 @@
+import {COLORS} from '../../../theme/tokens';
 import {morphContour, type Point2} from '../../../lib/anatomy-switch';
 import {evaluateChoreography} from '../../../lib/anatomy-choreography';
 import {roomProjection} from '../../../lib/room-projection';
@@ -54,10 +55,10 @@ export interface MeshFace {
 }
 
 export const MESH_FACES: readonly MeshFace[] = [
-  {id: 'f0', indices: [0, 3, 4], fill: '#D9D0C3'},
-  {id: 'f1', indices: [0, 4, 1], fill: '#EDE6DA', hero: true},
-  {id: 'f2', indices: [1, 4, 2], fill: '#F5F0E8'},
-  {id: 'f3', indices: [2, 4, 5], fill: '#C8BEB0'},
+  {id: 'f0', indices: [0, 3, 4], fill: COLORS.fillDark},
+  {id: 'f1', indices: [0, 4, 1], fill: COLORS.fillMid, hero: true},
+  {id: 'f2', indices: [1, 4, 2], fill: COLORS.bg},
+  {id: 'f3', indices: [2, 4, 5], fill: COLORS.inkSoft},
 ];
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));

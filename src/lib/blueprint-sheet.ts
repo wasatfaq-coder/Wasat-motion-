@@ -1,7 +1,10 @@
+import {inAssemblyBounds, validPoint3, validateBlueprintDeclaration} from './blueprint-integrity.mjs';
+
 /**
- * Pure TypeScript Blueprint Sheet contract & geometric contact validator.
+ * Pure TypeScript Blueprint Sheet contract & contact-coordinate validator.
  * Define dimensions, mount hierarchy, and shared contact ports BEFORE writing
- * Assembly geometry so two touching parts cannot drift apart silently.
+ * Assembly geometry to catch gaps and out-of-envelope points in the declaration.
+ * Surface contact requires per-part poses/geometry and runtime review; dimensions alone cannot prove it.
  * Zero React/DOM dependencies; safe for node:test / tsx --test.
  */
 
@@ -29,6 +32,7 @@ export interface BlueprintContactSpec {
   id: string;
   fromPart: string;
   toPart: string;
+  // Absolute Assembly world XYZ: centred X/Y, Z above the ground.
   fromPoint: Point3;
   toPoint: Point3;
   tolerance?: number;
@@ -63,66 +67,20 @@ export function pointDistance3(a: Point3, b: Point3): number {
 
 export function checkBlueprintContacts(sheet: BlueprintSheet): BlueprintContactCheck[] {
   return sheet.contacts.map((c) => {
-    const distance = pointDistance3(c.fromPoint, c.toPoint);
-    const tolerance = c.tolerance ?? 0.25;
+    const distance = validPoint3(c.fromPoint) && validPoint3(c.toPoint) ? pointDistance3(c.fromPoint, c.toPoint) : NaN;
+    const tolerance = c.tolerance === undefined ? 0.25 : c.tolerance;
     return {
       id: c.id,
       distance,
       tolerance,
-      ok: Number.isFinite(distance) && distance <= tolerance,
+      ok: Number.isFinite(distance) && Number.isFinite(tolerance) && tolerance >= 0 && distance <= tolerance &&
+        inAssemblyBounds(c.fromPoint, sheet.bounds) && inAssemblyBounds(c.toPoint, sheet.bounds),
     };
   });
 }
 
 export function validateBlueprintIntegrity(sheet: BlueprintSheet): string[] {
-  const issues: string[] = [];
-  if (!sheet.objectId?.trim()) issues.push('BlueprintSheet: objectId is required');
-  if (sheet.units !== 'kit') issues.push('BlueprintSheet: units must be "kit"');
-  const {width, depth, height} = sheet.bounds;
-  if (![width, depth, height].every((v) => Number.isFinite(v) && v > 0)) {
-    issues.push('BlueprintSheet: bounds width/depth/height must be positive finite numbers');
-  }
-  const views = new Set(sheet.sources.map((s) => s.view));
-  if (sheet.kind === 'real' && views.size < 2) {
-    issues.push(`BlueprintSheet(${sheet.objectId}): real objects require at least 2 distinct reference views`);
-  }
-  if (sheet.sources.length < 1) {
-    issues.push(`BlueprintSheet(${sheet.objectId}): at least 1 source is required`);
-  }
-  for (const s of sheet.sources) {
-    if (s.ref.includes('.refs-tmp/')) {
-      issues.push(`BlueprintSheet(${sheet.objectId}): source "${s.id}" must cite origin URL/doc, not local .refs-tmp/ path`);
-    }
-  }
-  const partIds = new Set(sheet.parts.map((p) => p.id));
-  const grounded = sheet.parts.filter((p) => p.mount === 'ground');
-  if (grounded.length === 0) {
-    issues.push(`BlueprintSheet(${sheet.objectId}): at least one part must mount on "ground"`);
-  }
-  for (const p of sheet.parts) {
-    if (!p.dimensions.every((v) => Number.isFinite(v) && v > 0)) {
-      issues.push(`BlueprintSheet(${sheet.objectId}): part "${p.id}" has invalid dimensions`);
-    }
-    if (p.mount !== 'ground' && !partIds.has(p.mount)) {
-      issues.push(`BlueprintSheet(${sheet.objectId}): part "${p.id}" mounts on unknown parent "${p.mount}"`);
-    }
-  }
-  for (const c of sheet.contacts) {
-    if (!partIds.has(c.fromPart)) {
-      issues.push(`BlueprintSheet(${sheet.objectId}): contact "${c.id}" references unknown fromPart "${c.fromPart}"`);
-    }
-    if (!partIds.has(c.toPart)) {
-      issues.push(`BlueprintSheet(${sheet.objectId}): contact "${c.id}" references unknown toPart "${c.toPart}"`);
-    }
-    const d = pointDistance3(c.fromPoint, c.toPoint);
-    const tol = c.tolerance ?? 0.25;
-    if (!Number.isFinite(d) || d > tol) {
-      issues.push(
-        `BlueprintSheet(${sheet.objectId}): contact "${c.id}" gap ${d.toFixed(3)} exceeds tolerance ${tol.toFixed(3)}`,
-      );
-    }
-  }
-  return issues;
+  return validateBlueprintDeclaration(sheet);
 }
 
 export function assertBlueprintContacts(sheet: BlueprintSheet): BlueprintContactCheck[] {

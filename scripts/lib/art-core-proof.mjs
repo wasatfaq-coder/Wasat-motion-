@@ -9,9 +9,9 @@ export const views = {
   organic: 'fruit', data: 'balance', document: 'docs', mapTable: 'map', timeline: 'chron',
   symbols: 'trapdoor', nature: 'drops', crowd: 'crowd', device: 'monitor', money: 'cash',
   units: 'units', character: 'walker', crank: 'crank', switch: 'switch', signal: 'signal',
-  cutaway: 'cutaway', cascade: 'cascade', actorMechanism: 'actor-mechanism',
+  cutaway: 'cutaway-study', cascade: 'cascade', actorMechanism: 'actor-mechanism',
 };
-export const extras = ['units', 'walker', 'crank', 'switch', 'signal', 'gears', 'hinges', 'finish', 'stride', 'landing', 'cutaway', 'cascade', 'actor-mechanism'];
+export const extras = ['units', 'walker', 'crank', 'switch', 'signal', 'gears', 'hinges', 'finish', 'stride', 'landing', 'cutaway-study', 'cascade', 'actor-mechanism'];
 
 // Measure real edge contrast across the same neighbouring pixels after decoding.
 // Ignore captions so text cannot rescue a missing diagram. This is a regression
@@ -57,6 +57,7 @@ export function renderPhoneProof(dir, pages, refs, browser) {
   execFileSync('npx', cli, {stdio: 'inherit'});
   const files = fs.readdirSync(raw).filter(f => f.endsWith('.png')).sort((a, b) => a.localeCompare(b, 'en', {numeric: true}));
   const ids = [...pages.map(p => p.id), ...extras];
+  if (new Set(ids).size !== ids.length) throw Error('Duplicate art-core view ID would overwrite a proof');
   if (files.length !== ids.length) throw Error('Incomplete art-core render');
   files.forEach((file, i) => fs.renameSync(path.join(raw, file), path.join(dir, 'f' + i + '.png')));
   fs.rmSync(raw, {recursive: true});

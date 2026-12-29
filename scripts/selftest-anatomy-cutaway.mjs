@@ -67,6 +67,10 @@ for (const f of auditFrames) {
   const issues = built.assembly.lint();
   assert.deepEqual(issues, [], `Assembly.lint() must be clean at frame ${f}, got: ${JSON.stringify(issues)}`);
   assert.ok(!built.svg.includes('NaN') && !built.svg.includes('Infinity'), `valid assembly SVG at frame ${f}`);
+  // The actual working member, not the tiny pin, owns the sole coral solid.
+  // The full style-check additionally tests its decoded H.264 pixels at 360×640.
+  const highlighted = built.assembly.R.items.filter(item => /\bdata-lit(?:=|\s|>)/.test(item.svg));
+  assert.deepEqual(highlighted.map(item => item.name), ['cutaway.gear.out'], `driven gear is sole lit solid at frame ${f}`);
   if (st.seated) {
     assert.equal(built.extras.length, 0, `no section hatching when fully assembled at frame ${f}`);
   } else if (st.cutOpen > 0.05) {

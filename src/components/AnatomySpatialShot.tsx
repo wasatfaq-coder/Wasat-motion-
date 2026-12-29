@@ -7,22 +7,30 @@ import type {svgSpatialView} from '../lib/anatomy-spatial-director';
 /** Use once per scene's graphics band. Geometry, drawing and frame transform
  * must come from the same posed Assembly; its normal audit remains mandatory. */
 export function SpatialShotArtwork({shot}:{shot:Pick<ReturnType<typeof svgSpatialView>,'view'>&{svg:string}}){
+  const x=SAFE.left,y=ZONES.graphicsTop+88;
+  const w=1080-SAFE.left-SAFE.right,h=ZONES.graphicsBottom-y;
+  // A rectangular clip avoids compositing the whole artwork through two
+  // nested raster mask surfaces. At phone scale that path changed edge
+  // colours (up to 4 RGB levels) between identical seeks in Chromium.
+  // StudyFrame's paper is opaque; overpainting only the edge bands with
+  // paper has the same fade while keeping the interior vector draw direct.
   return <>
     <defs>
-      <linearGradient id="reveal-edge" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0" stopColor="white" stopOpacity="0"/><stop offset="0.06" stopColor="white"/>
-        <stop offset="0.94" stopColor="white"/><stop offset="1" stopColor="white" stopOpacity="0"/>
+      <clipPath id="reveal-clip" clipPathUnits="userSpaceOnUse">
+        <rect x={x} y={y} width={w} height={h}/>
+      </clipPath>
+      <linearGradient id="reveal-paper-v" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stopColor={C.bg}/><stop offset="0.06" stopColor={C.bg} stopOpacity="0"/>
+        <stop offset="0.94" stopColor={C.bg} stopOpacity="0"/><stop offset="1" stopColor={C.bg}/>
       </linearGradient>
-      <linearGradient id="reveal-side" x1="0" x2="1" y1="0" y2="0">
-        <stop offset="0" stopColor="white" stopOpacity="0"/><stop offset="0.06" stopColor="white"/>
-        <stop offset="0.94" stopColor="white"/><stop offset="1" stopColor="white" stopOpacity="0"/>
+      <linearGradient id="reveal-paper-h" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stopColor={C.bg}/><stop offset="0.06" stopColor={C.bg} stopOpacity="0"/>
+        <stop offset="0.94" stopColor={C.bg} stopOpacity="0"/><stop offset="1" stopColor={C.bg}/>
       </linearGradient>
-      <mask id="reveal-v"><rect x={SAFE.left} y={ZONES.graphicsTop+88} width={1080-SAFE.left-SAFE.right}
-        height={ZONES.graphicsBottom-ZONES.graphicsTop-88} fill="url(#reveal-edge)"/></mask>
-      <mask id="reveal-h"><rect x={SAFE.left} y={ZONES.graphicsTop+88} width={1080-SAFE.left-SAFE.right}
-        height={ZONES.graphicsBottom-ZONES.graphicsTop-88} fill="url(#reveal-side)"/></mask>
     </defs>
-    <g mask="url(#reveal-v)"><g mask="url(#reveal-h)"><g transform={shot.view.transform}><Kit svg={shot.svg}/></g></g></g>
+    <g clipPath="url(#reveal-clip)"><g transform={shot.view.transform}><Kit svg={shot.svg}/></g></g>
+    <rect x={x} y={y} width={w} height={h} fill="url(#reveal-paper-v)" pointerEvents="none"/>
+    <rect x={x} y={y} width={w} height={h} fill="url(#reveal-paper-h)" pointerEvents="none"/>
   </>;
 }
 export function SpatialCallout({pin,label}:{pin:{x:number;y:number}|null;label:string}) {

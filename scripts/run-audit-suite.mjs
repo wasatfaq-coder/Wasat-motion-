@@ -87,7 +87,7 @@ export const REGRESSION_COMMANDS = [
 export const FULL_COMMANDS = [
   ["npm", "run", "test:regressions"],
   ["node", "scripts/audit.mjs"],
-  ["node", "scripts/audit-topics.mjs"],
+  ["node", "scripts/audit-topics.mjs", "--kit-ci"],
   ["node", "scripts/handed-check.mjs"],
   ["node", "scripts/selftest-new-topic.mjs"],
 ];

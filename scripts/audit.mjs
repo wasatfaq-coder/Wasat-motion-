@@ -41,6 +41,7 @@ import {checkDirectorCardPlan} from './lib/anatomy-director-card.mjs';
 import {checkFacelessPlan} from './lib/anatomy-faceless-qa.mjs';
 import {checkPoseContactPlan} from './lib/anatomy-pose-contact-qa.mjs';
 import {topicFrom} from './lib/topic.mjs';
+import {AUDIT_REPORT_PREFIX, DRAFT_RELEASE_BLOCK, loadDraftManifest} from './lib/topic-draft-policy.mjs';
 import {sceneSourceId} from './lib/scene-source.mjs';
 import {checkConstructionDetailPlan} from './lib/anatomy-construction-detail.mjs';
 import {findRefsTmpLeaks, validateBlueprintSheetJson, validateSchematicHonesty} from './lib/craft-gate.mjs';
@@ -65,8 +66,10 @@ const step = (name) => only.size === 0 || only.has(name);
 const out = {error: [], warn: [], ok: []};
 const add = (lvl, msg) => out[lvl].push(msg);
 const finish = () => {
+  if (TOPIC && !quick && !only.size && Object.hasOwn(loadDraftManifest(), TOPIC.slug)) add('error', DRAFT_RELEASE_BLOCK);
   for (const lvl of ['error', 'warn']) for (const m of out[lvl]) console.log(`${lvl.toUpperCase()} ${m}`);
   console.log(`\n${out.error.length} errors, ${out.warn.length} warnings, ${out.ok.length} ok`);
+  if (process.argv.includes('--report-json')) console.log(AUDIT_REPORT_PREFIX + JSON.stringify({version: 1, full: !quick && !only.size, slug: TOPIC?.slug ?? null, errors: out.error, warnings: out.warn}));
   process.exit(out.error.length ? 1 : 0);
 };
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));

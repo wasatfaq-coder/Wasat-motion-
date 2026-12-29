@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {pascalOf,requireTopic} from './lib/topic.mjs';
+import {assertTopicNotDeferred} from './lib/topic-draft-policy.mjs';
 import {inspectExportMotion} from './lib/export-motion.mjs';
 import {releaseInputProblems} from './lib/release-inputs.mjs';
 import {renderHash} from './check-reference-release.mjs';
@@ -34,6 +35,7 @@ const arg = (name, def) => {
 };
 if (process.argv.includes('--candidate')) throw new Error('master requires separately authored production scenes and an exact reviewed animatic; --candidate cannot bypass those checks');
 const TOPIC = requireTopic('master');
+assertTopicNotDeferred(process.cwd(), TOPIC.slug);
 const COMP = TOPIC.comp;
 // a topic's cover is <Slug>Cover next to <Slug>Main; its variant is the one the user chose (projects/<slug>/content/cover.json)
 const COVER = TOPIC.cover;

@@ -4,8 +4,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {auditTopics} from './audit-topics.mjs';
+import {auditKitTopics, auditTopics} from './audit-topics.mjs';
+import {assertTopicNotDeferred, DRAFT_MANIFEST, DRAFT_RELEASE_BLOCK, EMPTY_TIMELINE, loadDraftManifest} from './lib/topic-draft-policy.mjs';
 import {REGRESSION_COMMANDS, FULL_COMMANDS, runSuite} from './run-audit-suite.mjs';
+import {videoHandoff} from './lib/release-handoff.mjs';
 
 const cacheUrl = new URL('./lib-cache.mjs', import.meta.url).href;
 const write = (dir, rel, bytes) => {
@@ -93,4 +95,54 @@ test('whole audit dependency fingerprint rejects stale, corrupt, unsafe or concu
     `;
     execFileSync(process.execPath, ['--input-type=module','-e',child], {cwd:root,stdio:'pipe'});
   } finally { fs.rmSync(root,{recursive:true,force:true}); }
+});
+
+
+test('kit CI distinguishes known editorial debt from passed audits without relaxing strict release', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wasat-draft-policy-'));
+  const known = 'reference fidelity: scene «scene-01» needs realObjects (use [] when none)';
+  const receipt = {status: 'deferred-unfinished', reason: 'User postponed topic; code audit only.', knownBlockers: [EMPTY_TIMELINE, known]};
+  const put = (file, value) => write(root, file, JSON.stringify(value));
+  const save = r => put(DRAFT_MANIFEST, {version: 1, topics: {draft: r}});
+  const scriptPath = 'projects/draft/content/script.json';
+  const timelinePath = 'src/projects/draft/data/timeline.json';
+  const script = {mainClaim: null, scenes: []};
+  const timeline = {scenes: [], totalFrames: 0};
+  const result = (slug, errors, extra = {}) => ({status: errors.length ? 1 : 0, report: {version: 1, full: true, slug, errors, warnings: ['cover pending'], ...extra}});
+  const draftErrors = [EMPTY_TIMELINE, known, DRAFT_RELEASE_BLOCK];
+  const silence = () => {};
+  const check = (errors, extra) => auditKitTopics(root, ['topic', 'draft'], slug => result(slug, slug === 'draft' ? errors : [], slug === 'draft' ? extra : {}), silence);
+  try {
+    save(receipt); put(scriptPath, script); put(timelinePath, timeline);
+    put('projects/draft/content/visual-register.json', {scopePolicyVersion: 1, releasePolicyVersion: 1, productionFlowVersion: 1});
+    const good = check(draftErrors);
+    assert.deepEqual(good.passed, ['topic']);
+    assert.deepEqual(good.blockedDrafts, [{slug: 'draft', errors: 3, warnings: 1}]);
+    assert.equal(good.exitCode, 0);
+    assert.throws(() => assertTopicNotDeferred(root, 'draft'), /explicitly deferred/);
+    // Even a claimed old passing receipt cannot release a deferred topic.
+    const final = path.join(root, 'out/draft/final.mp4');
+    write(root, 'out/draft/final.mp4', 'fixture (release must stop before media read)');
+    put('out/draft/master-report.json', {version: 2, topic: 'draft', disposition: 'passed', audioMode: 'silent', hasAudio: false});
+    await assert.rejects(videoHandoff(final, {root}), /explicitly deferred/);
+    assert.doesNotThrow(() => assertTopicNotDeferred(root, 'topic'));
+    assert.equal(auditTopics(['topic', 'draft'], slug => result(slug, slug === 'draft' ? draftErrors : []), silence).exitCode, 1);
+    for (const bad of [
+      [...draftErrors, 'object-audit: damaged geometry'],
+      [...draftErrors, 'reference fidelity: scene «scene-02» needs realObjects (use [] when none)'],
+      [...draftErrors, known], [EMPTY_TIMELINE], [DRAFT_RELEASE_BLOCK], [],
+    ]) assert.equal(check(bad).exitCode, 1);
+    assert.equal(check(draftErrors, {full: false}).exitCode, 1);
+    assert.equal(check(draftErrors, {slug: 'wrong'}).exitCode, 1);
+    const calls = [];
+    const broken = auditKitTopics(root, ['draft', 'topic'], slug => {calls.push(slug); return slug === 'draft' ? {status: null, signal: 'SIGTERM'} : result(slug, []);}, silence);
+    assert.deepEqual(calls, ['draft','topic']); assert.equal(broken.exitCode, 1);
+    assert.equal(auditKitTopics(root, ['topic'], slug => result(slug, []), silence).exitCode, 1);
+    put(scriptPath, {mainClaim: 'fake', scenes: [{id: 'scene-01'}]}); assert.equal(check(draftErrors).exitCode, 1);
+    put(scriptPath, script); put(timelinePath, {scenes: [{id: 'scene-01'}], totalFrames: 1}); assert.equal(check(draftErrors).exitCode, 1);
+    put(timelinePath, timeline);
+    save({...receipt, knownBlockers: [...receipt.knownBlockers, 'eslint: error']});
+    assert.throws(() => loadDraftManifest(root), /non-editorial/);
+    fs.rmSync(path.join(root, DRAFT_MANIFEST)); assert.equal(check(draftErrors).exitCode, 1);
+  } finally { fs.rmSync(root,{recursive: true, force: true}); }
 });

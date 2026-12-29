@@ -7,6 +7,7 @@ import {basename, dirname, extname, isAbsolute, relative, resolve, sep} from 'no
 import {finalReviewEvidence,verifyFinalReviewEvidence} from './final-review-evidence.mjs';
 import {orderedFinalChecks,productionFlowPolicy} from './production-readiness.mjs';
 import {verifyReleaseCover} from './cover-release.mjs';
+import {assertTopicNotDeferred} from './topic-draft-policy.mjs';
 import {appearancePolicy,canonicalAppearanceTopic,previewTopic,verifyAppearance,verifyPreviewAppearance} from './appearance-preflight.mjs';
 
 const hashPattern=/^[0-9a-f]{64}$/;
@@ -68,6 +69,7 @@ export async function videoHandoff(file,{reportPath,root=process.cwd(),topic}={}
   }
   problems(!topic||!report.topic||topic===report.topic,'topic disagrees with master report');
   const scoped=scopedArtifact(root,resolve(root,file),absolute,topic??report.topic);
+  assertTopicNotDeferred(root, scoped);
   const project=scoped?canonicalAppearanceTopic(root,scoped):null;
   const register=project?.register;
   if(register?.extendedQA?.required===true){

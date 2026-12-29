@@ -41,9 +41,9 @@ jobs:
       - name: audit shared core
         if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/audit.mjs
-      - name: audit every topic in projects/
+      - name: audit every topic (strict release findings, kit integration verdict)
         if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
-        run: node scripts/audit-topics.mjs
+        run: node scripts/audit-topics.mjs --kit-ci
       - name: line-end checker (core and ordered topics block unanchored lines)
         if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/lines-check.mjs --selftest

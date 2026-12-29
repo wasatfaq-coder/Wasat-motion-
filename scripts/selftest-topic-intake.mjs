@@ -65,10 +65,12 @@ try {
   // Real CLI integrational fixture, with time fixed to the recorded snapshot only inside this test process.
   for(const file of ['scripts/topic-intake.mjs','scripts/new-topic.mjs','scripts/templates/ActionStudy.tsx.template','scripts/master.mjs','scripts/lib/topic.mjs','scripts/lib/topic-intake.mjs',
     'scripts/lib/topic-episode-planner.mjs','scripts/lib/short-platforms.mjs','scripts/lib/export-motion.mjs','scripts/lib/release-inputs.mjs',
-    'scripts/check-reference-release.mjs','scripts/check-production-scenes.mjs','docs/short-platform-profiles.json','src/Root.tsx']){
+    'scripts/check-reference-release.mjs','scripts/check-production-scenes.mjs','docs/short-platform-profiles.json','src/Root.tsx',
+    'src/lib/blueprint-integrity.mjs']){
     fs.mkdirSync(path.dirname(path.join(tmp,file)),{recursive:true});fs.copyFileSync(file,path.join(tmp,file));
   }
-  // Master imports through a broad read-only graph.
+  // Master imports through a broad read-only graph. The shared Blueprint module
+  // above is a real runtime dependency of craft-gate, not a mocked gate.
   for(const f of fs.readdirSync('scripts/lib')) if(f.endsWith('.mjs'))fs.copyFileSync(path.join('scripts/lib',f),path.join(tmp,'scripts/lib',f));
   fs.writeFileSync(path.join(tmp,'clock.mjs'),`const Native=Date; const ts=Native.parse(${JSON.stringify(now)}); globalThis.Date=class extends Native {constructor(...a){super(...(a.length?a:[ts]));} static now(){return ts;}};\n`);
   fs.writeFileSync(path.join(tmp,'analysis.json'),JSON.stringify(analysis));

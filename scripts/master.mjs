@@ -325,9 +325,12 @@ if(referenceRegister.defectEvidence?.required===true)
   runGate('defect evidence',['scripts/check-defect-evidence.mjs','--topic',TOPIC.slug,'--content',TOPIC.content,'--file',subject]);
 
 // Review identifies the exact encoded file. A generated candidate can be viewed but is not approved before opening it independently.
-if (eventCoverageRequired)
+if (eventCoverageRequired) {
+  const qaPath=path.join(OUT,`qa-${checkedSha}.json`);
   runGate('event coverage',['scripts/review-qa-extended.mjs','--topic',TOPIC.slug,'--content',TOPIC.content,
-    '--timeline',TIMELINE,'--video',subject,'--out',path.join(OUT,`qa-${checkedSha}.json`)]);
+    '--timeline',TIMELINE,'--video',subject,'--out',qaPath]);
+  if (report.checks['event coverage'].ok) report.eventReportSha256=await renderHash(qaPath);
+}
 runGate('visual release',['scripts/check-reference-release.mjs','--require-anatomy','--topic',TOPIC.slug,'--content',TOPIC.content,'--timeline',TIMELINE,'--file',subject,'--animatic',animatic]);
 
 // 4) cover

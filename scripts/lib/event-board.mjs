@@ -217,7 +217,7 @@ export function storyboardHtml(report, byFrame) {
   return `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
   <title>Wasat Motion · ${esc(report.topic)}</title>
   <style>body{background:#f4efe6;color:#24242b;font:16px/1.45 system-ui;max-width:980px;margin:auto;padding:2vw}
-  section{border-top:2px solid #222;padding-bottom:24px;break-inside:avoid}div{display:grid;grid-template-columns:repeat(3,1fr);gap:1vw}
+  section{border-top:2px solid #222;padding-bottom:24px;break-inside:avoid}div{display:grid;grid-template-columns:repeat(4,1fr);gap:1vw}
   img{width:100%}figure{margin:0}small{overflow-wrap:anywhere}b{color:#94331c}h1{line-height:1.1}</style>
   <h1>${esc(report.topic)} · ${report.cards.length} сцен</h1>
   <p>${report.audioMode === 'silent' ? 'Без диктора' : 'С диктором'} · ${report.fps} кадр/с · ${esc(report.status)}</p>
@@ -228,10 +228,9 @@ export function storyboardHtml(report, byFrame) {
         c,
       ) => `<section><h2>${esc(c.id)} · ${(c.from / report.fps).toFixed(2)}–${(c.end / report.fps).toFixed(2)} с</h2>
   <p>${esc(c.action)} → <b>${esc(c.result)}</b></p><div>${c.frames
-    .slice(0, 3)
     .map(
       (f, i) => `<figure>
-  <img alt="${f}" src="data:image/png;base64,${image(f)}"><figcaption>${['Начало', 'Действие', 'Итог'][i]} · № ${f}</figcaption></figure>`,
+  <img alt="${f}" src="data:image/png;base64,${image(f)}"><figcaption>${['Начало', 'Действие', 'Итог', 'Удержание'][i]} · № ${f}</figcaption></figure>`,
     )
     .join('')}</div>
   <p>${esc(c.captions.join(' '))}</p><p>${esc(c.cues.map((k) => (k.word ?? k.id) + ' · ' + k.frame).join(' → '))}</p>
@@ -244,4 +243,30 @@ export function storyboardHtml(report, byFrame) {
     .join('')}</section>`,
     )
     .join('')}</html>`;
+}
+
+// Do not let a footer lamp certify an unrelated action even if its ID was
+// renamed to match the hero. All boxes below are 1080 x 1920 source pixels.
+export function checkEventTargets(timeline,plan,register,refs) {
+  const board=compileEventBoard(timeline,plan,refs);
+  if(plan.width!==1080 || plan.height!==1920) throw Error('Expected canonical event coordinates');
+  for(const [i,card] of board.cards.entries()){
+    const beat=plan.beats[i], scene=timeline.scenes[i];
+    const events=register.eventDirection?.scenes?.[card.id]?.events;
+    const event=events?.[0], patch=event?.resultWitness;
+    const [left,top,right,bottom]=beat.actionBox??beat.witnesses.find(w=>w.part===card.part).box;
+    const [x,y,r,b]=patch?.box??[];
+    if(events?.length!==1 || event?.change?.focus?.part!==card.part || patch?.part!==card.part ||
+      ![x,y,r,b].every(Number.isFinite) || x<left || y<top || r>right || b>bottom ||
+      r-x<36 || b-y<36 || r-x>180 || b-y>180)
+      throw Error(card.id+': result witness detached from named action');
+    if (scene.beats.length!==2 || event.frame!==scene.beats[0].frame || event.resultFrame!==scene.beats[1].frame ||
+        Math.round(beat.actionSeconds*timeline.fps)!==scene.from+event.frame ||
+        Math.round(beat.resultSeconds*timeline.fps)!==scene.from+event.resultFrame ||
+        !Number.isSafeInteger(event.change.visibleThrough) || event.change.visibleThrough>=scene.durationInFrames ||
+        card.frames[1]<scene.from+event.frame || card.frames[2]!==scene.from+event.resultFrame ||
+        card.frames[3]-card.frames[2]<12 || card.frames[3]>scene.from+event.change.visibleThrough)
+      throw Error(card.id+': event, action and result clocks disagree');
+  }
+  return board;
 }

@@ -78,6 +78,15 @@ if(process.argv.includes('--selftest')){
   const {validateSchematicHonesty}=await import('./lib/craft-gate.mjs');
   result.push(...validateSchematicHonesty(register,{manifest:load(path.join(t.content,'production-scenes.json'))}));
  }
+ if(timeline && register?.extendedQA?.required===true){
+  try{
+   const {checkEventTargets,checkInventory}=await import('./lib/event-board.mjs');
+   const {readSceneReferences}=await import('./lib/review-pack.mjs');
+   checkInventory(timeline,read(path.join(t.content,'script.json')));
+   checkEventTargets(timeline,read(path.join(t.content,'directing-plan.json')),register,
+     readSceneReferences(t.content,timeline,path.resolve('styles/anatomy/refs')));
+  }catch(e){result.push('event coverage: '+e.message);}
+ }
  if(result.length){console.error(result.join('\n'));process.exit(1);}
  console.log('Production scene plan passed its structural checks. Pixels, narration and independent visual approval are separate.');
 }

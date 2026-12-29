@@ -88,7 +88,14 @@ export const FULL_COMMANDS = [
   ["npm", "run", "test:regressions"],
   ["node", "scripts/audit.mjs"],
   ["node", "scripts/audit-topics.mjs", "--kit-ci"],
+  ["node", "scripts/doctor-wasat.mjs", "--smoke"],
+  ["node", "scripts/lines-check.mjs", "--selftest"],
+  ["node", "scripts/motion-check.mjs", "--selftest"],
+  ["node", "scripts/object-audit.mjs", "--selftest"],
+  ["node", "scripts/style-check.mjs"],
   ["node", "scripts/handed-check.mjs"],
+  ["node", "scripts/rules-split.mjs", "--selftest"],
+  ["node", "scripts/rules-split.mjs", "--check"],
   ["node", "scripts/selftest-new-topic.mjs"],
 ];
 export const runSuite = (commands, run, log = console.log) => runAuditBatch(
@@ -107,5 +114,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
     throw Error('Unexpected executable: ' + bin);
   });
+  if (mode === 'full') console.log('Kit checks only. Release NOT evaluated: no approved production, independent viewing, listening or handoff.');
   process.exitCode = result.exitCode;
 }

@@ -482,7 +482,7 @@ export function probeTimeline(file, timeline) {
   return v;
 }
 
-export async function sampleFrames360Step(videoPath, {stepSeconds = 0.25, fps, totalFrames, probes = []} = {}) {
+export function samplingPlan({stepSeconds = 0.25, fps, totalFrames, probes = []}) {
   if (
     !finite(stepSeconds) ||
     stepSeconds < 0.1 ||
@@ -500,6 +500,11 @@ export async function sampleFrames360Step(videoPath, {stepSeconds = 0.25, fps, t
   const frames = [];
   for (let f = 0; f < totalFrames; f++) if (f % stride === 0 || extra.has(f)) frames.push(f);
   const select = ['not(mod(n,' + stride + '))', ...Array.from(extra, (f) => 'eq(n,' + f + ')')].join('+');
+  return {frames,select};
+}
+
+export async function sampleFrames360Step(videoPath, {stepSeconds = 0.25, fps, totalFrames, probes = []} = {}) {
+  const {frames,select}=samplingPlan({stepSeconds,fps,totalFrames,probes});
   const frameBytes = PHONE_WIDTH * PHONE_HEIGHT * 3;
 
   const child = spawn(

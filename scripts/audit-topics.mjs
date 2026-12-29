@@ -17,7 +17,7 @@ export const auditTopics = (dirs, run, log = console.log) => {
 // A blocked draft is never included in the passed count.
 export function auditKitTopics(root, dirs, run, log = console.log) {
   const receipts = loadDraftManifest(root);
-  const results = {passed: [], blockedDrafts: [], failures: []};
+  const results = {archives: [], passed: [], blockedDrafts: [], failures: []};
   for (const slug of Object.keys(receipts)) if (!dirs.includes(slug))
     results.failures.push({slug, problems: ['Orphaned draft receipt: missing topic']});
   for (const slug of [...dirs].sort()) {
@@ -25,7 +25,8 @@ export function auditKitTopics(root, dirs, run, log = console.log) {
     let child;
     try { child = run(slug); } catch (error) { child = {error}; }
     const result = classifyTopicAudit(root, slug, child, Object.hasOwn(receipts, slug) ? receipts[slug] : null);
-    if (result.state === 'passed') results.passed.push(slug);
+    if (result.state === 'passed' && slug === '_intake') results.archives.push(slug);
+    else if (result.state === 'passed') results.passed.push(slug);
     else if (result.state === 'blocked-draft') {
       results.blockedDrafts.push({slug, errors: result.errors, warnings: result.warnings});
       log(`BLOCKED DRAFT ${slug}: ${result.errors} errors, ${result.warnings} warnings; not approved for release`);
@@ -36,10 +37,10 @@ export function auditKitTopics(root, dirs, run, log = console.log) {
       for (const problem of result.problems) log(`FAILED ${slug}: ${problem}`);
     }
   }
-  log(`Kit integration: ${results.passed.length} topics passed, ${results.blockedDrafts.length} blocked drafts (NOT passed), ${results.failures.length} unexpected failures`);
+  log(`Kit integration: ${results.archives.length} intake archives, ${results.passed.length} topics passed, ${results.blockedDrafts.length} blocked drafts (NOT passed), ${results.failures.length} unexpected failures`);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
     '\n### Strict topic audit versus kit integration\n' +
-    `Passed topics: ${results.passed.length}; blocked drafts: ${results.blockedDrafts.length}; unexpected failures: ${results.failures.length}.\n` +
+    `Intake archives: ${results.archives.length}. Passed topics: ${results.passed.length}; blocked drafts: ${results.blockedDrafts.length}; unexpected failures: ${results.failures.length}.\n` +
     results.blockedDrafts.map(d => `- **${d.slug}: RELEASE BLOCKED** — ${d.errors} errors, ${d.warnings} warnings.\n`).join(''));
   return {...results, exitCode: results.failures.length ? 1 : 0};
 }

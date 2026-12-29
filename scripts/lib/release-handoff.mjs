@@ -1,4 +1,5 @@
 // Exact-file and receipt checks shared by the Claude hook and other handoff surfaces.
+import {verifyEventReceipt} from './event-receipt.mjs';
 import {createHash} from 'node:crypto';
 import {createReadStream} from 'node:fs';
 import {open, readFile, realpath, stat} from 'node:fs/promises';
@@ -75,10 +76,16 @@ export async function videoHandoff(file,{reportPath,root=process.cwd(),topic}={}
   if(register?.extendedQA?.required===true){
     required.push('event coverage');
     problems(hashPattern.test(expected?.sha256),'missing final hash for event coverage');
-    const qa=await readJson(resolve(dirname(absolute),`qa-${expected.sha256}.json`));
+    const bytes=await readFile(resolve(dirname(absolute),`qa-${expected.sha256}.json`));
+    problems(report.eventReportSha256===createHash('sha256').update(bytes).digest('hex'),'missing or changed event report');
+    const qa=JSON.parse(bytes.toString('utf8'));
+    verifyEventReceipt(qa,await readJson(project.timelinePath),await readJson(resolve(project.content,'script.json')),
+      await readJson(resolve(project.content,'directing-plan.json')));
     problems(qa.schema==='wasat.qa-extended.v2' && qa.status==='pass' && qa.topic===scoped &&
       qa.sha256===expected.sha256 && qa.sampleCoverageComplete===true && qa.defects?.length===0 &&
       qa.scriptSha256===await fileSha256(resolve(project.content,'script.json')) && qa.timelineSha256===await fileSha256(project.timelinePath) &&
+      qa.registerSha256===await fileSha256(resolve(project.content,'visual-register.json')) &&
+      qa.reviewPackSha256===await fileSha256(resolve(project.content,'review-pack.json')) &&
       qa.planSha256===await fileSha256(resolve(project.content,'directing-plan.json')),
       'missing or stale event coverage for this exact MP4, timeline or directing plan');
   }

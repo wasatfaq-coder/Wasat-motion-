@@ -32,8 +32,6 @@ import {
 import {voiceDurationMs} from './lib/audio-provenance.mjs';
 import {argOf} from './lib/topic.mjs';
 
-export const STAGE5_TOPICS = ['gpu-how', 'majority-why', 'time-why'];
-
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
 export function estimateCaptionLines(text, maxWidth = 840, charWidth = 43, gap = 18) {
@@ -82,6 +80,11 @@ export function validateVoiceoverManifest(root, slug) {
     problems.push(`${slug}: voiceover-script.json scene order disagrees with script.json`);
   }
 
+  if (!voiceIds.length || new Set(voiceIds).size !== voiceIds.length || voiceIds.some(id => !id))
+    problems.push(slug + ': missing or duplicate scene IDs');
+  if (!timeline?.scenes?.length || timeline.fps !== 60 || timeline.scenes.length !== silentIds.length ||
+      timeline.scenes.some((s, i) => s.id !== silentIds[i] || !Number.isSafeInteger(s.durationInFrames) || s.durationInFrames <= 0))
+    problems.push(slug + ': missing or inconsistent timeline');
   const sceneSummaries = [];
   for (const scene of voiceScript.scenes ?? []) {
     const spoken = sceneSpokenText(scene);
@@ -124,7 +127,7 @@ export function validateVoiceoverManifest(root, slug) {
   }
 
   // Also check silent caption pages in current timeline.json (must fit strictly in 2 lines inside y=262..450)
-  if (timeline?.audioMode === 'silent') {
+  if (timeline?.audioMode === 'silent' && Array.isArray(timeline.scenes)) {
     for (const shot of timeline.scenes ?? []) {
       if (!Array.isArray(shot.pages) || shot.pages.length < 2) {
         problems.push(`${slug}/${shot.id}: silent timeline needs timed visual caption pages (>= 2 per scene)`);
@@ -221,7 +224,10 @@ export function applyVoicedMode(root, slug) {
 function main() {
   const argv = process.argv.slice(2);
   const single = argOf(process.argv, 'topic', null);
-  const topics = single ? [single] : STAGE5_TOPICS;
+  const topics = single ? [single] : fs.readdirSync('projects', {withFileTypes: true})
+    .filter(d => d.isDirectory() && fs.existsSync(path.join('projects', d.name, 'content', 'voiceover-script.json')))
+    .map(d => d.name).sort();
+  if (!topics.length) throw Error('No voiceover manifests to check. Use npm run check:kit for the diagnostic topic.');
   if (argv.includes('--apply-voiced')) {
     if (!single) throw new Error('Pass --topic <slug> with --apply-voiced');
     const out = applyVoicedMode(process.cwd(), single);

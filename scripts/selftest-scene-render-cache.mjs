@@ -69,6 +69,9 @@ try{
  export const Root=()=> <Composition id="CachedDemoMain" component={CachedDemoMain} width={64} height={64} durationInFrames={25} fps={60} defaultProps={{onlyScenes:[]}}/>;`);
  if(browser)fs.symlinkSync(path.join(repo,'node_modules'),path.join(root,'node_modules'),'dir');
  const before=sceneRenderKeys(opts).map(s=>s.key);
+ put(leaf+'Main.tsx',main.replace('as Timeline;', 'as unknown as Timeline;').replace('=> <Episode', '=> (<Episode').replace('/>;', '/>);'));
+ assert.equal(sceneRenderKeys(opts).length,2);
+ put(leaf+'Main.tsx',main);
  assert.equal(before.length,2);
  put(leaf+'scenes/first/settings.json','{}');
  const ownedEdit=sceneRenderKeys(opts).map(s=>s.key);

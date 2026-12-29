@@ -10,17 +10,16 @@
  *   6) Beat-level hero occupancy / collapsed-scale detection inside GRAPHICS_BAND_360
  *
  * Usage:
- *   node scripts/review-qa-extended.mjs --topic gpu-how [--video out/gpu-how/animatic.mp4] [--out out/gpu-how/qa-extended.json]
+ *   node scripts/review-qa-extended.mjs --topic SLUG [--video out/SLUG/animatic.mp4] [--out out/SLUG/qa-extended.json]
  */
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {hashFileSha256} from './lib/audio-provenance.mjs';
-import {checkInventory, compileEventBoard, storyboardHtml} from './lib/event-board.mjs';
+import {checkInventory, checkEventTargets, storyboardHtml} from './lib/event-board.mjs';
 import {analyzeBeatRegions, auditDirectingPlan} from './lib/anatomy-directing-audit.mjs';
 import path from 'node:path';
 import {parseArgs} from 'node:util';
-import {tsImport} from 'tsx/esm/api';
-import {pathToFileURL} from 'node:url';
+import {readSceneReferences} from './lib/review-pack.mjs';
 import {
   EXTENDED_QA_SCHEMA,
   auditBeatsHeroOccupancy,
@@ -59,10 +58,12 @@ const planPath = path.resolve(root, values.content ?? `projects/${slug}/content`
 const refsDir = path.resolve(root, 'styles/anatomy/refs');
 
 const scriptPath = path.join(path.dirname(planPath), 'script.json');
+const registerPath=path.join(path.dirname(planPath),'visual-register.json');
+const reviewPath = path.join(path.dirname(planPath),'review-pack.json');
 const outputs = [values.out, values.board].filter(Boolean).map((f) => path.resolve(f));
-if (new Set([videoPath, timelinePath, planPath, scriptPath, ...outputs]).size !== 4 + outputs.length)
+if (new Set([videoPath, timelinePath, planPath, scriptPath, reviewPath, registerPath, ...outputs]).size !== 6 + outputs.length)
   throw Error('Use separate paths for review outputs and inputs');
-const inputs = [videoPath, timelinePath, planPath, scriptPath];
+const inputs = [videoPath, timelinePath, planPath, scriptPath, reviewPath, registerPath];
 const hashes = inputs.map(hashFileSha256);
 const timeline = JSON.parse(fs.readFileSync(timelinePath, 'utf8'));
 checkInventory(timeline, JSON.parse(fs.readFileSync(scriptPath, 'utf8')));
@@ -74,22 +75,15 @@ if (timeline.audioMode === 'voiced') {
   );
 }
 const plan = JSON.parse(fs.readFileSync(planPath, 'utf8'));
-const choreoMod = await tsImport(
-  pathToFileURL(path.resolve(root, 'src/lib/anatomy-choreography.ts')).href,
-  import.meta.url,
-);
-
 const stepSeconds = Number(values.step);
 const maxStaticSeconds = Number(values.maxStatic);
 
-const sceneRefs = Object.fromEntries(
-  (timeline.scenes ?? []).map((s) => [s.id, choreoMod.sceneAnatomyRefFor(slug, s.id)]),
-);
+const sceneRefs = readSceneReferences(path.dirname(planPath),timeline,refsDir);
 const refsReport = auditSceneAnatomyRefs(sceneRefs, refsDir);
 const viewCutsReport = verifyPlanViewCuts(plan);
 
 if (!Number.isFinite(maxStaticSeconds) || maxStaticSeconds <= 0) throw Error('Invalid static threshold');
-const {cards, probes, windows, actions} = compileEventBoard(timeline, plan, sceneRefs);
+const {cards, probes, windows, actions} = checkEventTargets(timeline, plan, JSON.parse(fs.readFileSync(registerPath,'utf8')), sceneRefs);
 const planReport = auditDirectingPlan(plan);
 const video = probeTimeline(videoPath, timeline);
 const samples = await sampleFrames360Step(videoPath, {
@@ -152,6 +146,8 @@ const report = {
   timelineSha256: hashes[1],
   planSha256: hashes[2],
   scriptSha256: hashes[3],
+  reviewPackSha256: hashes[4],
+  registerSha256: hashes[5],
   fps: timeline.fps,
   cards,
   coverage: {
@@ -209,6 +205,10 @@ const report = {
   defects,
 };
 
+if (report.status==='pass') {
+  const {verifyEventReceipt}=await import('./lib/event-receipt.mjs');
+  verifyEventReceipt(report,timeline,JSON.parse(fs.readFileSync(scriptPath,'utf8')),plan);
+}
 if (values.board) {
   fs.mkdirSync(path.dirname(path.resolve(values.board)), {recursive: true});
   fs.writeFileSync(values.board, storyboardHtml(report, byFrame));

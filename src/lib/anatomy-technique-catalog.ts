@@ -35,7 +35,7 @@ export const ANATOMY_TECHNIQUES = [
     when: 'One bounded rigid-axis movement; dimensions and seats are known.',
     avoid: 'No anticipation or elastic overshoot at hard stops; no independent easing of rigidly attached parts.',
     implementation: 'src/lib/anatomy-choreography.ts',
-    existingExample: 'src/projects/majority-why/lib/forkGateMechanism.ts',
+    existingExample: 'src/samples/kit-probe/lib/forkGateMechanism.ts',
     verification: 'Main starts at 0, is monotone and ends exactly at 1 without overshoot.',
     frames: 61, fps: 60,
     sample: (frame: number) => {

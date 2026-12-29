@@ -38,7 +38,11 @@ test('a failed regression leaves all later independent checks scheduled', () => 
   assert.deepEqual(seen, REGRESSION_COMMANDS);
   assert.equal(result.exitCode, 1);
   assert.equal(result.failures.length, 1);
-  assert.equal(FULL_COMMANDS.length, 5);
+  const full = FULL_COMMANDS.map(argv=>argv.join(' '));
+  assert.equal(new Set(full).size, full.length);
+  const ci = fs.readFileSync(new URL('../.github/workflows/audit.yml',import.meta.url),'utf8');
+  for(const [,line] of ci.matchAll(/^ +run: ((?:node scripts|npm run test:regressions).*)$/gm))
+    for (const command of line.split(' && ')) assert.ok(full.includes(command),command);
 });
 test('every existing selftest file is scheduled directly or by a known suite entrypoint', () => {
   const root = new URL('../', import.meta.url);
@@ -115,6 +119,9 @@ test('kit CI distinguishes known editorial debt from passed audits without relax
   try {
     save(receipt); put(scriptPath, script); put(timelinePath, timeline);
     put('projects/draft/content/visual-register.json', {scopePolicyVersion: 1, releasePolicyVersion: 1, productionFlowVersion: 1});
+    const intake = auditKitTopics(root, ['draft','_intake'], slug => result(slug, slug==='draft'?draftErrors:[]), silence);
+    assert.deepEqual(intake.archives, ['_intake']);
+    assert.deepEqual(intake.passed, []);
     const good = check(draftErrors);
     assert.deepEqual(good.passed, ['topic']);
     assert.deepEqual(good.blockedDrafts, [{slug: 'draft', errors: 3, warnings: 1}]);

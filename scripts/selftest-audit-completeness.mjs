@@ -28,7 +28,7 @@ test('all topics are audited after a failed, crashed or killed child; no red out
   assert.equal(auditTopics(['a', 'b'], () => ({status: 0}), () => {}).exitCode, 0);
 });
 test('a failed regression leaves all later independent checks scheduled', () => {
-  assert.equal(REGRESSION_COMMANDS.length, 75);
+  assert.ok(REGRESSION_COMMANDS.length >= 76);
   const seen = [];
   const result = runSuite(REGRESSION_COMMANDS, argv => {
     seen.push(argv); return {status: seen.length === 2 ? 1 : 0};
@@ -37,6 +37,27 @@ test('a failed regression leaves all later independent checks scheduled', () => 
   assert.equal(result.exitCode, 1);
   assert.equal(result.failures.length, 1);
   assert.equal(FULL_COMMANDS.length, 5);
+});
+test('every existing selftest file is scheduled directly or by a known suite entrypoint', () => {
+  const root = new URL('../', import.meta.url);
+  const pkg = JSON.parse(fs.readFileSync(new URL('package.json', root), 'utf8'));
+  const reachable = new Set();
+  const visit = filename => {
+    if (reachable.has(filename)) return;
+    reachable.add(filename);
+    const source = fs.readFileSync(new URL(filename, root), 'utf8');
+    // Existing nested selftests use side-effect imports; include them without double-running.
+    for (const match of source.matchAll(/import\s+['"]\.\/(selftest[^'"]+)['"]/g)) visit('scripts/' + match[1]);
+  };
+  const collect = command => {
+    for (const filename of command.match(/scripts\/selftest[\w.-]+\.(?:mjs|ts)/g) ?? []) visit(filename);
+  };
+  for (const argv of [...REGRESSION_COMMANDS, ...FULL_COMMANDS]) {
+    collect(argv.join(' '));
+    if (argv[0] === 'npm' && argv[1] === 'run' && argv[2] !== 'test:regressions') collect(pkg.scripts[argv[2]] ?? '');
+  }
+  const all = fs.readdirSync(new URL('scripts/', root)).filter(name => /^selftest.*\.(mjs|ts)$/.test(name));
+  assert.deepEqual(all.filter(name => !reachable.has('scripts/' + name)), [], 'Unscheduled selftest files');
 });
 test('whole audit dependency fingerprint rejects stale, corrupt, unsafe or concurrently changed evidence', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wasat-check-cache-'));

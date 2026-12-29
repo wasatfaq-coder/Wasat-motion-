@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import {spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
+import fs from 'node:fs';
+import path from 'node:path';
 import {runAuditBatch} from './lib/audit-batch.mjs';
 
 // The original regression commands, in the same order. No shell chaining that skips later failures.
@@ -9,6 +11,7 @@ export const REGRESSION_COMMANDS = [
   ["npm", "run", "test:events"],
   ["node", "scripts/selftest-anatomy-technique-catalog.mjs"],
   ["node", "--test", "scripts/selftest-event-sfx-proposals.mjs"],
+  ["node", "--import", "tsx", "--test", "scripts/selftest-claude-how.test.ts", "scripts/selftest-stage5-mechanisms.test.ts", "scripts/selftest-stage5-prep.test.ts"],
   ["node", "scripts/selftest-art-core.mjs"],
   ["node", "scripts/selftest-time-study.mjs"],
   ["node", "scripts/selftest-projection-signals.mjs"],
@@ -95,7 +98,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!['regressions', 'full'].includes(mode)) throw Error('Expected regressions or full');
   const result = runSuite(mode === 'full' ? FULL_COMMANDS : REGRESSION_COMMANDS, ([bin, ...args]) => {
     if (bin === 'node') return spawnSync(process.execPath, args, {stdio: 'inherit'});
-    if (bin === 'npm') return spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, {stdio: 'inherit'});
+    if (bin === 'npm') {
+      // npm run exports its JS entrypoint. Reuse it to avoid a Windows .cmd shell and a different Node runtime.
+      const npmCli = process.env.npm_execpath || path.join(path.dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
+      if (fs.existsSync(npmCli)) return spawnSync(process.execPath, [npmCli, ...args], {stdio: 'inherit'});
+      if (process.platform !== 'win32') return spawnSync('npm', args, {stdio: 'inherit'});
+      throw Error('Cannot locate npm-cli.js; start through npm run test:regressions');
+    }
     throw Error('Unexpected executable: ' + bin);
   });
   process.exitCode = result.exitCode;

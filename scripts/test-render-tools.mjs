@@ -12,6 +12,7 @@ import {openBrowser, selectComposition, renderMedia, renderStill} from '@remotio
 import {findBrowser} from './lib/browser.mjs';
 import {readPng} from './lib/png.mjs';
 import {createSpatialProofBatch} from './lib/spatial-proof-batch.mjs';
+import {seekProofSchedule,assertDistinctSeekStates} from './lib/spatial-seek-proof.mjs';
 import {checkSpatialVideo} from '../experiments/render-tools/check-spatial-video.mjs';
 import {checkGridVideo,checkGridPixels} from '../experiments/render-tools/check-grid.mjs';
 
@@ -63,8 +64,9 @@ try {
    if(id==='SignalGridCanvas'||id==='YokeDepth'||id==='SpatialRevealMute'||id==='SpatialRevealSvgMute'){
     await attempt(`${id}: repeat seeks`,async()=>{
     const hashes=new Map();
+     const {distinct,frames}=seekProofSchedule(id,composition.durationInFrames);
     // Repeat non-monotonic still requests in the same browser; pixel bytes, not filenames.
-    for(const [i,frame] of [0,Math.floor(composition.durationInFrames/2),composition.durationInFrames-1,0,Math.floor(composition.durationInFrames/2)].entries()){
+    for(const [i,frame] of frames.entries()){
      phase=`${id}: repeated seek, frame ${frame}, attempt ${i}`;
      const output=path.join(work,`${id}-${i}.png`);
      await renderStill({serveUrl:url,composition,output,frame,...opts,imageFormat:'png',scale:1/3,overwrite:false});
@@ -90,7 +92,8 @@ try {
      }
      hashes.set(frame,{hash,output});
     }
-    assert.equal(new Set([...hashes.values()].map(v=>v.hash)).size,3,`${id} did not change across frames`);
+    phase=`${id}: distinct authored phases`;
+     assertDistinctSeekStates(id,hashes,distinct);
     });
    }
   }

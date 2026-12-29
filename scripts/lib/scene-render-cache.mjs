@@ -133,11 +133,14 @@ function isStandardMain(ts,file,prefix,sceneIds){
  const slug=prefix.split('/')[2];
  const plainName=slug.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join('');
  const name=/^\d/.test(plainName)?'Topic'+plainName:plainName;
- return plain(vars[0])===`exportconst${name}Timeline=timelineJsonasTimeline;`&&
+ // Type-only casts and outer JSX parentheses preserve the same runtime tree.
+ const timelineDecl=plain(vars[0]).replace('timelineJsonasunknownasTimeline;', 'timelineJsonasTimeline;');
+ const mainDecl=plain(vars[3]).replace('=>(<Episode','=><Episode').replace('/>);','/>;');
+ return timelineDecl===`exportconst${name}Timeline=timelineJsonasTimeline;`&&
   plain(sceneMap.name)==='SCENES'&&sceneMap.type&&plain(sceneMap.type)==='SceneMap'&&
   vars[1].declarationList.declarations.length===1&&
   plain(vars[2])===`exportconst${name}Selected=(only:string[])=>selectScenes(${name}Timeline,SCENES,only);`&&
-  plain(vars[3])===`exportconst${name}Main:React.FC<EpisodeProps>=(props)=><Episode{...props}timeline={${name}Timeline}scenes={SCENES}/>;`;
+  mainDecl===`exportconst${name}Main:React.FC<EpisodeProps>=(props)=><Episode{...props}timeline={${name}Timeline}scenes={SCENES}/>;`;
 }
 
 export function inspectCachedVideo(file,{frames,width=1080,height=1920}){

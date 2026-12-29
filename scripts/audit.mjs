@@ -462,6 +462,12 @@ if (TOPIC && tl.scenes.length && reg?.scopePolicyVersion === 1 && !quick) {
   }
 }
 
+// The structural plan alone does not check the actual event target or hold.
+if (TOPIC && !quick && !only.size && tl.scenes.length && reg?.productionFlowVersion !== undefined) {
+  runFile('staging + timeline', process.execPath, ['scripts/check-production-scenes.mjs',
+    '--topic', TOPIC.slug, '--content', contentDir, '--timeline', timelineFile, '--timeline-check']);
+}
+
 // A fresh scaffold may be empty; once there are timed scenes, its retention plan must cover the video.
 const retentionFile = path.join(contentDir, 'retention.json');
 if (fs.existsSync(retentionFile)) {

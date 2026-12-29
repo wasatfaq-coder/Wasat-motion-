@@ -200,23 +200,18 @@ test('extended QA: plan view-cut validator rejects fake zoom and per-scene Anato
 
   const refsDir = path.resolve(process.cwd(), 'styles/anatomy/refs');
   const map: Record<string, {ref: string; rationale: string}> = {};
-  for (const [slug, count] of [['gpu-how', 7], ['majority-why', 5], ['time-why', 5]] as const) {
-    for (let i = 1; i <= count; i++) {
-      const id = `scene-0${i}`;
-      map[`${slug}/${id}`] = sceneAnatomyRefFor(slug, id);
-    }
+  for (let i = 1; i <= 5; i++) {
+    const id = `scene-0${i}`;
+    map[id] = sceneAnatomyRefFor('kit-probe', id);
   }
   const refAudit = auditSceneAnatomyRefs(map, refsDir);
-  assert.equal(refAudit.count, 17);
+  assert.equal(refAudit.count, 5);
   assert.equal(refAudit.defects.length, 0);
   // Every internal reference has a human-readable limit rather than claiming that
   // the plate proves the scene's mechanism, facts or motion.
   for (const info of Object.values(map)) assert.match(info.rationale, /Limit: .+/);
-  assert.equal(sceneAnatomyRefFor('majority-why', 'scene-03').ref, 'AnatomyUniversal-11.png');
-  assert.equal(sceneAnatomyRefFor('majority-why', 'scene-05').ref, 'AnatomyUniversal-12.png');
-  assert.equal(sceneAnatomyRefFor('time-why', 'scene-05').category, 'mechanical-linkage');
-  assert.match(sceneAnatomyRefFor('time-why', 'scene-05').rationale, /no clock dial or meshing gears/);
-  assert.equal(sceneAnatomyRefFor('time-why', 'scene-03').ref, 'AnatomyUniversal-14.png');
+  assert.deepEqual(Object.values(map).map(r => r.ref), [11, 2, 14, 17, 12].map(i => `AnatomyUniversal-${i}.png`));
+  assert.throws(() => sceneAnatomyRefFor('kit-probe', 'scene-06'), /Missing individual/);
 });
 
 test('extended QA: windowsFromTimeline extracts real silent caption pages (scene.pages) with startFrame/endFrame', () => {

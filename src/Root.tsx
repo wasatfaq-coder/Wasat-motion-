@@ -5,15 +5,6 @@ import {ActionStudy as ClaudeHowStudy, studyFrames as ClaudeHowStudyFrames} from
 import {ClaudeHowMain, ClaudeHowSelected} from './projects/claude-how/Main';
 import {ClaudeHowCover} from './projects/claude-how/Cover';
 import {Scene05Attention, scene05Frames} from './projects/claude-how/scenes/Scene05Attention';
-import {ActionStudy as TimeWhyStudy, studyFrames as TimeWhyStudyFrames} from './projects/time-why/ActionStudy';
-import {TimeWhyMain, TimeWhySelected} from './projects/time-why/Main';
-import {TimeWhyCover} from './projects/time-why/Cover';
-import {ActionStudy as MajorityWhyStudy, studyFrames as MajorityWhyStudyFrames} from './projects/majority-why/ActionStudy';
-import {MajorityWhyMain, MajorityWhySelected} from './projects/majority-why/Main';
-import {MajorityWhyCover} from './projects/majority-why/Cover';
-import {ActionStudy as GpuHowStudy, studyFrames as GpuHowStudyFrames} from './projects/gpu-how/ActionStudy';
-import {GpuHowMain, GpuHowSelected} from './projects/gpu-how/Main';
-import {GpuHowCover} from './projects/gpu-how/Cover';
 import {episodeSchema} from './components/Episode';
 import {AnatomyStyleSample} from './samples/AnatomyStyleSample';
 import {AnatomyKitSample} from './samples/AnatomyKitSample';
@@ -88,45 +79,6 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="AnatomyCascadeStudy" component={CascadeStudy} {...FORMAT} durationInFrames={cascadeFrames} />
   <Composition id="AnatomyActorMechanismStudy" component={ActorMechanismStudy} {...FORMAT} durationInFrames={actorMechanismFrames} />
   <Composition id="AiMechanismsShowcase" component={AiMechanismsShowcase} {...FORMAT} durationInFrames={aiMechanismsFrames} />
-  <Composition id="GpuHowActionStudy" component={GpuHowStudy} {...FORMAT} durationInFrames={GpuHowStudyFrames} />
-  <Composition
-    id="GpuHowMain"
-    component={GpuHowMain}
-    schema={episodeSchema}
-    width={FORMAT.width}
-    height={FORMAT.height}
-    fps={FORMAT.fps}
-    durationInFrames={1}
-    defaultProps={{muteVoice: false, hideCaptions: false, onlyScenes: []}}
-    calculateMetadata={({props}) => ({durationInFrames: Math.max(1, GpuHowSelected(props.onlyScenes).reduce((a, s) => a + s.durationInFrames, 0))})}
-  />
-  <Composition id="GpuHowCover" component={GpuHowCover} schema={anatomyCoverSchema} width={FORMAT.width} height={FORMAT.height} fps={FORMAT.fps} durationInFrames={1} defaultProps={{variant: 'a' as const}} />
-  <Composition id="MajorityWhyActionStudy" component={MajorityWhyStudy} {...FORMAT} durationInFrames={MajorityWhyStudyFrames} />
-  <Composition
-    id="MajorityWhyMain"
-    component={MajorityWhyMain}
-    schema={episodeSchema}
-    width={FORMAT.width}
-    height={FORMAT.height}
-    fps={FORMAT.fps}
-    durationInFrames={1}
-    defaultProps={{muteVoice: false, hideCaptions: false, onlyScenes: []}}
-    calculateMetadata={({props}) => ({durationInFrames: Math.max(1, MajorityWhySelected(props.onlyScenes).reduce((a, s) => a + s.durationInFrames, 0))})}
-  />
-  <Composition id="MajorityWhyCover" component={MajorityWhyCover} schema={anatomyCoverSchema} width={FORMAT.width} height={FORMAT.height} fps={FORMAT.fps} durationInFrames={1} defaultProps={{variant: 'a' as const}} />
-  <Composition id="TimeWhyActionStudy" component={TimeWhyStudy} {...FORMAT} durationInFrames={TimeWhyStudyFrames} />
-  <Composition
-    id="TimeWhyMain"
-    component={TimeWhyMain}
-    schema={episodeSchema}
-    width={FORMAT.width}
-    height={FORMAT.height}
-    fps={FORMAT.fps}
-    durationInFrames={1}
-    defaultProps={{muteVoice: false, hideCaptions: false, onlyScenes: []}}
-    calculateMetadata={({props}) => ({durationInFrames: Math.max(1, TimeWhySelected(props.onlyScenes).reduce((a, s) => a + s.durationInFrames, 0))})}
-  />
-  <Composition id="TimeWhyCover" component={TimeWhyCover} schema={anatomyCoverSchema} width={FORMAT.width} height={FORMAT.height} fps={FORMAT.fps} durationInFrames={1} defaultProps={{variant: 'a' as const}} />
   <Composition id="ClaudeHowActionStudy" component={ClaudeHowStudy} {...FORMAT} durationInFrames={ClaudeHowStudyFrames} />
   <Composition
     id="ClaudeHowMain"

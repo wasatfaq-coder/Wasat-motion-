@@ -103,6 +103,7 @@ try {
     if(base[name]?.required!==true || base[name].version!==1)
       throw new Error('new topic needs version 1 mandatory '+name);
 
+  if (base.extendedQA?.required!==true) throw new Error('new topic needs mandatory event coverage');
   if (base.appearancePolicyVersion!==1) throw new Error('new topic needs the appearance policy marker');
   if (!base.constructionDetail?.required || !base.codeOnlyVisuals?.required || !base.mechanismCraft?.required || !base.objectBuild?.required || !base.screenCopy?.noMetaLabels || !base.referenceFidelity?.required || !base.anatomyStyle?.required || !base.facelessQA?.required || !base.poseContactQA?.required || !base.eventDirection?.storySeries?.enabled || !base.eventDirection?.animatic?.required || !base.eventDirection?.required || !base.eventDirection?.verticalStaging || !base.eventDirection?.demonstrations?.enabled || !base.eventDirection?.trackSync?.enabled || !base.eventDirection?.presentation?.enabled || !base.eventDirection?.referenceGate?.enabled || !base.eventDirection?.questionChain?.required) throw new Error('new topics must enable code-only visuals and craft validation');
   fs.writeFileSync(`src/projects/${slug}/scenes/Picture.tsx`, "export const P = () => <image href='hero.jpg'/>;");

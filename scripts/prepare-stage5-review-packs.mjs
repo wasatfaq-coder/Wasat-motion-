@@ -2,7 +2,7 @@
 /**
  * Stage 5 Independent Review Pack Builder (Silent Mode with Timed Visual Captions; NO Master Render / NO Handoff).
  *
- * For each requested topic (gpu-how, majority-why, time-why), in ONE bundled Chromium session:
+ * For each requested topic, in ONE bundled Chromium session:
  *   1) Renders out/<slug>/pilot.mp4 (360x640, 60 fps, captions ON) and refreshes production-preflight.json hashes.
  *   2) Renders out/<slug>/animatic.mp4 (360x640, 60 fps, captions ON).
  *   3) Renders exact 360x640 PNG appearance witness stills (2 distinct frames per scene: action + result) into
@@ -16,8 +16,8 @@
  *   8) Runs directing and localized event QA on the same MP4, including a visual storyboard.
  *
  * Usage:
- *   node scripts/prepare-stage5-review-packs.mjs --topic gpu-how
- *   node scripts/prepare-stage5-review-packs.mjs --topic gpu-how --sheets-only
+ *   node scripts/prepare-stage5-review-packs.mjs --topic SLUG
+ *   node scripts/prepare-stage5-review-packs.mjs --topic SLUG --sheets-only
  *   node scripts/prepare-stage5-review-packs.mjs --all
  */
 import fs from 'node:fs';
@@ -25,8 +25,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync, spawnSync} from 'node:child_process';
-import {pathToFileURL} from 'node:url';
-import {tsImport} from 'tsx/esm/api';
+import {readReviewPack as configFor} from './lib/review-pack.mjs';
 import {bundle} from '@remotion/bundler';
 import {openBrowser, renderMedia, renderStill, selectComposition} from '@remotion/renderer';
 import {findBrowser} from './lib/browser.mjs';
@@ -34,12 +33,6 @@ import {argOf, pascalOf} from './lib/topic.mjs';
 import {digestFile, fingerprintFrameSource} from './lib/frame-determinism.mjs';
 import {appearanceEvidenceSha} from './lib/appearance-preflight.mjs';
 import {inspectProductionPilot} from './lib/production-pilot-media.mjs';
-
-const TOPIC_CONFIGS = {
-  'gpu-how': {pilotScene: 'scene-05', styleReference: 'AnatomyUniversal-2.png', profile: 'technical'},
-  'majority-why': {pilotScene: 'scene-03', styleReference: 'AnatomyUniversal-2.png', profile: 'social'},
-  'time-why': {pilotScene: 'scene-02', styleReference: 'AnatomyUniversal-2.png', profile: 'abstract'},
-};
 
 const shaJson = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
@@ -80,8 +73,7 @@ function buildPairedContactSheet(pairs, outFile) {
 }
 
 async function processTopic(root, slug, serveUrl, browser, chromeMode) {
-  const cfg = TOPIC_CONFIGS[slug];
-  if (!cfg) throw new Error(`Unknown Stage 5 topic: ${slug}`);
+  const cfg = configFor(root, slug);
 
   const contentDir = path.resolve(root, 'projects', slug, 'content');
   const timelinePath = path.resolve(root, 'src', 'projects', slug, 'data', 'timeline.json');
@@ -99,6 +91,10 @@ async function processTopic(root, slug, serveUrl, browser, chromeMode) {
   const timeline = JSON.parse(fs.readFileSync(timelinePath, 'utf8'));
   const register = JSON.parse(fs.readFileSync(registerPath, 'utf8'));
   const plan = JSON.parse(fs.readFileSync(planPath, 'utf8'));
+
+  const preflight = JSON.parse(fs.readFileSync(preflightPath, 'utf8'));
+  if (!preflight.timing || timeline.audioMode !== 'silent') throw Error('Expected silent production and a timed pilot plan');
+  execFileSync(process.execPath,['scripts/check-production-scenes.mjs','--topic',slug,'--timeline-check'],{cwd:root,stdio:'inherit'});
 
   // 1. Render pilot.mp4 (captions VISIBLE in silent mode!)
   const pilotProps = {muteVoice: true, hideCaptions: false, onlyScenes: [cfg.pilotScene]};
@@ -144,7 +140,6 @@ async function processTopic(root, slug, serveUrl, browser, chromeMode) {
   if (pilotId.errors.length) {
     throw new Error(`${slug} pilot identity failed: ${pilotId.errors.join('; ')}`);
   }
-  const preflight = JSON.parse(fs.readFileSync(preflightPath, 'utf8'));
   preflight.sha256 = pilotId.identity.sha256;
   preflight.sourceSha256 = pilotId.identity.sourceSha256;
   preflight.frames = pilotId.identity.frames;
@@ -195,11 +190,11 @@ async function processTopic(root, slug, serveUrl, browser, chromeMode) {
   const resultFiles = [];
   for (const scene of timeline.scenes) {
     const ev = register.eventDirection?.scenes?.[scene.id]?.events?.[0];
-    const localResult = ev?.resultFrame ?? Math.floor(scene.durationInFrames * 0.72);
-    const localAction = Math.max(
-      18,
-      Math.min(localResult - 60, Math.round(((ev?.frame ?? 24) + localResult) / 2))
-    );
+    if (!Number.isSafeInteger(ev?.frame) || !Number.isSafeInteger(ev?.resultFrame) ||
+        ev.frame < 0 || ev.resultFrame <= ev.frame || ev.resultFrame >= scene.durationInFrames)
+      throw Error('Missing or invalid event interval for ' + scene.id);
+    const localResult = ev.resultFrame;
+    const localAction = Math.floor((ev.frame + localResult) / 2);
     const pair = [
       {kind: 'action', local: localAction, file: `${scene.id}-action.png`},
       {kind: 'result', local: localResult, file: `${scene.id}-result.png`},
@@ -256,9 +251,8 @@ async function processTopic(root, slug, serveUrl, browser, chromeMode) {
     plan,
   ]);
 
-  const choreoMod = await tsImport(pathToFileURL(path.resolve(root, 'src/lib/anatomy-choreography.ts')).href, import.meta.url);
   const sceneRefPairs = timeline.scenes.map((s, idx) => {
-    const info = choreoMod.sceneAnatomyRefFor(slug, s.id);
+    const info = cfg.sceneReferences[s.id];
     if (!info?.ref || info.isFallback) {
       throw new Error(`${slug}/${s.id}: missing per-scene Anatomy reference`);
     }
@@ -384,8 +378,7 @@ async function processTopic(root, slug, serveUrl, browser, chromeMode) {
 }
 
 async function refreshSheetsOnly(root, slug) {
-  const cfg = TOPIC_CONFIGS[slug];
-  if (!cfg) throw new Error(`Unknown Stage 5 topic: ${slug}`);
+  const cfg = configFor(root, slug);
   const contentDir = path.resolve(root, 'projects', slug, 'content');
   const timelinePath = path.resolve(root, 'src', 'projects', slug, 'data', 'timeline.json');
   const appearanceDir = path.join(contentDir, 'reviews', 'appearance-frames');
@@ -393,9 +386,8 @@ async function refreshSheetsOnly(root, slug) {
   const sheetPath = path.join(outDir, 'appearance-contact-sheet.png');
 
   const timeline = JSON.parse(fs.readFileSync(timelinePath, 'utf8'));
-  const choreoMod = await tsImport(pathToFileURL(path.resolve(root, 'src/lib/anatomy-choreography.ts')).href, import.meta.url);
   const sceneRefPairs = timeline.scenes.map((s) => {
-    const info = choreoMod.sceneAnatomyRefFor(slug, s.id);
+    const info = cfg.sceneReferences[s.id];
     if (!info?.ref || info.isFallback) throw new Error(`${slug}/${s.id}: missing per-scene Anatomy reference`);
     const refFile = path.resolve(root, 'styles', 'anatomy', 'refs', info.ref);
     if (!fs.existsSync(refFile)) throw new Error(`${slug}/${s.id}: Anatomy reference not found: ${refFile}`);
@@ -416,11 +408,13 @@ async function main() {
   const single = argOf(process.argv, 'topic', null);
   const all = process.argv.includes('--all');
   const sheetsOnly = process.argv.includes('--sheets-only');
-  const topics = all ? Object.keys(TOPIC_CONFIGS) : single ? [single] : [];
+  const topics = all ? fs.readdirSync('projects').filter(slug =>
+    fs.existsSync(path.join('projects', slug, 'content', 'review-pack.json'))).sort() : single ? [single] : [];
   if (!topics.length) {
     throw new Error('Usage: node scripts/prepare-stage5-review-packs.mjs --topic <slug> | --all [--sheets-only]');
   }
 
+  for (const slug of topics) configFor(root, slug);
   if (sheetsOnly) {
     const summary = [];
     for (const slug of topics) {

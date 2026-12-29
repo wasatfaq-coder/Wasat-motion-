@@ -5,18 +5,18 @@ import {
   assertGpuViewCutIntegrity,
   buildGpuCutawayModel,
   gpuCutawayState,
-} from '../src/projects/gpu-how/lib/gpuCutaway';
+} from '../src/samples/kit-probe/lib/gpuCutaway';
 import {
   FORK_GATE_CONFIG,
   assertForkGateCausality,
   forkGateState,
-} from '../src/projects/majority-why/lib/forkGateMechanism';
+} from '../src/samples/kit-probe/lib/forkGateMechanism';
 import {
   CLOCKWORK_CONFIG,
   assertClockworkEngagement,
   buildClockworkModel,
   clockworkState,
-} from '../src/projects/time-why/lib/clockworkDrive';
+} from '../src/samples/kit-probe/lib/clockworkDrive';
 
 test('gpuCutaway: exploded shroud lifts with anticipation, hatches cutaway wall, and splices 45°->60° with 0px drift', () => {
   const start = gpuCutawayState(0);
@@ -73,7 +73,7 @@ test('forkGateMechanism: strict causal order, zero hand-lever gap, locked normat
   // Verify attachForkGateToAssembly renders clean SVG without runtime errors
   const {Assembly} = await import('../src/lib/assembly');
   const {anatomyProjection} = await import('../src/lib/anatomy');
-  const {attachForkGateToAssembly} = await import('../src/projects/majority-why/lib/forkGateMechanism');
+  const {attachForkGateToAssembly} = await import('../src/samples/kit-probe/lib/forkGateMechanism');
   const A = new Assembly('test-fork-gate', anatomyProjection(12), {role: 'mechanism', detail: 'schematic'});
   attachForkGateToAssembly(A, forkGateState('independent-release', 260));
   assert.ok(A.svg().includes('<path'), 'fork gate assembly must emit valid SVG markup');
@@ -104,14 +104,14 @@ test('clockworkDrive: involute 18T/24T spur gears stay strictly meshed across al
 });
 
 test('meshGeometryStage: lifts 6 vertices, draws 9 edges, morphs 4 non-degenerate 3D faces with zero NaN', async () => {
-  const {assertMeshGeometryStage} = await import('../src/projects/gpu-how/lib/meshGeometryStage');
+  const {assertMeshGeometryStage} = await import('../src/samples/kit-probe/lib/meshGeometryStage');
   const res = assertMeshGeometryStage();
   assert.equal(res.end.vertexCount, 6);
   assert.equal(res.end.edgeCount, 9);
   assert.equal(res.end.faceCount, 4);
 });
 
-test('majority-why view cut: discrete 45° -> 60° cut preserves continuous gate & crossing phase', async () => {
+test('gate view cut: discrete 45° -> 60° cut preserves continuous gate & crossing phase', async () => {
   const {verifyRealViewAngleCut} = await import('../src/lib/anatomy-choreography');
   const before = forkGateState('independent-release', 267);
   const after = forkGateState('independent-release', 268);

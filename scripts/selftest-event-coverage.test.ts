@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {sceneAnatomyRefFor} from '../src/lib/anatomy-choreography';
@@ -10,12 +10,14 @@ import {speechGain} from '../src/lib/speech-gain';
 import {auditDirectingPlan} from './lib/anatomy-directing-audit.mjs';
 import {
   auditWordActionSync,
+  samplingPlan,EXTENDED_QA_SCHEMA,
   windowsFromTimeline,
   sampleFrames360Step,
   probeTimeline,
   detectStaticRuns,
 } from './lib/anatomy-qa-extended.mjs';
-import {compileEventBoard, checkInventory} from './lib/event-board.mjs';
+import {verifyEventReceipt} from './lib/event-receipt.mjs';
+import {compileEventBoard, checkInventory, checkEventTargets} from './lib/event-board.mjs';
 import {
   anchorProblems,
   anchorIndices,
@@ -24,11 +26,11 @@ import {
   soundCue,
   retimeDirection,
 } from './lib/event-timing.mjs';
-import {STAGE5_TOPICS, validateVoiceoverManifest} from './voice-sync-pack.mjs';
+import {validateVoiceoverManifest} from './voice-sync-pack.mjs';
 import {checkAnatomyTrackSync} from './lib/anatomy-track-sync.mjs';
 import {speechWords} from './lib/speech-tokens.mjs';
 
-const json = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
+import {createProbe} from './fixtures/kit-probe.mjs';
 
 test('empty coverage, missing targets and unrelated motion cannot earn a perfect score', () => {
   const empty = auditWordActionSync([], []);
@@ -67,19 +69,15 @@ test('same voiced word on screen and in the transcript, including repeated occur
   assert.throws(() => windowsFromTimeline(tl), /unverified/);
 });
 
-test('all three productions use complete plans and monotone, seekable clocks in both modes', () => {
-  let scenes = 0,
-    anchors = 0;
-  for (const slug of STAGE5_TOPICS) {
-    const base = 'projects/' + slug + '/content/';
-    const tl = json('src/projects/' + slug + '/data/timeline.json');
-    const plan = json(base + 'directing-plan.json'),
-      reg = json(base + 'visual-register.json');
-    const voices = json(base + 'voiceover-script.json');
+test('kit-probe: complete scene inventory and seekable clocks in both modes', (t) => {
+    const {root,slug,timeline:tl,plan,register:reg,voices,script,cleanup}=createProbe();
+    t.after(cleanup);
+    assert.deepEqual(auditDirectingPlan(plan).defects, []);
+    checkAnatomyTrackSync(reg,tl,(_,message)=>assert.fail(message));
     const refs = Object.fromEntries(tl.scenes.map((s) => [s.id, sceneAnatomyRefFor(slug, s.id)]));
     assert.equal(auditDirectingPlan(plan).benchmark.score, null);
-    assert.ok(validateVoiceoverManifest(process.cwd(), slug).ok);
-    const script = json(base + 'script.json');
+    assert.ok(validateVoiceoverManifest(root, slug).ok);
+
     checkInventory(tl, script);
     const incomplete = structuredClone(tl);
     incomplete.scenes[0].pages.pop();
@@ -106,9 +104,17 @@ test('all three productions use complete plans and monotone, seekable clocks in 
     detached.beats[0].witnesses[0].box = [48, 510, 108, 570];
     detached.beats[0].actionBox = [600, 750, 750, 950];
     assert.throws(() => compileEventBoard(tl, detached, refs), /detached from named witness/);
-    const board = compileEventBoard(tl, plan, refs);
-    scenes += board.cards.length;
-    anchors += board.actions.length;
+    const board = checkEventTargets(tl,plan,reg,refs);
+    const wrong=structuredClone(reg);
+    wrong.eventDirection.scenes['scene-01'].events[0].resultWitness.box=[64,1515,224,1635];
+    assert.throws(()=>checkEventTargets(tl,plan,wrong,refs),/detached from named action/);
+    const off=structuredClone(plan);
+    off.beats[0].frames[2]++;
+    assert.throws(()=>checkEventTargets(tl,off,reg,refs),/clocks disagree/);
+    assert.equal(board.cards.length, 5);
+    assert.equal(board.actions.length, 10);
+    assert.equal(board.windows.length,15);
+    assert.equal(board.cards[2].sounds[0].peak,board.cards[2].frames[2]);
     assert.throws(() => compileEventBoard(tl, {...plan, beats: plan.beats.slice(1)}, refs));
     assert.throws(() => compileEventBoard({...tl, totalFrames: tl.totalFrames + 1}, plan, refs));
     assert.throws(() => compileEventBoard(tl, plan, {}));
@@ -155,12 +161,10 @@ test('all three productions use complete plans and monotone, seekable clocks in 
     tl.audioMode = 'voiced';
     reg.eventDirection.trackSync.mode = 'voiced';
     retimeDirection(tl, plan, reg);
-    const voiced = compileEventBoard(tl, plan, refs);
+    const voiced = checkEventTargets(tl,plan,reg,refs);
     assert.ok(voiced.windows.every((w) => w.mode === 'voiced-words'));
     checkAnatomyTrackSync(reg, tl, (_, message) => assert.fail(message));
-  }
-  assert.equal(scenes, 17);
-  assert.equal(anchors, 34);
+
   assert.deepEqual(
     [0, 5, 50, 95, 100].map((f) => pacedTravel(f, 5, 95)),
     [0, 0, 0.5, 1, 1],
@@ -212,5 +216,45 @@ test('170-second MP4 covers its last frame and exposes a freeze after 100 s', as
     assert.ok(detectStaticRuns(samples).defects.some((d) => d.startSeconds > 150));
   } finally {
     rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('170 seconds at 60 fps schedules frame 10199, including off-grid probes',()=>{
+  const {frames}=samplingPlan({fps:60,totalFrames:10200,probes:[10001,10199]});
+  assert.equal(frames.at(-1),10199);
+  assert.ok(frames.includes(10001));
+  assert.equal(new Set(frames).size,frames.length);
+  assert.throws(()=>samplingPlan({fps:60,totalFrames:10200,probes:[10200]}),/Invalid probe/);
+});
+
+test('probe: exact event inventory is mandatory even with a passing status', t=>{
+  const {timeline,script,plan,slug,cleanup}=createProbe();
+  t.after(cleanup);
+  const refs=Object.fromEntries(timeline.scenes.map(s=>[s.id,sceneAnatomyRefFor(slug,s.id)]));
+  const {cards,probes,windows,actions}=compileEventBoard(timeline,plan,refs);
+  const {frames}=samplingPlan({...timeline,probes});
+  const n=cards.length;
+  const pairs=cards.flatMap((a,i)=>cards.slice(i+1).map(b=>({fromBeat:a.id,toBeat:b.id,repeated:false})));
+  const sync=items=>items.map(w=>({...w,synced:true,startSeconds:+w.startSeconds.toFixed(3),endSeconds:+w.endSeconds.toFixed(3)}));
+  const report={schema:EXTENDED_QA_SCHEMA,status:'pass',defects:[],cards,fps:60,audioMode:'silent',
+    editorialApproval:false,independentReviewRequired:true,stepSeconds:0.25,sampleCoverageComplete:true,samplesCount:frames.length,
+    coverage:{totalFrames:timeline.totalFrames,packets:timeline.totalFrames,lastSampleFrame:frames.at(-1),probes:probes.length},
+    checks:{anatomyRefs:{refs,scenesMapped:n,missingCount:0},viewCuts:{checkedCount:0,checked:[]},
+      staticRuns:{runsOverLimit:0},globalRepeats:{pairs,pairsChecked:pairs.length,defectsCount:0},
+      anchors:{windows:sync(actions),syncedRatio:1,defects:[]},
+      wordActionSync:{windowsChecked:windows.length,windows:sync(windows),syncedRatio:1,defectsCount:0},
+      eventRegions:cards.map(c=>({beat:c.id,defects:[]})),
+      heroOccupancy:{beatsChecked:n,beats:cards.map(c=>({beat:c.id,ok:true}))}}};
+  const check=r=>verifyEventReceipt(r,timeline,script,plan);
+  check(JSON.parse(JSON.stringify(report)));
+  for(const damage of [
+    r=>r.cards.pop(),r=>r.coverage.lastSampleFrame--,r=>r.samplesCount--,r=>r.coverage.packets--,
+    r=>r.checks.anchors.windows.pop(),r=>r.checks.wordActionSync.windows[0].synced=false,
+    r=>r.checks.wordActionSync.windows.reverse(),r=>r.checks.heroOccupancy.beats.pop(),
+    r=>r.checks.globalRepeats.pairs.reverse(),r=>r.checks.eventRegions[1].defects.push('bad'),
+  ]){
+    const copy=structuredClone(report);
+    damage(copy);
+    assert.throws(()=>check(copy),/Incomplete event coverage/);
   }
 });

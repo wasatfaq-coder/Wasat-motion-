@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {checkSmokeMedia} from './doctor-wasat.mjs';
+import {findBrowser} from './lib/browser.mjs';
 
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'wasat-doctor-test-'));
 const doctor=fileURLToPath(new URL('./doctor-wasat.mjs',import.meta.url));
@@ -16,6 +17,20 @@ const render=(name,src,n)=>{
  return file;
 };
 try{
+ // Synthetic discovery fixtures: no fake render and no provider download.
+ const browserRoot=path.join(tmp,'node_modules','.remotion','chrome-headless-shell');
+ const mock=path.join(browserRoot,'158.0.0','linux64','chrome-headless-shell-linux64','chrome-headless-shell');
+ fs.mkdirSync(path.dirname(mock),{recursive:true});fs.writeFileSync(mock,'fixture, not a browser',{mode:0o755});
+ assert.equal(findBrowser({env:{WASAT_CHROME:mock},cwd:tmp,platform:'linux',arch:'x64'}),mock);
+ assert.equal(findBrowser({env:{WASAT_CHROME:'missing'},cwd:tmp,platform:'linux',arch:'x64'}),path.join(tmp,'missing'));
+ assert.equal(findBrowser({env:{},cwd:tmp,platform:'linux',arch:'x64',systemRoots:[]}),mock);
+ assert.equal(findBrowser({env:{},cwd:tmp,platform:'linux',arch:'arm64',systemRoots:[]}),null);
+ // Explicit Playwright directories take precedence; include a dangling entry and
+ // an executable in the lower-numbered directory to guard first-entry selection.
+ const playwright=path.join(tmp,'playwright'), pw=path.join(playwright,'chromium_headless_shell-123','chrome-linux','chrome-headless-shell');
+ fs.mkdirSync(path.dirname(pw),{recursive:true});fs.writeFileSync(pw,'fixture',{mode:0o755});
+ fs.mkdirSync(path.join(playwright,'chromium_headless_shell-999'),{recursive:true});
+ assert.equal(findBrowser({env:{PLAYWRIGHT_BROWSERS_PATH:playwright},cwd:tmp,platform:'linux',arch:'x64'}),pw);
  const before=call([]);
  assert.equal(before.status,0,before.stderr);
  const pre=JSON.parse(before.stdout);

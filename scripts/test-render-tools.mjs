@@ -28,18 +28,21 @@ if(evidence){fs.mkdirSync(evidence,{recursive:true});assert.equal(fs.readdirSync
 // The legacy --use-gl=swiftshader is not a supported implementation in Chrome 159.
 const gl={gl:'swangle'};
 let browser;
- let experimentalUrl;
+let experimentalUrl;
+let phase="browser setup";
 try {
  const empty=path.join(work,'public');fs.mkdirSync(empty);
  browser=await openBrowser('chrome',{browserExecutable:executable,chromeMode,chromiumOptions:gl,logLevel:'error'});
  const opts={puppeteerInstance:browser,chromiumOptions:gl,logLevel:'error',timeoutInMilliseconds:60_000};
  const renderSet=async(entry,ids,scale)=>{
+  phase=`${entry}: bundle`;
   const start=Date.now();
   const url=await bundle({entryPoint:path.resolve(entry),outDir:path.join(work,ids[0]),publicDir:empty,onProgress:()=>{}});
   console.log(entry,'bundle ms',Date.now()-start);
   if(entry==='experiments/render-tools/index.tsx')experimentalUrl=url;
   const results=[];
   for(const id of ids){
+   phase=`${id}: render clip`;
    const composition=await selectComposition({serveUrl:url,id,...opts});
    const outputLocation=path.join(work,id+'.mp4');
    const started=Date.now();
@@ -47,31 +50,49 @@ try {
     imageFormat:'png',pixelFormat:'yuv420p',muted:true,overwrite:false,concurrency:2});
    console.log(id,'render ms',Date.now()-started);
    results.push(outputLocation);
+   // Retain the completed exact spatial clips even when a later gate fails.
+   if(evidence&&id.startsWith('SpatialReveal'))fs.copyFileSync(outputLocation,path.join(evidence,path.basename(outputLocation)));
    if(id==='SignalGridCanvas'||id==='YokeDepth'||id==='SpatialRevealMute'||id==='SpatialRevealSvgMute'){
     const hashes=new Map();
     // Repeat non-monotonic still requests in the same browser; pixel bytes, not filenames.
     for(const [i,frame] of [0,Math.floor(composition.durationInFrames/2),composition.durationInFrames-1,0,Math.floor(composition.durationInFrames/2)].entries()){
+     phase=`${id}: repeated seek, frame ${frame}, attempt ${i}`;
      const output=path.join(work,`${id}-${i}.png`);
      await renderStill({serveUrl:url,composition,output,frame,...opts,imageFormat:'png',scale:1/3,overwrite:false});
      const image=readPng(output);
      assert.equal(image.width,360);assert.equal(image.height,640);
      if(id==='SignalGridCanvas')checkGridPixels(image.rgb,frame);
      const hash=createHash('sha256').update(image.rgb).digest('hex');
-     if(hashes.has(frame))assert.equal(hash,hashes.get(frame),`${id} frame ${frame} is not repeatable`);
-     hashes.set(frame,hash);
+     const previous=hashes.get(frame);
+     if(previous&&hash!==previous.hash){
+       if(evidence){
+         const diagnostic=path.join(evidence,'diagnostics');fs.mkdirSync(diagnostic,{recursive:true});
+         fs.copyFileSync(previous.output,path.join(diagnostic,`${id}-${frame}-first.png`));
+         fs.copyFileSync(output,path.join(diagnostic,`${id}-${frame}-repeat.png`));
+         const a=readPng(previous.output).rgb,b=image.rgb;
+         let pixels=0,maxDelta=0,minX=360,minY=640,maxX=-1,maxY=-1;
+         for(let j=0;j<a.length;j+=3){
+           const delta=Math.max(...[0,1,2].map(c=>Math.abs(a[j+c]-b[j+c])));
+           if(delta){pixels++;maxDelta=Math.max(maxDelta,delta);const x=j/3%360,y=Math.floor(j/3/360);minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
+         }
+         fs.writeFileSync(path.join(diagnostic,'seek-difference.json'),JSON.stringify({id,frame,first:previous.hash,repeat:hash,changedPixels:pixels,maxDelta,bounds:[minX,minY,maxX,maxY]},null,2));
+       }
+       assert.equal(hash,previous.hash,`${id} frame ${frame} is not repeatable`);
+     }
+     hashes.set(frame,{hash,output});
     }
-    assert.equal(new Set(hashes.values()).size,3,`${id} did not change across frames`);
+    assert.equal(new Set([...hashes.values()].map(v=>v.hash)).size,3,`${id} did not change across frames`);
    }
   }
   return results;
  };
  const depth=await renderSet('experiments/drive-depth/index.tsx',['YokeSvg','YokeFront','YokeDepth'],1);
+ phase='mechanism all-frame checks';
  execFileSync(process.execPath,['experiments/drive-depth/check.mjs',...depth],{stdio:'inherit'});
  const [gridSvg,gridCanvas,spatialSvg,spatial3D]=await renderSet('experiments/render-tools/index.tsx',['SignalGridSvg','SignalGridCanvas','SpatialRevealSvgMute','SpatialRevealMute'],1/3);
+ phase="grid all-frame checks";
  for(const file of [gridSvg,gridCanvas])checkGridVideo(file);
- if(evidence){
-  for(const file of [spatialSvg,spatial3D])fs.copyFileSync(file,path.join(evidence,path.basename(file)));
- }
+ phase="spatial all-frame checks";
  const spatialReports=[];
  const {spatialWitnesses}=await tsImport('../experiments/render-tools/spatial-witness.ts',import.meta.url);
  const svgWitnesses=new Map(),threeWitnesses=new Map();
@@ -86,6 +107,7 @@ try {
  for(const id of ['SpatialRevealSvg','SpatialReveal3D']){
    const composition=await selectComposition({serveUrl:spatialUrl,id,...opts});
    for(const frame of [0,240,420,540,839]){
+     phase=`${id}: Full HD still ${frame}`;
      const output=path.join(evidence??work,`${id}-${frame}.png`);
      await renderStill({serveUrl:spatialUrl,composition,output,frame,...opts,imageFormat:'png',scale:1,overwrite:false});
      const image=readPng(output);assert.deepEqual([image.width,image.height],[1080,1920]);
@@ -93,6 +115,12 @@ try {
  }
  if(evidence)fs.writeFileSync(path.join(evidence,'proof.json'),JSON.stringify({spatialReports,source:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),artisticApproval:false},null,2));
  console.log('Experimental render checks: 540 mechanism, 240 grid and 1680 spatial pictures, repeated seek stills; no artistic or release approval.');
+} catch(error){
+ if(evidence){
+   const diagnostic=path.join(evidence,'diagnostics');fs.mkdirSync(diagnostic,{recursive:true});
+   fs.writeFileSync(path.join(diagnostic,'failure.json'),JSON.stringify({phase,message:String(error),stack:error?.stack,artisticApproval:false},null,2));
+ }
+ throw error;
 } finally {
  if(browser) await browser.close({silent:true});
  fs.rmSync(work,{recursive:true,force:true});

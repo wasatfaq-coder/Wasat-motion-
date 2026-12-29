@@ -1,7 +1,7 @@
-import {useLayoutEffect, useRef, type ReactNode} from 'react';
+import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {ThreeCanvas} from '@remotion/three';
 import {Euler, OrthographicCamera, Vector3} from 'three';
-import {useThree} from '@react-three/fiber';
+import {useFrame} from '@react-three/fiber';
 import {useCurrentFrame} from 'remotion';
 import {SAFE, ZONES} from '../../src/theme/layout';
 import {FORMAT} from '../../src/theme/format';
@@ -44,24 +44,28 @@ export function spatialAnchor(rect: Rect, view: FixedView, point: Point3) {
   return {x, y};
 }
 
-/** Update the actual projection at every seek, before ThreeCanvas advances. */
+/** Apply the authored zoom inside the actual render pass, after R3F has
+ * finished configuring the canvas size and before it draws the scene.
+ * Do not depend on a layout effect that may run before camera configuration. */
 function SpatialZoom({zoom}:{zoom:number}){
-  const camera=useThree(s=>s.camera);
-  useLayoutEffect(()=>{
+  useFrame(({camera})=>{
     if(!(camera instanceof OrthographicCamera))throw Error('Spatial layer requires orthographic camera');
     camera.zoom=zoom;
     camera.updateProjectionMatrix();
-  },[camera,zoom]);
+  });
   return null;
 }
 /** Orthographic camera, transparent overlay, no autonomous simulation or second timeline.
  * For experimental spatial cutaways only; not a production release exemption. */
 export function SpatialLayer({rect, view, children, fadeEdges=false}: {rect: Rect; view: FixedView; children: ReactNode; fadeEdges?:boolean}) {
   checkRect(rect); checkView(view);
+  // Initial creation and later seeks must agree. Keep the camera options stable
+  // so Fiber does not reconfigure them when an animated parent creates a new view.
+  const [camera]=useState(()=>({position:[0,0,1500] as [number,number,number],zoom:view.zoom,near:1,far:3000}));
   return <div style={{position: 'absolute', ...rect, pointerEvents: 'none', ...(fadeEdges?{maskImage:'linear-gradient(to bottom,transparent,#000 6%,#000 94%,transparent), linear-gradient(to right,transparent,#000 6%,#000 94%,transparent)', maskComposite:'intersect'}:{})}}>
     <ThreeCanvas orthographic width={rect.width} height={rect.height} dpr={1} flat
       gl={{alpha: true, antialias: true, preserveDrawingBuffer: true}}
-      camera={{position: [0, 0, 1500], zoom: 1, near: 1, far: 3000}}>
+      camera={camera}>
       <SpatialZoom zoom={view.zoom}/>
       <group position={[...(view.offset ?? [0,0,0])]}><group rotation={[...view.rotation, 'XYZ']}>{children}</group></group>
     </ThreeCanvas>

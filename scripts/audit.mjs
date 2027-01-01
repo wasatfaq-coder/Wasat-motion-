@@ -170,7 +170,10 @@ if (step('tsc')) runTsc();
 const eslintRoots = topicDir ? [topicDir, ...SHARED_DIRS, ...SHARED_FILES].filter((r) => fs.existsSync(r)) : ['src'];
 if (step('eslint')) run('eslint', `npx eslint ${eslintRoots.map(q).join(' ')} --max-warnings 0`);
 if (TOPIC && step('captions')) {
-  if (fs.existsSync(timelineFile)) runFile('captions', process.execPath, ['scripts/check-text.mjs', '--timeline', timelineFile]);
+  // Empty draft timelines are handled by the dedicated release blocker below.
+  if (fs.existsSync(timelineFile) && !only.size && readJson(timelineFile)?.scenes?.length === 0)
+    add('warn','captions: no timed scenes yet');
+  else if (fs.existsSync(timelineFile)) runFile('captions', process.execPath, ['scripts/check-text.mjs', '--timeline', timelineFile]);
   else add('warn', `captions: no ${timelineFile} yet (build it after the voice: node scripts/build-timeline.mjs --topic ${TOPIC.slug})`);
 }
 // the voice says what the script says (§9.5): scripts/vo-check.mjs over the recognised speech; a topic without

@@ -21,10 +21,12 @@ import {
   type MechanismBuildResult,
 } from '../../lib/ai-mechanisms';
 import {COLORS as C, STROKE} from '../../theme/tokens';
+import {SAFE} from '../../theme/layout';
 import {StudyFrame} from './StudyFrame';
 
 export const aiMechanismsFrames = AI_MECHANISM_FRAMES * 7; // 2100 frames = 35s @ 60fps
 
+const centerX = (SAFE.left + 1080 - SAFE.right) / 2;
 const FONT = 'Rubik, system-ui, sans-serif';
 
 function fitTransform(bounds: [number, number, number, number], targetW = 900, targetH = 660, cy = 1040) {
@@ -34,7 +36,7 @@ function fitTransform(bounds: [number, number, number, number], targetW = 900, t
   const s = Math.min(targetW / bw, targetH / bh, 1.35);
   const cx = (minX + maxX) / 2;
   const mY = (minY + maxY) / 2;
-  const tx = 540 - cx * s;
+  const tx = centerX - cx * s;
   const ty = cy - mY * s;
   return {
     transform: `translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${s.toFixed(4)})`,
@@ -47,7 +49,6 @@ interface StageMeta {
   title: string;
   note: string;
   readout: string;
-  partsBadge: string;
   build: MechanismBuildResult;
   calloutText: string;
   calloutAnchor: [number, number];
@@ -64,8 +65,7 @@ function buildStageMeta(frame: number): StageMeta {
       label: '01   /   ТОКЕНИЗАЦИЯ',
       title: 'Разрез фразы на токены',
       note: 'Каретка делит поток на блоки.',
-      readout: `РЕЗ: ${st.cutterDrop > 0.6 ? 'КОНТАКТ ✓' : 'ПОДАЧА'} · ТОКЕН #${st.activeTokenIndex + 1}`,
-      partsBadge: `${build.partCount} ДЕТАЛЕЙ`,
+      readout: `РЕЗОВ: ${st.cuts} ИЗ 2 · ${st.cutFlash ? 'КОНТАКТ' : st.cuts === 2 ? 'ВЫХОД' : 'ПОДАЧА'}`,
       build,
       calloutText: 'Лезвие резака',
       calloutAnchor: build.anchorsScreen.cutterTip,
@@ -78,8 +78,7 @@ function buildStageMeta(frame: number): StageMeta {
       label: '02   /   КООРДИНАТЫ СМЫСЛА',
       title: 'Карта векторов слов',
       note: 'Близкие смыслы стоят рядом.',
-      readout: `КЛАСТЕР: ЖИВОТНЫЕ · D=${st.nearestDistance.toFixed(1)}`,
-      partsBadge: `${build.partCount} ДЕТАЛЕЙ`,
+      readout: `ДО «КОТЁНКА» · D=${st.nearestDistance.toFixed(1)}`,
       build,
       calloutText: 'Токен «КОТ»',
       calloutAnchor: build.anchorsScreen.focusToken,
@@ -92,8 +91,7 @@ function buildStageMeta(frame: number): StageMeta {
       label: '03   /   ОКНО КОНТЕКСТА',
       title: 'Окно активной памяти',
       note: 'В рамке видны 5 из 8 слотов.',
-      readout: `В ОКНЕ: ${st.windowSize}/8 · ВЫТЕСНЕНО: ${st.evictedCount} · #${st.activeSlot + 1}`,
-      partsBadge: `${build.partCount} ДЕТАЛЕЙ`,
+      readout: `В ОКНЕ ${st.windowSize} ИЗ 8 · СЛОТЫ ${st.evictedCount + 1}–${st.activeSlot + 1}`,
       build,
       calloutText: 'Текущий токен',
       calloutAnchor: build.anchorsScreen.newestToken,
@@ -106,9 +104,8 @@ function buildStageMeta(frame: number): StageMeta {
     return {
       label: '04   /   ВНИМАНИЕ (ATTENTION)',
       title: 'Веса связей внимания',
-      note: 'Высота и толщина = вес (Σ = 100%).',
+      note: 'Толще луч — больше вес.',
       readout: `ЛИДЕР: #${st.topKeyIndex + 1} (${topPct}%) · Σ = 100%`,
-      partsBadge: `${build.partCount} ДЕТАЛЕЙ`,
       build,
       calloutText: `Пик ${topPct}%`,
       calloutAnchor: build.anchorsScreen.topKey,
@@ -122,7 +119,6 @@ function buildStageMeta(frame: number): StageMeta {
       title: 'Уточнение через слои',
       note: 'Сигнал проходит снизу вверх.',
       readout: `СЛОЙ ${st.activeLayer + 1}/5 · УТОЧНЕНИЕ ${st.refinementPct}%`,
-      partsBadge: `${build.partCount} ДЕТАЛЕЙ`,
       build,
       calloutText: `Слой L${st.activeLayer + 1}`,
       calloutAnchor: build.anchorsScreen.signal,
@@ -135,23 +131,21 @@ function buildStageMeta(frame: number): StageMeta {
     const winWord = CANDIDATE_LABELS[st.winnerIndex];
     return {
       label: '06   /   ВЫБОР ТОКЕНА',
-      title: 'Выбор следующего слова',
+      title: 'Выбор нового слова',
       note: 'Защёлка фиксирует лучший вариант.',
-      readout: `${st.locked ? 'ВЫБРАНО ✓' : 'ОЦЕНКА'}: «${winWord}» (${winPct}%) · Σ = 100%`,
-      partsBadge: `${build.partCount} ДЕТАЛЕЙ`,
+      readout: st.locked ? `ВЫБРАНО: «${winWord}» (${winPct}%)` : 'ОЦЕНКА · 5 ВАРИАНТОВ',
       build,
-      calloutText: `«${winWord}» ${winPct}%`,
-      calloutAnchor: build.anchorsScreen.winnerToken,
+      calloutText: st.locked ? `«${winWord}» ${winPct}%` : 'Защёлка',
+      calloutAnchor: st.locked ? build.anchorsScreen.winnerToken : build.anchorsScreen.pawl,
     };
   }
   const st = loopRigState(local);
   const build = buildAutoregressiveLoopRig(local);
   return {
     label: '07   /   ЦИКЛ ОТВЕТА',
-    title: 'Возврат токена в контекст',
+    title: 'Токен снова в контексте',
     note: 'Новое слово питает следующий шаг.',
-    readout: `${st.seated ? 'СЛОТ #5 ЗАПОЛНЕН ✓' : 'ВОЗВРАТ'} · ЦИКЛ #${st.cycleCount}`,
-    partsBadge: `${build.partCount} ДЕТАЛЕЙ`,
+    readout: `${st.seated ? 'СЛОТ 5 ЗАПОЛНЕН' : 'ВОЗВРАТ'} · ЦИКЛ #${st.cycleCount}`,
     build,
     calloutText: st.seated ? 'В слоте #5' : 'Обратный ход',
     calloutAnchor: build.anchorsScreen.loopToken,
@@ -161,41 +155,18 @@ function buildStageMeta(frame: number): StageMeta {
 export function AiMechanismsFrame({frame}: {frame: number}) {
   const safeFrame = Math.max(0, Math.min(aiMechanismsFrames - 1, frame));
   const meta = buildStageMeta(safeFrame);
-  const fitted = fitTransform(meta.build.boundsScreen, 910, 670, 1085);
+  const fitted = fitTransform(meta.build.boundsScreen, 804, 680, 1080);
   const [ax, ay] = fitted.toScreen(meta.calloutAnchor);
-  const cx = ax > 540 ? Math.min(730, ax + 55) : Math.max(115, ax - 190);
+  const cx = ax > centerX ? Math.min(605, ax + 55) : Math.max(88, ax - 235);
   const cy = 695;
 
   return (
     <StudyFrame label={meta.label} title={meta.title} note={meta.note}>
-      {/* Top crisp metadata pills */}
-      <g transform="translate(88 552)">
-        <rect width="634" height="58" rx="12" fill={C.bg} stroke={C.ink} strokeWidth={STROKE.secondary} />
-        <SvgLabel
-          purpose="object-marking"
-          x="24"
-          y="37"
-          fill={C.ink}
-          fontFamily={FONT}
-          fontSize="24"
-          fontWeight="800"
-        >
+      <g transform="translate(72 542)">
+        <rect width="824" height="70" rx="12" fill={C.bg} stroke={C.ink} strokeWidth={STROKE.secondary} />
+        <SvgLabel purpose="object-marking" x="412" y="46" textAnchor="middle"
+          fill={C.ink} fontFamily={FONT} fontSize="34" fontWeight="750">
           {meta.readout}
-        </SvgLabel>
-      </g>
-      <g transform="translate(744 552)">
-        <rect width="248" height="58" rx="12" fill={C.ink} stroke={C.accent} strokeWidth="3.5" />
-        <SvgLabel
-          purpose="object-marking"
-          x="124"
-          y="37"
-          textAnchor="middle"
-          fill={C.bg}
-          fontFamily={FONT}
-          fontSize="23"
-          fontWeight="800"
-        >
-          {meta.partsBadge}
         </SvgLabel>
       </g>
 
@@ -207,7 +178,7 @@ export function AiMechanismsFrame({frame}: {frame: number}) {
       {/* Crisp callout pointer routed cleanly into open cream air above mechanism */}
       <g pointerEvents="none">
         <path
-          d={`M${ax.toFixed(1)} ${ay.toFixed(1)}L${cx.toFixed(1)} ${cy.toFixed(1)}H${(cx + 195).toFixed(1)}`}
+          d={`M${ax.toFixed(1)} ${ay.toFixed(1)}L${cx.toFixed(1)} ${cy.toFixed(1)}H${(cx + 260).toFixed(1)}`}
           fill="none"
           stroke={C.ink}
           strokeWidth={STROKE.secondary}
@@ -218,30 +189,12 @@ export function AiMechanismsFrame({frame}: {frame: number}) {
           purpose="callout"
           x={cx + 8}
           y={cy - 12}
-          fontSize="28"
+          fontSize="32"
           fontWeight="750"
           fill={C.ink}
           fontFamily={FONT}
         >
           {meta.calloutText}
-        </SvgLabel>
-      </g>
-
-      {/* Honest bottom footnote */}
-      <g transform="translate(88 1435)">
-        <rect width="904" height="56" rx="10" fill={C.fillLight} stroke={C.inkSoft} strokeWidth="2" />
-        <SvgLabel
-          purpose="object-marking"
-          x="452"
-          y="36"
-          textAnchor="middle"
-          fill={C.inkSoft}
-          fontFamily={FONT}
-          fontSize="22"
-          fontWeight="700"
-          letterSpacing="1.6"
-        >
-          ASSEMBLY · BLUEPRINT SHEET
         </SvgLabel>
       </g>
     </StudyFrame>

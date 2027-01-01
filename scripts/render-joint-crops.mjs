@@ -4,7 +4,7 @@
  * (filter-only crop + nearest/lanczos scale + tile, no libfreetype required).
  *
  * Usage:
- *   node scripts/render-joint-crops.mjs --image path/to/frame.png --out out/crops.png --points "120,980;540,1040;780,1090;520,1220" [--box 200] [--scale 2]
+ *   node scripts/render-joint-crops.mjs --image path/to/frame.png --out out/crops.png --points "120,980;540,1040;780,1090;520,1220" [--box 200] [--scale 4]
  */
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
@@ -18,11 +18,13 @@ function arg(name, fallback = null) {
 const imagePath = arg('image');
 const outPath = arg('out');
 const pointsRaw = arg('points', '540,1040');
-const boxSize = Math.max(64, Math.min(480, Number(arg('box', '220'))));
-const scale = Math.max(2, Math.min(6, Number(arg('scale', '2'))));
+const boxSize = Number(arg('box', '220'));
+const scale = Number(arg('scale', '4'));
+if (!Number.isInteger(boxSize) || boxSize < 64 || boxSize > 480 || !Number.isInteger(scale) || scale < 2 || scale > 6)
+  throw new Error('Expected integer --box 64..480 and --scale 2..6');
 
 if (!imagePath || !outPath) {
-  console.error('Usage: node scripts/render-joint-crops.mjs --image <frame.png> --out <sheet.png> --points "x,y;x,y;..." [--box 220] [--scale 2]');
+  console.error('Usage: node scripts/render-joint-crops.mjs --image <frame.png> --out <sheet.png> --points "x,y;x,y;..." [--box 220] [--scale 4]');
   process.exit(1);
 }
 if (!fs.existsSync(imagePath)) {
@@ -35,6 +37,7 @@ const points = pointsRaw
   .map((s) => s.trim())
   .filter(Boolean)
   .map((pair) => {
+    if (!/^[^,\s]+\s*,\s*[^,\s]+$/.test(pair)) throw new Error('Expected a pair x,y');
     const [xs, ys] = pair.split(',').map((v) => Number(v.trim()));
     if (!Number.isFinite(xs) || !Number.isFinite(ys)) {
       throw new Error(`Invalid coordinate pair: "${pair}"`);
@@ -56,6 +59,9 @@ const [srcW, srcH] = probe.split('x').map(Number);
 if (!Number.isFinite(srcW) || !Number.isFinite(srcH) || srcW <= 0 || srcH <= 0) {
   throw new Error(`Could not probe dimensions of ${imagePath}: "${probe}"`);
 }
+
+if (boxSize > Math.min(srcW,srcH) || points.some(([x,y])=>x<0 || y<0 || x>=srcW || y>=srcH))
+  throw new Error('Crop box must fit and points must lie inside the source PNG');
 
 fs.mkdirSync(path.dirname(path.resolve(outPath)), {recursive: true});
 

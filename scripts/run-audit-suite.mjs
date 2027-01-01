@@ -91,7 +91,7 @@ export const FULL_COMMANDS = [
   ["node", "scripts/audit.mjs"],
   ["node", "scripts/audit-topics.mjs", "--kit-ci"],
   ["node", "scripts/doctor-wasat.mjs", "--smoke"],
-  ["node", "scripts/test-render-tools.mjs"],
+  ["npm", "run", "test:render-tools:live"],
   ["node", "scripts/lines-check.mjs", "--selftest"],
   ["node", "scripts/motion-check.mjs", "--selftest"],
   ["node", "scripts/object-audit.mjs", "--selftest"],

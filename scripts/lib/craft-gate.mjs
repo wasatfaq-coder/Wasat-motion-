@@ -3,7 +3,7 @@ import {validateBlueprintDeclaration} from '../../src/lib/blueprint-integrity.mj
 /**
  * Strict craft honesty & Blueprint Sheet gate (v2).
  * Closes the legacy "mode: schematic + objects: []" escape hatch for NEW topics
- * (register.craftPolicyVersion >= 2 || register.strictCraft === true), without
+ * (ordered flow, explicit version or strictCraft), without
  * breaking existing legacy demos.
  */
 
@@ -11,13 +11,16 @@ import {validateBlueprintDeclaration} from '../../src/lib/blueprint-integrity.mj
 // chart can measure GPU performance. Cutaways, part geometry and physical
 // manipulation are stronger evidence even if the layer is labelled 'chart'.
 const PHYSICAL_KEYWORDS_RE =
-  /(плата|чип|видеокарт|\bgpu\b|\bvram\b|\bpcie\b|механизм|прибор|устройств|чайник|мотор|двигател|шестер|рычаг|шлагбаум|конвейер|станок|турбин|насос|датчик|клапан|корпус|редуктор|гаечн|гайк|винт|болт|порш|\bwrench\b|\bspanner\b|\bnut\b|\bbolt\b|\bscrew\b|\bpiston\b|\bgear\b|\blever\b|\bhousing\b|\bboard\b|\bchip\b|\bdevice\b)/i;
+  /(ноутбук|велосипед|трансформатор|\blaptop\b|\bbicycle\b|плата|чип|видеокарт|\bgpu\b|\bvram\b|\bpcie\b|механизм|прибор|устройств|чайник|мотор|двигател|шестер|рычаг|шлагбаум|конвейер|станок|турбин|насос|датчик|клапан|корпус|редуктор|гаечн|гайк|винт|болт|порш|\bwrench\b|\bspanner\b|\bnut\b|\bbolt\b|\bscrew\b|\bpiston\b|\bgear\b|\blever\b|\bhousing\b|\bboard\b|\bchip\b|\bdevice\b)/i;
 const PHYSICAL_DEPICTION_RE =
   /(разрез\p{L}*|разбор\p{L}*|\bcutaway\b|\bcross[ -]section\b|\bexploded[ -]view\b|\bphysical[ -](?:model|object|device|mechanism)\b|детал\p{L}*\s+(?:в\s+сборе|механизм\p{L}*)|объ[её]мн\p{L}*\s+(?:модел\p{L}*|детал\p{L}*|предмет\p{L}*))/iu;
 const CONTACT_ACTION_RE =
   /(\bturn(?:s|ing|ed)?\b|\btighten(?:s|ing|ed)?\b|\bunscrew(?:s|ing|ed)?\b|\bgrip(?:s|ping|ped)?\b|\bpress(?:es|ing|ed)?\b|\b(?:insert|mount|seat|lift|open)(?:s|ing|ed)?\b|\battach(?:es|ing|ed)?\b|\bslide(?:s|ing)?\b|закруч|откруч|поворач|зажима|нажима|вставл|стыку|поднима|открыва|опуска|сдвига|утаплива)/i;
 const EXPLICIT_DATA_RE =
   /(\b(?:chart|graph|table|formula|plot|histogram|statistics|benchmark|performance|values|metric|data|timeline|raster|pixels?|grid)\b|график|диаграмм|таблиц|формул|производительност|статистик|данн|сравнен|показател|значени|пиксел|сетк)/i;
+
+const isTopicModel = file => typeof file === 'string' && file.endsWith('.parts.ts') &&
+  !file.includes(':') && file.split(/[\\/]/).every(part => part && part !== '.' && part !== '..');
 
 const FLAT_DIAGRAM_KINDS = new Set([
   'chart',
@@ -41,21 +44,15 @@ const FLAT_DIAGRAM_KINDS = new Set([
  * invented mechanisms behind `mode: "schematic"` with empty `objects: []` /
  * `mechanisms: {}` / `referenceFidelity.objects: []`.
  */
-export function validateSchematicHonesty(register, {manifest = null, force = false} = {}) {
-  const active =
-    force ||
-    Number(register?.craftPolicyVersion ?? 0) >= 2 ||
-    register?.strictCraft === true;
-  // An old topic with no craft markers remains legacy; explicitly disabling a
-  // required marker in an ordered topic is not an implicit legacy exemption.
-  const explicitOptOut = register?.productionFlowVersion !== undefined &&
-    ((Object.hasOwn(register, 'strictCraft') && register.strictCraft !== true) ||
-      (Object.hasOwn(register, 'craftPolicyVersion') &&
-        (!Number.isInteger(register.craftPolicyVersion) || register.craftPolicyVersion < 2)));
-  if (!active && !explicitOptOut) return [];
+export function validateSchematicHonesty(register, {manifest = null, force = false, modelExists = null} = {}) {
+  const ordered = register?.productionFlowVersion !== undefined;
+  const versioned = Number.isInteger(register?.craftPolicyVersion) && register.craftPolicyVersion >= 2;
+  if (!ordered && !force && !(Number(register?.craftPolicyVersion) >= 2) && register?.strictCraft !== true) return [];
 
   const problems = [];
-  if (explicitOptOut) problems.push('craft-gate: ordered topic cannot explicitly opt out of strict craft policy');
+  if (ordered && (!versioned || register.strictCraft !== true)) {
+    problems.push('craft-gate: ordered topic cannot opt out of strict craft policy. Require craftPolicyVersion >= 2 and strictCraft = true');
+  }
   const scenes = register?.scenes ?? {};
   const mechanisms = register?.mechanisms ?? {};
   const refObjects = register?.referenceFidelity?.objects ?? [];
@@ -80,7 +77,8 @@ export function validateSchematicHonesty(register, {manifest = null, force = fal
     const actionText = manifestScene?.action?.what ?? '';
     const heroText = `${manifestScene?.hero ?? ''} ${manifestScene?.heroDescription ?? ''}`;
     const physicalHero = PHYSICAL_KEYWORDS_RE.test(heroText) && !EXPLICIT_DATA_RE.test(heroText);
-    const explicitDepiction = physicalHero || (isPhysicalHint && PHYSICAL_DEPICTION_RE.test(probeText)) ||
+    const declaredSubject = manifestScene?.heroKind ?? scene?.heroKind;
+    const explicitDepiction = declaredSubject === 'physical' || declaredSubject === 'mechanism' || physicalHero || (isPhysicalHint && PHYSICAL_DEPICTION_RE.test(probeText)) ||
       (PHYSICAL_KEYWORDS_RE.test(actionText) && CONTACT_ACTION_RE.test(actionText) && !EXPLICIT_DATA_RE.test(actionText)) ||
       (isPhysicalHint && CONTACT_ACTION_RE.test(probeText) && !EXPLICIT_DATA_RE.test(probeText));
     const hasOnlyFlatKinds =
@@ -102,10 +100,12 @@ export function validateSchematicHonesty(register, {manifest = null, force = fal
         problems.push(
           `craft-gate(${sceneId}): mode="mechanism" требует зарегистрированную карточку mechanisms["${mechId ?? '<missing>'}"] с деталями, законами и границей аналогии.`,
         );
-      } else if (!mechanisms[mechId]?.craft?.model && !mechanisms[mechId]?.libraryRef) {
+      } else if (!isTopicModel(mechanisms[mechId]?.craft?.model)) {
         problems.push(
-          `craft-gate(${sceneId}): механизм "${mechId}" не привязан ни к собственному *.parts.ts (craft.model), ни к библиотечному узлу (libraryRef).`,
+          `craft-gate(${sceneId}): механизм "${mechId}" требует собственный *.parts.ts в craft.model. libraryRef служит только справкой.`,
         );
+      } else if (modelExists && !modelExists(mechanisms[mechId].craft.model)) {
+        problems.push(`craft-gate(${sceneId}): файл craft.model для "${mechId}" не найден внутри темы.`);
       }
     }
 

@@ -24,6 +24,7 @@ try {
 if (!tl || typeof tl !== 'object' || !Array.isArray(tl.scenes)) fail(`check-text: ${file} has no scenes array`);
 if (!(Number(tl.fps) > 0)) fail(`check-text: ${file} has no positive fps`);
 
+if (!tl.scenes.length) fail('check-text: no timed scenes to check');
 const FPS = tl.fps;
 const HANGING = new Set(['в', 'во', 'на', 'с', 'со', 'к', 'ко', 'и', 'а', 'но', 'о', 'об', 'у', 'от', 'до', 'по', 'за', 'из', 'не', 'как', 'что', 'про', 'для', 'при', 'мы', 'и,']);
 const MAX_LINE = 24; // chars per caption line
@@ -69,5 +70,6 @@ for (const s of tl.scenes) {
     }
   });
 }
-console.log(issues ? `${issues} caption issue(s)` : 'captions OK');
+const pages = tl.scenes.reduce((n, scene) => n + (scene.pages?.length ?? 0), 0);
+console.log(issues ? `${issues} caption issue(s)` : pages ? 'captions OK' : 'captions: not applicable (no pages declared)');
 if (issues) process.exitCode = 1;

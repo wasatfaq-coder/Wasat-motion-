@@ -25,7 +25,7 @@ if (!Number.isFinite(perSec)||perSec<=0) throw new Error('contact sheet fps must
 const scale = Number(arg('scale', '0.25'));
 const keyScale = Number(arg('key-scale', '0.5'));
 fs.mkdirSync(path.join(outDir, 'key'), {recursive: true});
-const browserExecutable = process.env.REMOTION_BROWSER_EXECUTABLE || findBrowser();
+const browserExecutable = findBrowser();
 const serveUrl = await bundle({entryPoint: path.resolve('src/index.ts')});
 const browser = await openBrowser('chrome', {browserExecutable});
 try {

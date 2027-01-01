@@ -1,7 +1,12 @@
+import fs from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ALL_AI_BLUEPRINTS,
+  assertAiBlueprintPose,
   assertAllAiMechanisms,
   attentionState,
   buildAttentionPrismMatrix,
@@ -218,15 +223,18 @@ test('JSON and TS contact-coordinate checks reject aligned points outside Assemb
   }
 });
 
-test('All 7 AI/LLM Assembly mechanisms build >= 25 real parts, pass BlueprintSheets, and obey math/motion invariants', () => {
+test('All 7 AI/LLM Assembly mechanisms build >= 30 real parts, pass BlueprintSheets, and obey math/motion invariants', () => {
+  const spec = fs.readFileSync('docs/ai-mechanisms.md','utf8');
   for (const bp of ALL_AI_BLUEPRINTS) {
+    assert.equal(bp.sources[0].ref,'docs/ai-mechanisms.md#'+bp.objectId);
+    assert.ok(spec.includes('### '+bp.objectId+'\n'));
     assertBlueprintContacts(bp);
     assert.deepEqual(validateBlueprintSheetJson(bp), []);
   }
   const summary = assertAllAiMechanisms();
   assert.equal(summary.length, 7);
   for (const item of summary) {
-    assert.ok(item.partCount >= 25, `${item.name} has only ${item.partCount} parts`);
+    assert.ok(item.partCount >= 30, `${item.name} has only ${item.partCount} parts`);
     assert.deepEqual(item.lintIssues, [], `${item.name} lint issues: ${item.lintIssues.join('; ')}`);
   }
 
@@ -328,4 +336,116 @@ test('detectHeroOccupancy catches empty band and collapsed-speck object, passes 
   const ok = detectHeroOccupancy({timeSeconds: 2.0, rgb: good});
   assert.deepEqual(ok.defects, []);
   assert.ok(ok.areaFraction > 0.25);
+});
+
+test('ordered scenes cannot lose both craft flags or disguise hardware as a chart', () => {
+  const sc = {mode:'schematic', objects:[], realObjects:[], visualLayers:[{kind:'chart', id:'chart'}]};
+  const registry = {productionFlowVersion:1, strictCraft:true, craftPolicyVersion:2, scenes:{s:sc}};
+  const check = (heroDescription:string) => validateSchematicHonesty(registry, {
+    manifest:{scenes:[{id:'s',hero:'unit',heroDescription, action:{what:'Рука поворачивает ручку'}}]},
+  });
+  for (const hero of ['Ноутбук', 'Велосипед', 'Электрический трансформатор']) assert.ok(check(hero).length);
+  assert.deepEqual(check('График температуры насоса'), []);
+  assert.match(validateSchematicHonesty({productionFlowVersion:1,scenes:{s:sc}}).join(),/strictCraft/);
+  assert.match(validateSchematicHonesty({...registry,scenes:{s:{...sc,heroKind:'physical'}}}).join(),/schematic/);
+  const mech={...registry,scenes:{s:{mode:'mechanism',mechanism:'m'}}};
+  const timed={...mech, mechanisms:{m:{craft:{model:'rig.parts.ts'}}}};
+  assert.match(validateSchematicHonesty(timed,{modelExists:()=>false}).join(),/craft.model/);
+  assert.deepEqual(validateSchematicHonesty(timed,{modelExists:()=>true}),[]);
+  for (const model of [undefined, '../outside.parts.ts', '/tmp/other.parts.ts','fake.svg']) {
+    assert.match(validateSchematicHonesty({...mech, mechanisms:{m:{libraryRef:'made-up',craft:{model}}}}).join(),/craft.model/);
+  }
+});
+
+// Inspect the same 3D prisms used by the renderer. The state alone cannot prove contact.
+function slab(build:ReturnType<typeof buildTokenizerConveyor>, id:string) {
+  const s = build.assembly.R.solids.find((p:{name:string}) => p.name === build.assembly.name + '.' + id);
+  assert.equal(s?.kind,'prism',id);
+  const xs = s.poly.map(([x]:number[]) => x);
+  const ys = s.poly.map((p:number[]) => p[1]);
+  return {left:Math.min(...xs),right:Math.max(...xs),y:(Math.max(...ys)+Math.min(...ys))/2,z:s.s0,top:s.s1};
+}
+
+test('token train never intersects and the blade seats at two distinct stationary seams', () => {
+  const seams:number[]=[];
+  let previous, lastCut=0;
+  for(let f=0;f<300;f++){
+    const build=buildTokenizerConveyor(f);
+    const st=tokenizerState(f);
+    const blocks=[0,1,2,3].map(i=>slab(build,'tok-'+i));
+    const blade=slab(build,'cutter-blade');
+    const active=blade.z<=blocks[0].top;
+    assert.equal(Boolean(st.cutFlash),active);
+    assert.deepEqual(build.lintIssues,[]);
+    for(let i=1;i<4;i++)assert.ok(blocks[i-1].right<=blocks[i].left+1e-6,'overlap at '+f);
+    if(active) {
+      assert.deepEqual(previous,blocks);
+      const left=blocks.findIndex(b=>Math.abs(b.right-blade.left)<1e-6);
+      assert.ok(left>=0 && left<3 && Math.abs(blocks[left+1].left-blade.right)<1e-6,'blade at '+f);
+      if(st.cuts!==lastCut) {
+        assert.ok(Math.abs(blade.z-6.4)<1e-6);
+        seams.push(left);
+      }
+    }
+    assert.equal(st.cuts,seams.length);
+    lastCut=st.cuts;
+    previous=blocks;
+    if(f===96) {
+      const bad=structuredClone(ALL_AI_BLUEPRINTS[0]);
+      bad.contacts[0].fromPoint[2]=2.2;
+      assert.throws(()=>assertAiBlueprintPose(bad,build.assembly,f),/misses/);
+    }
+  }
+  assert.deepEqual(seams,[2,1]);
+});
+
+test('drawing, window counter, selector lock and return contact agree at transitions', () => {
+  let slot=-1;
+  for(let f=0;f<300;f++){
+    const st=contextWindowState(f);
+    assert.equal(st.activeSlot-st.evictedCount+1,5);
+    if(st.activeSlot!==slot){
+      const build=buildContextWindowFrame(f);
+      const tops=Array.from({length:8},(_,i)=>slab(build,'slot-'+i).top);
+      assert.equal(tops.filter(z=>z>8).length,5);
+      assert.equal(tops.indexOf(Math.max(...tops)),st.activeSlot);
+      slot=st.activeSlot;
+    }
+    const loop=loopRigState(f);
+    assert.equal(loop.seated,loop.loopProgress===1);
+    assert.equal(loop.cycleCount,loop.seated?2:1);
+  }
+  for(const f of [177,195,196,299]){
+    const rig=buildAutoregressiveLoopRig(f);
+    const block=slab(rig,'loop-token'), socket=slab(rig,'target-socket');
+    const gap=Math.hypot((block.left+block.right-socket.left-socket.right)/2,block.y-socket.y,block.z-socket.top);
+    assert.equal(gap<1e-6,f>=196);
+    assert.equal(loopRigState(f).seated,gap<1e-6);
+  }
+  for(const f of [0,150,157,158,299]){
+    const gate=buildProbabilitySelectorGate(f);
+    assert.equal(gate.assembly.R.solids.some((s:{name:string})=>s.name.endsWith('.winner-token')),f>=158);
+    if(f>=158)assert.equal(probabilityGateState(f).pawlPos,probabilityGateState(f).winnerIndex);
+  }
+});
+
+test('empty CLI inputs cannot pass as checked data, captionless shots stay legal',()=>{
+  const cwd=fs.mkdtempSync(path.join(os.tmpdir(),'wasat-empty-'));
+  const invoke=(script:string,...args:string[])=>spawnSync(process.execPath,[path.resolve('scripts',script),...args],{cwd,encoding:'utf8'});
+  try {
+    assert.notEqual(invoke('blueprint-check.mjs','--topic','unknown').status,0);
+    assert.notEqual(invoke('blueprint-check.mjs','missing.blueprint.json').status,0);
+    fs.mkdirSync(path.join(cwd,'projects/test/content'),{recursive:true});
+    fs.mkdirSync(path.join(cwd,'src/projects/test/data'),{recursive:true});
+    fs.writeFileSync(path.join(cwd,'projects/test/content/visual-register.json'),'{}');
+    const timeline=path.join(cwd,'src/projects/test/data/timeline.json');
+    fs.writeFileSync(timeline,JSON.stringify({fps:60,scenes:[]}));
+    assert.equal(invoke('blueprint-check.mjs','--topic','test').status,2);
+    assert.equal(invoke('blueprint-check.mjs','--topic','test','--trajectory').status,2);
+    assert.equal(invoke('check-text.mjs','--timeline',timeline).status,1);
+    fs.writeFileSync(timeline,JSON.stringify({fps:60,scenes:[{id:'silent',durationInFrames:120,pages:[]}]}));
+    const valid=invoke('check-text.mjs','--timeline',timeline);
+    assert.equal(valid.status,0);
+    assert.match(valid.stdout,/not applicable/i);
+  } finally {fs.rmSync(cwd,{recursive:true,force:true});}
 });

@@ -31,6 +31,17 @@ const pascal = pascalOf(slug);
 const content = path.join('projects', slug, 'content');
 const srcDir = path.join('src', 'projects', slug);
 if (fs.existsSync(path.join('projects', slug)) || fs.existsSync(srcDir)) throw new Error(`topic ${slug} already exists`);
+const root = 'src/Root.tsx';
+let r = fs.readFileSync(root, 'utf8');
+const marker = '  {/* topic compositions: scripts/new-topic.mjs inserts new topics above this line */}';
+const importAnchor = "import {FORMAT} from './theme/format';";
+if (r.split(marker).length !== 2 || r.split(importAnchor).length !== 2)
+  throw new Error('Root.tsx needs one topic marker and one FORMAT import');
+const ids = ['Main','Cover','ActionStudy','Study','StudyFrames','Selected'].map(suffix => pascal + suffix);
+const collision = ids.find(name => new RegExp('\\b' + name + '\\b').test(r));
+if (collision) throw new Error('Composition or import already registered: ' + collision + '. Choose another slug.');
+if (fs.existsSync(path.join('public',slug))) throw new Error('Public topic directory already exists: ' + slug);
+
 const today = new Date().toISOString().slice(0, 10);
 const write = (file, text) => {
   fs.mkdirSync(path.dirname(file), {recursive: true});
@@ -90,8 +101,11 @@ write(path.join(content, 'progress.md'), `# Прогресс: ${title}\n\nСоз
 - [ ] Проба сложнейшей сцены, голос (если предусмотрен) и замер времени (docs/anatomy-production-pilot.md)
 - [ ] СТОП 1: независимый ранний аниматик 360×640, немой пересказ и сверка голоса
 - [ ] Детализация предметов, PNG 360×640 и независимый stage:appearance до полного рендера
-- [ ] Проверить движение по сценам на полном черновике (npm run review:scene-motion -- --topic ${slug} --file out/${slug}/candidate.mp4)
-- [ ] pregate (полный уровень) и общий гейт\n- [ ] СТОП 2: полный черновик\n- [ ] Мастер (node scripts/master.mjs --topic ${slug}), запись образов в docs/style/images-log.json
+- [ ] pregate (полный уровень) и общий гейт
+- [ ] Создать candidate.mp4 командой node scripts/master.mjs --topic ${slug}
+- [ ] Проверить движение по сценам (npm run review:scene-motion -- --topic ${slug} --file out/${slug}/candidate.mp4)
+- [ ] СТОП 2, независимый просмотр точного черновика и проверка звука
+- [ ] Выпуск (npm run release:anatomy -- --topic ${slug}), запись образов в docs/style/images-log.json
 - [ ] Проверка точного финала через verify:handoff
 
 Текущий блокер: npm run stage:status -- --topic ${slug}.
@@ -210,15 +224,11 @@ export const ${pascal}Selected = (only: string[]) => selectScenes(${pascal}Timel
 export const ${pascal}Main: React.FC<EpisodeProps> = (props) => <Episode {...props} timeline={${pascal}Timeline} scenes={SCENES} />;
 `);
 
-const root = 'src/Root.tsx';
-let r = fs.readFileSync(root, 'utf8');
-const marker = '  {/* topic compositions: scripts/new-topic.mjs inserts new topics above this line */}';
-if (!r.includes(marker)) throw new Error('Root.tsx marker not found');
 // import the topic's Main once; episodeSchema only if Root does not import it yet (a second topic used to duplicate it)
 let imports = `import {ActionStudy as ${pascal}Study, studyFrames as ${pascal}StudyFrames} from './projects/${slug}/ActionStudy';\nimport {${pascal}Main, ${pascal}Selected} from './projects/${slug}/Main';\nimport {${pascal}Cover} from './projects/${slug}/Cover';`;
 if (!/import \{episodeSchema\} from '\.\/components\/Episode';/.test(r)) imports += "\nimport {episodeSchema} from './components/Episode';";
 if (!/import \{anatomyCoverSchema\} from '\.\/components\/AnatomyCover';/.test(r)) imports += "\nimport {anatomyCoverSchema} from './components/AnatomyCover';";
-r = r.replace("import {FORMAT} from './theme/format';", `import {FORMAT} from './theme/format';\n${imports}`);
+r = r.replace(importAnchor, `import {FORMAT} from './theme/format';\n${imports}`);
 r = r.replace(marker, `  <Composition id="${pascal}ActionStudy" component={${pascal}Study} {...FORMAT} durationInFrames={${pascal}StudyFrames} />
   <Composition
     id="${pascal}Main"

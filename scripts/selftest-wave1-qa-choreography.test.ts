@@ -256,3 +256,13 @@ test('extended QA: auditBeatsHeroOccupancy flags blank and collapsed beats while
   assert.equal(report.checked[2].ok, true);
   assert.ok(report.maxAreaFraction > 0.1);
 });
+
+test('mainFrames scales the entire stroke, including its middle and final approach', () => {
+  const sample=(n:number,t:number)=>evaluateChoreography(10+n*t,0,10+n,{anticipationFrames:10,mainFrames:n});
+  for(const t of [0.1,0.5,0.9,1]){
+    assert.ok(Math.abs(sample(40,t).main-sample(180,t).main)<1e-9);
+  }
+  assert.ok(sample(180,0.5).main<0.95);
+  assert.ok(sample(180,0.9).main>0.95);
+  assert.equal(sample(180,1).main,1);
+});

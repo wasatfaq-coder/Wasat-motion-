@@ -76,7 +76,16 @@ if(process.argv.includes('--selftest')){
  }
  {
   const {validateSchematicHonesty}=await import('./lib/craft-gate.mjs');
-  result.push(...validateSchematicHonesty(register,{manifest:load(path.join(t.content,'production-scenes.json'))}));
+  // During staging the model can still be planned. The timed check needs its file.
+  const modelExists = file => {
+   try {
+    const dir=fs.realpathSync(path.resolve('src','projects',t.slug));
+    const model=fs.realpathSync(path.resolve(dir,file));
+    return model.startsWith(dir+path.sep) && fs.statSync(model).isFile();
+   } catch { return false; }
+  };
+  result.push(...validateSchematicHonesty(register,{manifest:load(path.join(t.content,'production-scenes.json')),
+    modelExists:timeline && register?.productionFlowVersion!==undefined ? modelExists : null}));
  }
  if(timeline && register?.extendedQA?.required===true){
   try{

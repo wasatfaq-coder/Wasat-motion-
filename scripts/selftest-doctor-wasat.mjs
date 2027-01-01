@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {checkSmokeMedia} from './doctor-wasat.mjs';
+import {ensureModel} from './install-whisper.mjs';
 import {findBrowser} from './lib/browser.mjs';
 
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'wasat-doctor-test-'));
@@ -17,6 +18,18 @@ const render=(name,src,n)=>{
  return file;
 };
 try{
+ const model=path.join(tmp,'test.bin');
+ const spec={size:3,sha256:'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'};
+ fs.writeFileSync(model,'bad');
+ const put=data=>(url,file)=>fs.writeFileSync(file,data);
+ for (const failed of [put('a'),put('xyz'),()=>{throw Error('HTTP failure');}]) {
+   await assert.rejects(ensureModel(model,spec,failed),/SHA-256|HTTP failure/);
+   assert.equal(fs.readFileSync(model,'utf8'),'bad');
+   assert.deepEqual(fs.readdirSync(tmp),['test.bin']);
+ }
+ await ensureModel(model,spec,put('abc'));
+ await ensureModel(model,spec,()=>assert.fail('cache hit must not download'));
+ assert.equal(fs.readFileSync(model,'utf8'),'abc');
  // Synthetic discovery fixtures: no fake render and no provider download.
  const browserRoot=path.join(tmp,'node_modules','.remotion','chrome-headless-shell');
  const mock=path.join(browserRoot,'158.0.0','linux64','chrome-headless-shell-linux64','chrome-headless-shell');
@@ -31,6 +44,12 @@ try{
  fs.mkdirSync(path.dirname(pw),{recursive:true});fs.writeFileSync(pw,'fixture',{mode:0o755});
  fs.mkdirSync(path.join(playwright,'chromium_headless_shell-999'),{recursive:true});
  assert.equal(findBrowser({env:{PLAYWRIGHT_BROWSERS_PATH:playwright},cwd:tmp,platform:'linux',arch:'x64'}),pw);
+ const system=path.join(tmp,'system browsers');
+ fs.mkdirSync(system);
+ const chromiumPath=path.join(system,'chromium');
+ fs.writeFileSync(chromiumPath,'discovery fixture',{mode:0o755});
+ assert.equal(findBrowser({env:{PATH:system},platform:'linux',cwd:system,systemRoots:[]}),chromiumPath);
+ assert.equal(findBrowser({env:{PATH:system,WASAT_CHROME:'missing'},cwd:system}),path.join(system,'missing'));
  const before=call([]);
  assert.equal(before.status,0,before.stderr);
  const pre=JSON.parse(before.stdout);

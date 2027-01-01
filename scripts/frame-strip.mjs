@@ -25,7 +25,7 @@ const cols = Number(arg('cols', '10'));
 if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 0 || !Number.isSafeInteger(cols) || cols < 1) throw new Error('frame indexes and columns must be positive integers (frame 0 is valid)');
 fs.mkdirSync(path.dirname(out), {recursive: true});
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'strip-'));
-const browserExecutable = process.env.REMOTION_BROWSER_EXECUTABLE || findBrowser();
+const browserExecutable = findBrowser();
 const serveUrl = await bundle({entryPoint: path.resolve('src/index.ts')});
 const compId = arg('comp', null);
 if (!compId) throw new Error('frame-strip: pass --comp <Composition> (e.g. <Slug>Main); there is no root composition since regulation v3.0');

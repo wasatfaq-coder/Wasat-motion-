@@ -5,6 +5,7 @@
  * All configuration options: https://remotion.dev/docs/config
  */
 
+import { findBrowser } from "./scripts/lib/browser.mjs";
 import { Config } from "@remotion/cli/config";
 
 Config.setRspack(true);
@@ -12,9 +13,6 @@ Config.setVideoImageFormat("jpeg");
 Config.setOverwriteOutput(true);
 Config.setDefaultPremountInSeconds(2);
 
-// Cloud sandbox: remotion.media is blocked, so use the preinstalled headless shell.
-const preinstalled =
-  "/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell";
-if (require("fs").existsSync(preinstalled)) {
-  Config.setBrowserExecutable(preinstalled);
-}
+// Includes full renders, the separate WAV pass and cover stills.
+const browser = findBrowser();
+if (browser) Config.setBrowserExecutable(browser);

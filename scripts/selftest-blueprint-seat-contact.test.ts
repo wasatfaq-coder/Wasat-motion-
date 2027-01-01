@@ -189,3 +189,12 @@ test('authored dispatch mechanism: support chain and both carriages checked with
   assert.equal(proof.status,'pass',proof.issues.join('\n'));assert.equal(proof.checkedFrames,720);
   assert.equal(proof.contactIds.length,12);
 });
+
+import {contactTrajectory as attentionProof, stateSweep as attentionSweep, motion as attentionMotion} from './fixtures/attention-slide.parts';
+
+test('documented AI adapter follows both carriage and emitter across the powered stroke',()=>{
+  const report=verifyBlueprintContactTrajectory(attentionProof.slide,196,attentionSweep.slide,attentionMotion);
+  assert.deepEqual(report.issues,[]);
+  assert.equal(report.status,'pass');
+  assert.equal(report.checkedFrames,196);
+});

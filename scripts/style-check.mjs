@@ -38,7 +38,7 @@ const refs = path.join('styles', 'anatomy', 'refs');
 const dir = keep ?? fs.mkdtempSync(path.join(os.tmpdir(), 'style-check-'));
 fs.mkdirSync(dir, {recursive: true});
 fs.mkdirSync(refs, {recursive: true});
-const browser = process.env.REMOTION_BROWSER_EXECUTABLE || findBrowser();
+const browser = findBrowser();
 const full = KIT && frames === pages && !update;
 if (KIT && !update) {
   for (let i = 0; i < frames; i++) {

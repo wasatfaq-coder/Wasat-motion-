@@ -54,7 +54,8 @@
     "review:roles": "node scripts/review-independent-role.mjs",
     "review:animatic": "node scripts/review-anatomy-animatic.mjs",
     "lines": "node scripts/lines-check.mjs",
-    "check:kit": "node --import tsx --test --test-skip-pattern=170-second scripts/selftest-stage5-prep.test.ts scripts/selftest-stage5-mechanisms.test.ts scripts/selftest-event-coverage.test.ts scripts/selftest-event-partitions.test.ts scripts/selftest-wave1-qa-choreography.test.ts scripts/selftest-craft-upgrade.test.ts scripts/selftest-blueprint-seat-contact.test.ts scripts/selftest-audit-completeness.mjs scripts/selftest-event-sfx-proposals.mjs scripts/selftest-independent-role-review.mjs",
+    "check:ai-frames": "node scripts/check-ai-frames.mjs",
+    "check:kit": "node --import tsx --test --test-skip-pattern=170-second scripts/selftest-stage5-prep.test.ts scripts/selftest-stage5-mechanisms.test.ts scripts/selftest-event-coverage.test.ts scripts/selftest-event-partitions.test.ts scripts/selftest-wave1-qa-choreography.test.ts scripts/selftest-craft-upgrade.test.ts scripts/selftest-claude-how.test.ts scripts/selftest-blueprint-seat-contact.test.ts scripts/selftest-audit-completeness.mjs scripts/selftest-event-sfx-proposals.mjs scripts/selftest-independent-role-review.mjs",
     "test": "node scripts/run-audit-suite.mjs full",
     "style": "node scripts/style-check.mjs",
     "art:core": "node scripts/selftest-art-core.mjs && node scripts/selftest-catalog-art.mjs && node scripts/style-check.mjs",
@@ -85,7 +86,7 @@
     "test:explorer": "node scripts/selftest-explorer.mjs",
     "review:phone-audio": "node scripts/check-phone-audio-review.mjs",
     "test:render-tools": "tsc -p experiments/drive-depth && tsc -p experiments/render-tools && node --import tsx --test experiments/render-tools/selftest.ts experiments/render-tools/check-grid.test.mjs",
-    "test:render-tools:live": "node scripts/test-render-tools.mjs"
+    "test:render-tools:live": "node scripts/test-render-tools.mjs && npm run check:ai-frames"
   },
   "allowScripts": {
     "esbuild": false

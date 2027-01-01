@@ -1,0 +1,2 @@
+# Dedicated optional CAD environment; never a requirement to render ordinary SVG.
+cadquery==2.7.0

@@ -41,6 +41,21 @@ jobs:
       - name: live experimental Three.js and Canvas comparison (all decoded frames)
         if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: npm run test:render-tools:live
+      - uses: actions/setup-python@v5
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
+        with:
+          python-version: '3.12'
+      - name: provision Blender and CadQuery for the optional modeling path
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
+        id: modeling-tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender
+          python -m pip install -r experiments/modeling-stack/requirements.txt
+          npm run model:doctor
+      - name: live CadQuery, Blender, Three.js and Rapier handoff
+        if: ${{ !cancelled() && steps.modeling-tools.outcome == 'success' }}
+        run: npm run test:modeling-stack:live
       - name: audit shared core
         if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/audit.mjs

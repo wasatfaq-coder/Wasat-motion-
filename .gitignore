@@ -19,3 +19,5 @@ graphify-out/
 
 # Remotion CLI bundle
 /build/
+
+.venv-modeling/

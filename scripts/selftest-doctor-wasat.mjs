@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {checkSmokeMedia} from './doctor-wasat.mjs';
-import {ensureModel} from './install-whisper.mjs';
+import {ensureModel,checkInference} from './install-whisper.mjs';
 import {findBrowser} from './lib/browser.mjs';
 
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'wasat-doctor-test-'));
@@ -18,6 +18,12 @@ const render=(name,src,n)=>{
  return file;
 };
 try{
+ const silence={transcription:[]};
+ assert.throws(()=>checkInference(silence,'',true),/recognize/);
+ assert.throws(()=>checkInference(silence,'encode time = 0.00 ms',false),/encode/);
+ assert.throws(()=>checkInference(silence,'encode time = 10.00 ms',false),/decode/);
+ checkInference(silence,'encode time = 2.00 ms\ndecode time = 1.00 ms',false);
+ checkInference({transcription:[{text:'country.'}]},'',true);
  const model=path.join(tmp,'test.bin');
  const spec={size:3,sha256:'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'};
  fs.writeFileSync(model,'bad');

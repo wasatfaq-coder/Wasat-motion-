@@ -2,7 +2,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
-import {execFileSync} from 'node:child_process';
+import {execFileSync, spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {installWhisperCpp} from '@remotion/install-whisper-cpp';
 
@@ -36,20 +36,40 @@ export async function ensureModel(model, spec = largeV3, fetchFile = download) {
   }
 }
 
+// The pinned CLI returns success and empty JSON for inputs of one second or less.
+export function checkInference(output, timings, hasSample) {
+  const segments = output?.transcription;
+  if (!Array.isArray(segments)) throw Error('Whisper smoke did not return a transcription');
+  if (hasSample) {
+    const words = segments.map(segment => segment.text).join(' ');
+    if (!/\bcountry\b/i.test(words)) throw Error('Whisper did not recognize the bundled speech sample');
+  } else {
+    // Binary-only distributions have no sample. Silence has no expected words.
+    for (const phase of ['encode', 'decode']) {
+      const match = timings.match(new RegExp(phase + ' time\\s*=\\s*([0-9.]+)\\s*ms'));
+      if (!(Number(match?.[1]) > 0)) throw Error('Whisper smoke skipped ' + phase);
+    }
+  }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const to = path.join(process.cwd(), 'whisper.cpp');
   await installWhisperCpp({to, version: '1.5.5'});
   const model = path.join(to, 'ggml-large-v3.bin');
   await ensureModel(model);
-  // A local silence clip tests decoding, model load and inference without a voice service.
+  const sample = path.join(to, 'samples', 'jfk.wav');
+  const hasSample = fs.existsSync(sample);
   const tmp = fs.mkdtempSync(path.join(to, '.smoke-'));
   try {
-    const wav = path.join(tmp, 'silence.wav');
-    execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'anullsrc=r=16000:cl=mono', '-t', '1', wav]);
-    execFileSync(path.join(to, process.platform === 'win32' ? 'main.exe' : 'main'),
-      ['-m', model, '-f', wav, '-l', 'ru', '-oj'], {stdio: 'inherit'});
-    const result = JSON.parse(fs.readFileSync(wav + '.json', 'utf8'));
-    if (!Array.isArray(result.transcription)) throw Error('Whisper smoke did not return a transcription');
+    const wav = path.join(tmp, 'test.wav');
+    if (hasSample) fs.copyFileSync(sample, wav);
+    else execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'anullsrc=r=16000:cl=mono', '-t', '3', wav]);
+    const smoke = spawnSync(path.join(to, process.platform === 'win32' ? 'main.exe' : 'main'),
+      ['-m', model, '-f', wav, '-l', hasSample ? 'en' : 'ru', '-oj'], {encoding: 'utf8'});
+    if (smoke.error) throw smoke.error;
+    if (smoke.status !== 0) throw Error('Whisper inference failed: ' + smoke.stderr);
+    checkInference(JSON.parse(fs.readFileSync(wav + '.json', 'utf8')), smoke.stderr, hasSample);
+    console.log(hasSample ? 'Bundled speech recognized' : 'Whisper encoder and decoder exercised');
   } finally {
     fs.rmSync(tmp, {recursive: true, force: true});
   }

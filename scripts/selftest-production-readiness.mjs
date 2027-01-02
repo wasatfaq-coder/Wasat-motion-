@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import {physicalExplanation} from './fixtures/explanation-v3.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync,execFileSync} from 'node:child_process';
+import {runMechanismInventor} from './lib/mechanism-invention-role.mjs';
 import {stageRoles,runRoleReview} from './lib/independent-role-review.mjs';
 import {inspectProductionReadiness} from './lib/production-readiness.mjs';
 import {inspectProductionPilot} from './lib/production-pilot-media.mjs';
@@ -31,19 +33,13 @@ const before='Точка тёмная и сливается с фоном';
 const one={
  id:'one',unit:'switch',hero:'dot',heroDescription:'Точка на простой схеме подключения',
  before, action:{kind:'transform',what:sentence},result:outcome,witness:'Светлая точка видна без надписи',
- explanation:{question:'Почему точку стало видно?',why:'Метка повторяет состояние переключателя без дополнительной модели.',
-  choice:'literal',options:{
-   literal:{idea:'Показать переключение на исходной схеме',verdict:'visible',action:sentence,result:outcome,newConcepts:[]},
-   comparison:{idea:'Показать две схемы рядом',verdict:'visible',action:'Меняется яркость точки в правой схеме',result:'Половины показывают две степени яркости',newConcepts:[]},
-   metaphor:{idea:'Заменить схему знаком маяка',verdict:'visible',action:'Маяк зажигается при движении рычага',result:'Свет выходит из корпуса маяка',newConcepts:['маяк'],
-    mapping:[{image:'Свет маяка',meaning:'Светящаяся точка схемы'}],limit:'Настоящее устройство не содержит маяка и его оптики.'},
-  },
- },
+
 };
+Object.assign(one,physicalExplanation(one,{question:'Почему точку стало видно?',literal:'Показать переключение на исходной схеме',comparison:'Показать две схемы рядом'}));
 const tl={fps:60,totalFrames:210,audioMode:'silent',hasAudio:false,scenes:[{id:'one',from:0,durationInFrames:210}]};
 const register={
  releasePolicyVersion:1,scopePolicyVersion:1,productionFlowVersion:1,appearancePolicyVersion:1,appearancePreflight:{required:true,version:1},
- explanationSelection:{required:true},productionPilot:{required:true,version:1},
+ explanationSelection:{required:true,version:3},mechanismInvention:{required:true,version:1},productionPilot:{required:true,version:1},
  frameDeterminism:{required:true,version:1},defectEvidence:{required:true,version:1},phoneAudioReview:{required:true,version:1},
  codeOnlyVisuals:{required:true},screenCopy:{noMetaLabels:true},referenceFidelity:{required:true,objects:[]},
  mechanismCraft:{required:true},objectBuild:{required:true},anatomyStyle:{required:true},constructionDetail:{required:true},
@@ -90,15 +86,21 @@ try{
  put(content+'/scope-approval.json',scope);check('sources',/script/);
  put(content+'/script.json',story);put(content+'/dossier.json',dossier);check('sources',/review-authors/);
  fs.symlinkSync(path.join(cwd,'.claude'),path.join(tmp,'.claude'),'dir');
- put(content+'/review-authors.json',{version:1,stages:{sources:['Fixture author'],staging:['Fixture artist'],timing:['Fixture editor']}});
+ put(content+'/review-authors.json',{version:1,stages:{sources:['Fixture author'],staging:['Fixture artist','Fixture inventor'],timing:['Fixture editor']}});
  const adapter=put('fixture-review-adapter.mjs',`import fs from 'node:fs'; const r=JSON.parse(fs.readFileSync(0,'utf8'));
  console.log(JSON.stringify({version:1,requestSha256:r.requestSha256,role:r.role,stage:r.stage,status:'pass',
  reviewer:{id:'Fixture independent test runner',kind:'model',host:'synthetic test only'},executionId:r.role+'/'+r.stage,
  blockers:[],findings:r.sceneIds.flatMap(scene=>r.criteria.map(criterion=>({scene,criterion,verdict:'pass',observation:'Synthetic observation of a test fixture only',evidence:'fixture test data'})))}));`);
  const recordRoles=stage=>stageRoles[stage].forEach(role=>runRoleReview(tmp,slug,stage,role,process.execPath,[adapter]));
  check('sources',/role-sources/);recordRoles('sources');check('staging',/production-scenes/);
- put(content+'/production-scenes.json',{version:2,scenes:[one]});check('staging',/role-staging/);
+ put(content+'/production-scenes.json',{version:3,scenes:[one]});check('staging',/mechanism-invention/);
+ const inventionAdapter=put('fixture-inventor-adapter.mjs',`import fs from 'node:fs'; const r=JSON.parse(fs.readFileSync(0,'utf8'));
+ console.log(JSON.stringify({version:1,role:r.role,requestSha256:r.requestSha256,author:{id:'Fixture inventor',kind:'model',host:'synthetic test only'},executionId:'fixture-inventor-run',status:'completed',blockers:[],scenes:${JSON.stringify([{id:one.id,domain:one.explanation.domain,invention:one.invention}])}}));`);
+ runMechanismInventor(tmp,slug,process.execPath,[inventionAdapter]);check('staging',/role-staging/);
  recordRoles('staging');check('timing',/timeline/);
+ const inventionFile=content+'/mechanism-invention.json',inventionBytes=fs.readFileSync(path.join(tmp,inventionFile));
+ put(inventionFile,{...JSON.parse(inventionBytes),executionId:'different-fixture-inventor'});check('staging',/stale/);
+ fs.writeFileSync(path.join(tmp,inventionFile),inventionBytes);check('timing',/timeline/);
  put(timelinePath,tl);put(content+'/timing.json',{spokenNumbers:{}});put(content+'/directing-plan.json',{fixture:true});
  for (const policy of ['productionPilot','frameDeterminism','defectEvidence','phoneAudioReview']){
    put(regPath,{...register,[policy]:{required:false,version:1}});

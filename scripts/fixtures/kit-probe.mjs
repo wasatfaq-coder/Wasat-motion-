@@ -33,8 +33,14 @@ export function createProbe() {
     const voices = {mainClaim:title,audioMode:'voiced',scenes:[]};
     const plan = {fps,width:1080,height:1920,beats:[],payoff:{closesQuestion:true,beat:idAt(shots.length-1),answer:shots.at(-1).result}};
     const manifest = {version:2,scenes:[]};
+    // Exercise the same topic-local model reference as the scaffold. This
+    // diagnostic adapter only exposes the real probe, never a release receipt.
+    const adapter = path.join(root,'src','projects',slug,'gate.parts.ts');
+    fs.mkdirSync(path.dirname(adapter),{recursive:true});
+    const source = path.resolve('src/samples/kit-probe/lib/forkGateMechanism.ts');
+    fs.writeFileSync(adapter,'export * from '+JSON.stringify(source)+';\n');
     const register = {extendedQA:{required:true},productionFlowVersion:1,craftPolicyVersion:2,strictCraft:true,
-      anatomyStyle:{required:true},mechanisms:{gate:{libraryRef:'src/samples/kit-probe/lib/forkGateMechanism.ts'}},
+      anatomyStyle:{required:true},mechanisms:{gate:{craft:{model:'gate.parts.ts'}}},
       scenes:{},eventDirection:{required:true,trackSync:{enabled:true,mode:'silent'},scenes:{}}};
     for (const [i,{part,cue,action,result,before,x}] of shots.entries()) {
       const id=idAt(i), from=i*frames, event='move-'+part, through=frames-1;

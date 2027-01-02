@@ -1,4 +1,4 @@
-import {Assembly, G, type Point3} from './assembly';
+import {Assembly, A as geometry, G, PART_NORM, type Point3} from './assembly';
 import {evaluateChoreography} from './anatomy-choreography';
 import {
   assertBlueprintContacts,
@@ -38,6 +38,7 @@ export function softmax(logits: readonly number[], temperature = 1): number[] {
 
 export interface MechanismBuildResult {
   name: string;
+  assembly: Assembly;
   svg: string;
   partCount: number;
   lintIssues: string[];
@@ -78,38 +79,46 @@ function addCornerFeetAndBolts(
 // 1. TOKENIZER CONVEYOR — slices raw text strip into discrete machined tokens
 // ============================================================================
 
+const TOKEN_WIDTHS = [5, 5.6, 4.8, 5.6] as const;
+const BLADE_X = 2.3;
+const BLADE_WIDTH = 1;
+const tokenOffsets = TOKEN_WIDTHS.map((_, i) =>
+  TOKEN_WIDTHS.slice(0, i).reduce<number>((x, width) => x + width + BLADE_WIDTH, 0));
+const feedAtSeam = (right: number) => BLADE_X + BLADE_WIDTH / 2 - tokenOffsets[right];
+
 export const TOKENIZER_BLUEPRINT: BlueprintSheet = {
   objectId: 'tokenizer-conveyor',
   kind: 'mechanism',
   units: 'kit',
-  bounds: {width: 48, depth: 22, height: 22},
+  bounds: {width: 50, depth: 22, height: 25},
   sources: [
     {id: 'spec-1', view: 'three-quarter', ref: 'docs/ai-mechanisms.md#tokenizer-conveyor'},
   ],
   parts: [
     {id: 'plinth', mount: 'ground', dimensions: [48, 22, 2.2], purpose: 'Станина конвейера'},
-    {id: 'rail-bed', mount: 'plinth', dimensions: [44, 14, 1.8], purpose: 'Ложе транспортных роликов'},
-    {id: 'gantry-left', mount: 'plinth', dimensions: [3.2, 4.0, 14], purpose: 'Левая стойка резака'},
-    {id: 'gantry-right', mount: 'plinth', dimensions: [3.2, 4.0, 14], purpose: 'Правая стойка резака'},
-    {id: 'cutter-bar', mount: 'gantry-left', dimensions: [4.2, 11.4, 3.2], purpose: 'Каретка вертикального ножа'},
-    {id: 'token-out', mount: 'rail-bed', dimensions: [6.4, 8.6, 2.4], purpose: 'Выходной блок токена'},
+    {id: 'rail-bed', mount: 'plinth', dimensions: [44, 14.4, 1.5], purpose: 'Ложе транспортных роликов'},
+    {id: 'gantry-left', mount: 'plinth', dimensions: [3.4, 3.2, 14.5], purpose: 'Левая стойка резака'},
+    {id: 'gantry-right', mount: 'plinth', dimensions: [3.4, 3.2, 14.5], purpose: 'Правая стойка резака'},
+    {id: 'cutter-bar', mount: 'gantry-left', dimensions: [3.8, 11.6, 2.4], purpose: 'Каретка вертикального ножа'},
+    {id: 'cutter-blade', mount: 'cutter-bar', dimensions: [1, 9.6, 2.4], purpose: 'Лезвие в зазоре между блоками'},
+    ...TOKEN_WIDTHS.map((width, i) => ({id: 'tok-' + i, mount: 'rail-bed', dimensions: [width, 8.4, 2.35] as Point3, purpose: 'Блок на роликах'})),
   ],
   contacts: [
     {
       id: 'bed-on-plinth',
       fromPart: 'rail-bed',
       toPart: 'plinth',
-      fromPoint: [0, 0, 2.2],
-      toPoint: [0, 0, 2.2],
+      fromPoint: [0, 0, 3.1],
+      toPoint: [0, 0, 3.1],
       mode: 'seat',
       tolerance: 0.05,
     },
     {
       id: 'cutter-blade-seat',
-      fromPart: 'cutter-bar',
-      toPart: 'token-out',
-      fromPoint: [2, 0, 6.4],
-      toPoint: [2, 0, 6.4],
+      fromPart: 'cutter-blade',
+      toPart: 'tok-2',
+      fromPoint: [1.8, 0, 6.6],
+      toPoint: [1.8, 0, 6.6],
       mode: 'slide',
       tolerance: 0.05,
     },
@@ -120,6 +129,9 @@ export const TOKENIZER_BLUEPRINT: BlueprintSheet = {
 export interface TokenizerState {
   frame: number;
   beltProgress: number;
+  tokens: {x: number; width: number}[];
+  bladeZ: number;
+  cuts: number;
   cutterDrop: number; // 0 = raised, 1 = seated down on strip
   cutFlash: number;
   activeTokenIndex: number;
@@ -127,42 +139,36 @@ export interface TokenizerState {
 
 export function tokenizerState(frameInput: number): TokenizerState {
   const frame = Math.max(0, Math.min(AI_MECHANISM_FRAMES - 1, frameInput));
-  const beltCh = evaluateChoreography(frame, 18, 220, {
-    fps: AI_MECHANISM_FPS,
-    anticipationFrames: 8,
-    anticipationShare: 0.02,
-    mainFrames: 185,
-  });
-  // Two crisp guillotine cuts with anticipation and damped return
-  const cut1 = evaluateChoreography(frame, 68, 54, {
-    fps: AI_MECHANISM_FPS,
-    anticipationFrames: 8,
-    anticipationShare: 0.08,
-    mainFrames: 20,
-  });
-  const cut2 = evaluateChoreography(frame, 162, 54, {
-    fps: AI_MECHANISM_FPS,
-    anticipationFrames: 8,
-    anticipationShare: 0.08,
-    mainFrames: 20,
-  });
-  const dropCurve = (c: typeof cut1, start: number) => {
-    const local = frame - start;
-    if (local < 0 || local > 62) return 0;
-    if (local < 28) return Math.max(-0.08, c.main);
-    return Math.max(0, 1 - (local - 28) / 34);
+  // Hold the entire train still while a blade is between two adjacent blocks.
+  const feed = (start: number, duration: number) => {
+    const t = clamp01((frame - start) / duration);
+    return t * t * (3 - 2 * t);
   };
-  const d1 = dropCurve(cut1, 68);
-  const d2 = dropCurve(cut2, 162);
-  const cutterDrop = Math.max(d1, d2);
-  const cutFlash = Math.max(d1 > 0.8 ? 1 : 0, d2 > 0.8 ? 1 : 0);
-  const activeTokenIndex = frame < 92 ? 0 : frame < 186 ? 1 : 2;
+  const stroke = (start: number) => {
+    const down = evaluateChoreography(frame, start, 32, {
+      anticipationFrames: 8, anticipationShare: 0.06, mainFrames: 20,
+    });
+    return down.travel - feed(start + 32, 24);
+  };
+  const strokes = [68, 162].map((start) => ({start, depth: stroke(start)}));
+  const cutterDrop = strokes.reduce((sum, s) => sum + s.depth, 0);
+  const approach = feed(8, 60);
+  const advance = feed(124, 38);
+  const exit = feed(218, 60);
+  const origin = lerp(-19.5, feedAtSeam(3), approach) +
+    (feedAtSeam(2) - feedAtSeam(3)) * advance + 1.8 * exit;
+  const tokens = TOKEN_WIDTHS.map((width, i) => ({
+    x: origin + tokenOffsets[i] + (i >= 3 ? 0.8 * advance : 0) + (i >= 2 ? 0.8 * exit : 0),
+    width,
+  }));
+  const bladeZ = 11.1 - cutterDrop * 4.7;
+  const engaged = bladeZ <= 8.05;
+  // Count each bottom-out once, retaining it during withdrawal and the next feed.
+  const cuts = strokes.filter(({start, depth}) => depth >= 1 || frame > start + 32).length;
   return {
-    frame,
-    beltProgress: clamp01(beltCh.main),
-    cutterDrop,
-    cutFlash,
-    activeTokenIndex,
+    frame, tokens, bladeZ, cuts,
+    beltProgress: (origin + 19.5) / (feedAtSeam(2) + 1.8 + 19.5),
+    cutterDrop, cutFlash: engaged ? 1 : 0, activeTokenIndex: 3 - cuts,
   };
 }
 
@@ -198,15 +204,8 @@ export function buildTokenizerConveyor(frame: number, unitsPerRoom = 6.2): Mecha
   A.slab('out-tray', {x: 19.8, y: -6.2, w: 5.2, d: 12.4, r: 0.8}, 3.1, 2.2, {tone: 'lo', bevel: 0.14});
 
   // Token blocks moving across rollers, separating visibly after the cutter gate
-  const tokenDefs = [
-    {id: 'tok-0', w: 5.8, baseOff: -15.5, tone: 'hi' as const},
-    {id: 'tok-1', w: 7.4, baseOff: -8.6, tone: 'mid' as const},
-    {id: 'tok-2', w: 4.8, baseOff: -0.2, tone: 'hi' as const},
-    {id: 'tok-3', w: 6.2, baseOff: 5.6, tone: 'mid' as const},
-  ];
-  tokenDefs.forEach((t, i) => {
-    const extraSep = i < st.activeTokenIndex ? 2.4 : i === st.activeTokenIndex ? 1.1 : 0;
-    const tx = Math.max(-20, Math.min(18.5 - t.w, t.baseOff + st.beltProgress * 12.2 + extraSep));
+  st.tokens.forEach(({x: tx, width: w}, i) => {
+    const t = {id: 'tok-' + i, w, tone: i % 2 ? 'mid' as const : 'hi' as const};
     const lit = i === st.activeTokenIndex;
     A.slab(t.id, {x: tx, y: -4.2, w: t.w, d: 8.4, r: 0.7}, 5.7, 2.35, {
       tone: lit ? 'hi' : t.tone,
@@ -222,7 +221,7 @@ export function buildTokenizerConveyor(frame: number, unitsPerRoom = 6.2): Mecha
   });
 
   // Heavy cutter gantry arch centered at x = 2
-  const gx = 0.6;
+  const gx = BLADE_X - 1.7;
   A.slab('gantry-left', {x: gx, y: -9.8, w: 3.4, d: 3.2, r: 0.6}, 3.1, 14.5, {tone: 'mid', bevel: 0.15});
   A.slab('gantry-right', {x: gx, y: 6.6, w: 3.4, d: 3.2, r: 0.6}, 3.1, 14.5, {tone: 'mid', bevel: 0.15});
   A.slab('gantry-bridge', {x: gx - 0.6, y: -10.2, w: 4.6, d: 20.4, r: 1.0}, 17.6, 2.8, {tone: 'hi', bevel: 0.2});
@@ -233,13 +232,13 @@ export function buildTokenizerConveyor(frame: number, unitsPerRoom = 6.2): Mecha
   A.cyl('guide-rod-b', gx + 1.7, -5.2, 0.48, 4.6, 13.0, {tone: 'hi', bevel: 0.08});
   A.cyl('guide-rod-f', gx + 1.7, 5.2, 0.48, 4.6, 13.0, {tone: 'hi', bevel: 0.08});
 
-  // Moving cutter bar & coral blade edge (drops cleanly to token seam at z = 6.2)
-  const dropZ = 12.6 - st.cutterDrop * 4.7;
+  // Moving cutter bar & coral blade edge (the carriage clears the token caps)
+  const dropZ = st.bladeZ + 2.4;
   A.slab('cutter-bar', {x: gx - 0.2, y: -5.8, w: 3.8, d: 11.6, r: 0.6}, dropZ, 2.4, {
     tone: 'hi',
     bevel: 0.16,
   });
-  A.slab('cutter-blade', {x: gx + 1.2, y: -4.8, w: 0.95, d: 9.6, r: 0.25}, dropZ - 1.5, 1.5, {
+  A.slab('cutter-blade', {x: BLADE_X - BLADE_WIDTH / 2, y: -4.8, w: BLADE_WIDTH, d: 9.6, r: 0.25}, st.bladeZ, 2.4, {
     tone: 'hi',
     lit: st.cutFlash > 0.35,
     bevel: 0.06,
@@ -261,12 +260,13 @@ export function buildTokenizerConveyor(frame: number, unitsPerRoom = 6.2): Mecha
   return {
     name: 'tokenizer-conveyor',
     svg,
+    assembly: A,
     partCount: A.parts,
     lintIssues: A.lint(),
     boundsScreen,
     anchorsScreen: {
-      cutterTip: iso([gx + 1.7, 0, dropZ - 1.5], P),
-      activeToken: iso([4.0, 0, 8.5], P),
+      cutterTip: iso([BLADE_X, 0, st.bladeZ], P),
+      activeToken: iso([st.tokens[st.activeTokenIndex].x + TOKEN_WIDTHS[st.activeTokenIndex] / 2, 0, 8.55], P),
       inChute: iso([-22.5, 0, 7.2], P),
       outTray: iso([22.0, 0, 5.5], P),
     },
@@ -287,9 +287,9 @@ export const CONTEXT_WINDOW_BLUEPRINT: BlueprintSheet = {
   ],
   parts: [
     {id: 'plinth', mount: 'ground', dimensions: [48, 18, 2.0], purpose: 'Базовая плита памяти'},
-    {id: 'rack-rail', mount: 'plinth', dimensions: [44, 10, 2.4], purpose: 'Направляющая рейка слотов'},
-    {id: 'slot-0', mount: 'rack-rail', dimensions: [4.2, 6.4, 5.2], purpose: 'Ячейка токена'},
-    {id: 'mask-frame', mount: 'rack-rail', dimensions: [22.4, 9.2, 1.8], purpose: 'Скользящее окно контекста'},
+    {id: 'rack-rail', mount: 'plinth', dimensions: [44, 10.4, 2.1], purpose: 'Направляющая рейка слотов'},
+    {id: 'stanchion-l', mount: 'plinth', dimensions: [2.2, 13.6, 10.8], purpose: 'Стойка привода'},
+    {id: 'mask-left', mount: 'rack-rail', dimensions: [1.35, 12.8, 1.9], purpose: 'Скользящее окно контекста'},
   ],
   contacts: [
     {
@@ -323,8 +323,8 @@ export function contextWindowState(frameInput: number): ContextWindowState {
   });
   const windowStart = Math.max(0, Math.min(3, ch.main * 3));
   const windowSize = 5;
-  const evictedCount = Math.floor(windowStart + 0.35);
-  const activeSlot = Math.min(7, Math.floor(windowStart + windowSize - 1 + 0.05));
+  const evictedCount = Math.round(windowStart);
+  const activeSlot = evictedCount + windowSize - 1;
   return {frame, windowStart, activeSlot, windowSize, evictedCount};
 }
 
@@ -364,7 +364,7 @@ export function buildContextWindowFrame(frame: number, unitsPerRoom = 6.1): Mech
   const startX = -19.8;
   for (let i = 0; i < 8; i++) {
     const sx = startX + i * slotPitch;
-    const inWindow = i >= st.windowStart - 0.15 && i <= st.windowStart + st.windowSize - 0.85;
+    const inWindow = i >= st.evictedCount && i <= st.activeSlot;
     const isNewest = i === st.activeSlot;
     const zH = inWindow ? (isNewest ? 5.8 : 4.7) : 2.9;
     A.slab(`slot-${i}`, {x: sx, y: -3.2, w: 4.15, d: 6.4, r: 0.55}, 5.0, zH, {
@@ -383,8 +383,8 @@ export function buildContextWindowFrame(frame: number, unitsPerRoom = 6.1): Mech
   // Sliding caliper mask gantry (bridges front & back lead screws cleanly)
   const wx0 = startX - 0.6 + st.windowStart * slotPitch;
   const windowW = st.windowSize * slotPitch + 0.35;
-  A.slab('mask-left', {x: wx0, y: -6.4, w: 1.35, d: 12.8, r: 0.4}, 10.6, 2.8, {tone: 'hi', bevel: 0.12});
-  A.slab('mask-right', {x: wx0 + windowW - 1.35, y: -6.4, w: 1.35, d: 12.8, r: 0.4}, 10.6, 2.8, {
+  A.slab('mask-left', {x: wx0, y: -6.4, w: 1.35, d: 12.8, r: 0.4}, 11.5, 1.9, {tone: 'hi', bevel: 0.12});
+  A.slab('mask-right', {x: wx0 + windowW - 1.35, y: -6.4, w: 1.35, d: 12.8, r: 0.4}, 11.5, 1.9, {
     tone: 'hi',
     lit: true,
     bevel: 0.12,
@@ -406,6 +406,7 @@ export function buildContextWindowFrame(frame: number, unitsPerRoom = 6.1): Mech
   return {
     name: 'context-window-frame',
     svg,
+    assembly: A,
     partCount: A.parts,
     lintIssues: A.lint(),
     boundsScreen,
@@ -431,14 +432,14 @@ export const ATTENTION_BLUEPRINT: BlueprintSheet = {
   ],
   parts: [
     {id: 'plinth', mount: 'ground', dimensions: [44, 30, 2.2], purpose: 'Опорная плита матрицы внимания'},
-    {id: 'q-rail', mount: 'plinth', dimensions: [6.0, 24.0, 2.0], purpose: 'Направляющая запроса (Query)'},
-    {id: 'kv-bank', mount: 'plinth', dimensions: [8.0, 24.0, 2.0], purpose: 'Основание банка ключей (Key/Value)'},
-    {id: 'beam-bus', mount: 'q-rail', dimensions: [22.0, 2.0, 1.4], purpose: 'Лучи весов внимания'},
+    {id: 'q-bed', mount: 'plinth', dimensions: [7.5, 24, 2], purpose: 'Направляющая запроса (Query)'},
+    {id: 'kv-bed', mount: 'plinth', dimensions: [9.5, 24, 2], purpose: 'Основание банка ключей (Key/Value)'},
+    {id: 'q-carriage', mount: 'q-bed', dimensions: [5.5, 5.2, 4.4], purpose: 'Каретка запроса'},
   ],
   contacts: [
     {
       id: 'q-rail-seat',
-      fromPart: 'q-rail',
+      fromPart: 'q-bed',
       toPart: 'plinth',
       fromPoint: [-14, 0, 3.1],
       toPoint: [-14, 0, 3.1],
@@ -447,7 +448,7 @@ export const ATTENTION_BLUEPRINT: BlueprintSheet = {
     },
     {
       id: 'kv-bank-seat',
-      fromPart: 'kv-bank',
+      fromPart: 'kv-bed',
       toPart: 'plinth',
       fromPoint: [12, 0, 3.1],
       toPoint: [12, 0, 3.1],
@@ -461,6 +462,7 @@ export const ATTENTION_BLUEPRINT: BlueprintSheet = {
 export interface AttentionState {
   frame: number;
   queryIndex: number; // 0..2 animated focus shift
+  queryY: number;
   weights: number[]; // 6 normalized weights summing to 1.0
   topKeyIndex: number;
 }
@@ -482,7 +484,14 @@ export function attentionState(frameInput: number): AttentionState {
   const logits = ATTENTION_LOGITS[aIdx].map((v, i) => lerp(v, ATTENTION_LOGITS[aIdx + 1][i], localT));
   const weights = softmax(logits, 0.9);
   const topKeyIndex = weights.reduce((best, w, i) => (w > weights[best] ? i : best), 0);
-  return {frame, queryIndex, weights, topKeyIndex};
+  const qCh = evaluateChoreography(frame, 20, 220, {
+    fps: AI_MECHANISM_FPS,
+    anticipationFrames: 8,
+    anticipationShare: 0.02,
+    mainFrames: 195,
+  });
+  const queryY = -6.0 + qCh.travel * 12.0;
+  return {frame, queryIndex, queryY, weights, topKeyIndex};
 }
 
 export function buildAttentionPrismMatrix(frame: number, unitsPerRoom = 6.2): MechanismBuildResult {
@@ -513,13 +522,7 @@ export function buildAttentionPrismMatrix(frame: number, unitsPerRoom = 6.2): Me
   }
 
   // Active Query carriage sliding on left rail
-  const qCh = evaluateChoreography(frame, 20, 220, {
-    fps: AI_MECHANISM_FPS,
-    anticipationFrames: 8,
-    anticipationShare: 0.02,
-    mainFrames: 195,
-  });
-  const qY = -8.0 + clamp01(qCh.main) * 16.0;
+  const qY = st.queryY;
   A.slab('q-carriage', {x: -17.0, y: qY - 2.6, w: 5.5, d: 5.2, r: 0.7}, 5.1, 4.4, {
     tone: 'hi',
     lit: true,
@@ -529,7 +532,7 @@ export function buildAttentionPrismMatrix(frame: number, unitsPerRoom = 6.2): Me
   A.cyl('q-emitter', -14.25, qY, 1.35, 9.5, 1.8, {tone: 'hi', lit: true, bevel: 0.14, bias: 7});
   // 3 fixed reference ticks along Query bed
   [-8, 0, 8].forEach((ty, i) => {
-    A.cyl(`q-tick-${i}`, -17.0, ty, 0.48, 4.9, 0.6, {tone: 'lo', bevel: 0.06});
+    A.cyl(`q-tick-${i}`, -17.5, ty, 0.35, 5.1, 0.4, {tone: 'lo', bevel: 0.06});
   });
 
   // 6 machined Key/Value columns on right bank, height strictly proportional to attention weight!
@@ -538,7 +541,7 @@ export function buildAttentionPrismMatrix(frame: number, unitsPerRoom = 6.2): Me
     const w = st.weights[i];
     const isTop = i === st.topKeyIndex;
     const colH = 3.2 + w * 22.0;
-    A.slab(`kv-base-${i}`, {x: 9.8, y: ky - 1.45, w: 6.8, d: 2.9, r: 0.45}, 4.9, 1.1, {
+    A.slab(`kv-base-${i}`, {x: 9.8, y: ky - 1.45, w: 6.8, d: 2.9, r: 0.45}, 5.1, 0.9, {
       tone: 'mid',
       bevel: 0.1,
     });
@@ -560,7 +563,7 @@ export function buildAttentionPrismMatrix(frame: number, unitsPerRoom = 6.2): Me
       [
         [-12.1, qY, 7.6],
         [-1.0, lerp(qY, ky, 0.48), 7.6 + w * 4.5],
-        [9.8, ky, 6.4],
+        [13.2 - 1.28, ky, 6.6],
       ],
       beamR,
       {
@@ -585,6 +588,7 @@ export function buildAttentionPrismMatrix(frame: number, unitsPerRoom = 6.2): Me
   return {
     name: 'attention-prism-matrix',
     svg,
+    assembly: A,
     partCount: A.parts,
     lintIssues: A.lint(),
     boundsScreen,
@@ -610,17 +614,17 @@ export const PROBABILITY_GATE_BLUEPRINT: BlueprintSheet = {
   ],
   parts: [
     {id: 'plinth', mount: 'ground', dimensions: [44, 28, 2.2], purpose: 'Станина селектора вероятностей'},
-    {id: 'hopper', mount: 'plinth', dimensions: [34, 8, 6.0], purpose: 'Распределительный бункер кандидатов'},
-    {id: 'chute-0', mount: 'plinth', dimensions: [4.8, 12, 2.2], purpose: 'Желоб кандидата'},
-    {id: 'selector-pawl', mount: 'hopper', dimensions: [3.4, 3.4, 4.0], purpose: 'Подвижная каретка-защёлка'},
+    {id: 'hopper-bay-2', mount: 'plinth', dimensions: [6.2, 2.2, 9.6], purpose: 'Распределительный бункер кандидатов'},
+    {id: 'chute-0', mount: 'plinth', dimensions: [4.8, 13.7, 1.6], purpose: 'Желоб кандидата'},
+    {id: 'selector-pawl', mount: 'hopper-bay-2', dimensions: [4, 4, 3.4], purpose: 'Подвижная каретка-защёлка'},
   ],
   contacts: [
     {
       id: 'hopper-seat',
-      fromPart: 'hopper',
+      fromPart: 'hopper-bay-2',
       toPart: 'plinth',
-      fromPoint: [0, -8, 3.1],
-      toPoint: [0, -8, 3.1],
+      fromPoint: [0, -12, 3.1],
+      toPoint: [0, -12, 3.1],
       mode: 'seat',
       tolerance: 0.05,
     },
@@ -720,7 +724,7 @@ export function buildProbabilitySelectorGate(frame: number, unitsPerRoom = 6.2):
     });
     // Weighted counterweight column clearly visible in front of its own hopper bay
     A.slab(`weight-${i}`, {x: cx - 1.9, y: -9.8, w: 3.8, d: 3.4, r: 0.45}, 3.1, barH, {
-      tone: isWinner ? 'hi' : 'mid',
+      tone: isWinner && st.locked ? 'hi' : 'mid',
       lit: isWinner && st.locked,
       bevel: 0.14,
       bias: -25 + i,
@@ -752,8 +756,8 @@ export function buildProbabilitySelectorGate(frame: number, unitsPerRoom = 6.2):
   // Winning token block dropping smoothly down the winning chute into output catch tray
   const winX = xs[st.winnerIndex];
   const tokY = lerp(-4.2, 9.6, st.dropProgress);
-  const tokZ = st.dropProgress > 0.75 ? 5.3 : 4.8;
-  A.slab('winner-token', {x: winX - 1.9, y: tokY - 1.5, w: 3.8, d: 3.0, r: 0.55}, tokZ, 2.1, {
+  const tokZ = lerp(4.7, 5.3, clamp01((tokY - 5.6) / 1.5));
+  if (st.locked) A.slab('winner-token', {x: winX - 1.9, y: tokY - 1.5, w: 3.8, d: 3.0, r: 0.55}, tokZ, 2.1, {
     tone: 'hi',
     lit: true,
     bevel: 0.16,
@@ -772,6 +776,7 @@ export function buildProbabilitySelectorGate(frame: number, unitsPerRoom = 6.2):
   return {
     name: 'probability-selector-gate',
     svg,
+    assembly: A,
     partCount: A.parts,
     lintIssues: A.lint(),
     boundsScreen,
@@ -796,23 +801,23 @@ export const EMBEDDING_SPACE_BLUEPRINT: BlueprintSheet = {
   ],
   parts: [
     {id: 'plinth', mount: 'ground', dimensions: [44, 32, 2.2], purpose: 'Координатная плита пространства смыслов'},
-    {id: 'axis-x', mount: 'plinth', dimensions: [38, 1.2, 0.9], purpose: 'Направляющая оси X'},
-    {id: 'axis-y', mount: 'plinth', dimensions: [1.2, 26, 0.9], purpose: 'Направляющая оси Y'},
-    {id: 'probe-carriage', mount: 'axis-x', dimensions: [4.2, 4.2, 2.6], purpose: 'Подвижный указатель вектора'},
+    {id: 'axis-x-bed', mount: 'plinth', dimensions: [38, 1.8, 1.3], purpose: 'Направляющая оси X'},
+    {id: 'axis-y-bed', mount: 'plinth', dimensions: [1.8, 26.4, 1.3], purpose: 'Направляющая оси Y'},
+    {id: 'caliper-x-shoe', mount: 'axis-x-bed', dimensions: [2.2, 2, 1.7], purpose: 'Подвижный указатель вектора'},
   ],
   contacts: [
     {
       id: 'axis-x-seat',
-      fromPart: 'axis-x',
+      fromPart: 'axis-x-bed',
       toPart: 'plinth',
-      fromPoint: [0, -10.5, 3.1],
-      toPoint: [0, -10.5, 3.1],
+      fromPoint: [0, -12.3, 3.1],
+      toPoint: [0, -12.3, 3.1],
       mode: 'seat',
       tolerance: 0.05,
     },
     {
       id: 'axis-y-seat',
-      fromPart: 'axis-y',
+      fromPart: 'axis-y-bed',
       toPart: 'plinth',
       fromPoint: [-18.5, 0, 3.1],
       toPoint: [-18.5, 0, 3.1],
@@ -861,7 +866,7 @@ export function embeddingSpaceState(frameInput: number): EmbeddingSpaceState {
     anticipationShare: 0.03,
     mainFrames: 105,
   });
-  const t = clamp01(move.main);
+  const t = move.travel;
   const start = EMBEDDING_POINTS[6]; // СПАЛ
   const target = EMBEDDING_POINTS[0]; // КОТ
   const probeX = lerp(start.x, target.x, t);
@@ -997,6 +1002,7 @@ export function buildEmbeddingSpaceStage(frame: number, unitsPerRoom = 6.2): Mec
   return {
     name: 'embedding-space-stage',
     svg,
+    assembly: A,
     partCount: A.parts,
     lintIssues: A.lint(),
     boundsScreen,
@@ -1022,15 +1028,15 @@ export const LAYER_STACK_BLUEPRINT: BlueprintSheet = {
   ],
   parts: [
     {id: 'plinth', mount: 'ground', dimensions: [34, 28, 2.2], purpose: 'Основание башни слоёв'},
-    {id: 'deck-0', mount: 'plinth', dimensions: [24, 18, 1.4], purpose: 'Нижний слой обработки'},
-    {id: 'deck-4', mount: 'deck-0', dimensions: [24, 18, 1.4], purpose: 'Верхний слой обработки'},
-    {id: 'residual-bus', mount: 'plinth', dimensions: [2.2, 2.2, 27], purpose: 'Обходная шина (residual stream)'},
+    {id: 'deck-0', mount: 'pedestal', dimensions: [24.8, 18.8, 1.45], purpose: 'Нижний слой обработки'},
+    {id: 'deck-4', mount: 'deck-0', dimensions: [24.8, 18.8, 1.45], purpose: 'Верхний слой обработки'},
+    {id: 'pedestal', mount: 'plinth', dimensions: [12, 8, 2.1], purpose: 'Опора нижней платы'},
   ],
   contacts: [
     {
       id: 'deck-0-seat',
       fromPart: 'deck-0',
-      toPart: 'plinth',
+      toPart: 'pedestal',
       fromPoint: [0, 0, 5.2],
       toPoint: [0, 0, 5.2],
       mode: 'seat',
@@ -1049,15 +1055,8 @@ export interface LayerStackState {
 
 export function layerStackState(frameInput: number): LayerStackState {
   const frame = Math.max(0, Math.min(AI_MECHANISM_FRAMES - 1, frameInput));
-  const ch = evaluateChoreography(frame, 18, 240, {
-    fps: AI_MECHANISM_FPS,
-    anticipationFrames: 10,
-    anticipationShare: 0.02,
-    mainFrames: 210,
-  });
   const travel = clamp01((frame - 28) / 180);
-  const smooth = travel * travel * (3 - 2 * travel);
-  const p = frame < 28 ? clamp01(ch.main * 0.2) : smooth;
+  const p = travel * travel * (3 - 2 * travel);
   const activeLayer = Math.min(4, Math.floor(p * 4.99));
   return {
     frame,
@@ -1082,6 +1081,7 @@ export function buildTransformerLayerStack(frame: number, unitsPerRoom = 6.2): M
   });
   addCornerFeetAndBolts(A, -17, -14, 34, 28, 3.1, 2.0);
 
+  A.slab('pedestal', {x: -6, y: -4, w: 12, d: 8, r: 0.8}, 3.1, 2.1, {tone: 'mid', bias: -60});
   // 4 vertical stainless steel corner guide columns spanning all 5 decks
   const cols: [number, number][] = [
     [-11.2, -8.2],
@@ -1180,6 +1180,7 @@ export function buildTransformerLayerStack(frame: number, unitsPerRoom = 6.2): M
   return {
     name: 'transformer-layer-stack',
     svg,
+    assembly: A,
     partCount: A.parts,
     lintIssues: A.lint(),
     boundsScreen,
@@ -1205,9 +1206,9 @@ export const LOOP_RIG_BLUEPRINT: BlueprintSheet = {
   ],
   parts: [
     {id: 'plinth', mount: 'ground', dimensions: [48, 26, 2.2], purpose: 'Общая станина цикла ответа'},
-    {id: 'context-bed', mount: 'plinth', dimensions: [20, 12, 2.0], purpose: 'Приёмный желоб окна контекста'},
-    {id: 'emitter-turret', mount: 'plinth', dimensions: [11, 12, 7.2], purpose: 'Узел выдачи выбранного токена'},
-    {id: 'return-arch', mount: 'emitter-turret', dimensions: [26, 2.0, 14], purpose: 'Обратная направляющая цикла'},
+    {id: 'context-bed', mount: 'plinth', dimensions: [23, 10.6, 1.8], purpose: 'Приёмный желоб окна контекста'},
+    {id: 'turret-base', mount: 'plinth', dimensions: [12.6, 13.4, 2.6], purpose: 'Узел выдачи выбранного токена'},
+    {id: 'arch-post-r', mount: 'plinth', dimensions: [2.8, 2.8, 13.6], purpose: 'Обратная направляющая цикла'},
   ],
   contacts: [
     {
@@ -1221,7 +1222,7 @@ export const LOOP_RIG_BLUEPRINT: BlueprintSheet = {
     },
     {
       id: 'emitter-seat',
-      fromPart: 'emitter-turret',
+      fromPart: 'turret-base',
       toPart: 'plinth',
       fromPoint: [14, -2, 3.1],
       toPoint: [14, -2, 3.1],
@@ -1232,7 +1233,14 @@ export const LOOP_RIG_BLUEPRINT: BlueprintSheet = {
   simplificationLimit: 'Один полный возврат нового токена в следующий слот контекста.',
 };
 
+const SOCKET_X = -1.8;
+const SOCKET_Y = 3.8;
+const SOCKET_TOP = 4.9 + 0.55;
+
 export interface LoopRigState {
+  tokX: number;
+  tokY: number;
+  tokZ: number;
   frame: number;
   loopProgress: number; // 0..1 exit turret → arch apex → land in slot #5
   cycleCount: number;
@@ -1241,20 +1249,35 @@ export interface LoopRigState {
 
 export function loopRigState(frameInput: number): LoopRigState {
   const frame = Math.max(0, Math.min(AI_MECHANISM_FRAMES - 1, frameInput));
-  const ch = evaluateChoreography(frame, 24, 190, {
-    fps: AI_MECHANISM_FPS,
-    anticipationFrames: 12,
-    anticipationShare: 0.03,
-    mainFrames: 155,
-  });
   const travel = clamp01((frame - 36) / 160);
-  const smooth = travel * travel * (3 - 2 * travel);
-  const p = frame < 36 ? clamp01(ch.main * 0.15) : smooth;
+  const p = travel * travel * (3 - 2 * travel);
+  // Travelling coral token moving smoothly along the closed return arc from emitter → slot #5
+  const u = p;
+  let tokX: number;
+  let tokY: number;
+  let tokZ: number;
+  if (u < 0.25) {
+    const k = u / 0.25;
+    tokX = 14.8;
+    tokY = lerp(0.5, -9.6, k);
+    tokZ = lerp(12.2, 17.8, k);
+  } else if (u < 0.75) {
+    const k = (u - 0.25) / 0.5;
+    tokX = lerp(14.8, SOCKET_X, k);
+    tokY = -9.6;
+    tokZ = 17.8 + Math.sin(k * Math.PI) * 5.0;
+  } else {
+    const k = (u - 0.75) / 0.25;
+    tokX = SOCKET_X;
+    tokY = lerp(-9.6, SOCKET_Y, k);
+    tokZ = lerp(17.8, SOCKET_TOP, k);
+  }
+  const seated = Math.hypot(tokX - SOCKET_X, tokY - SOCKET_Y, tokZ - SOCKET_TOP) < 1e-8;
   return {
-    frame,
+    frame, tokX, tokY, tokZ,
     loopProgress: p,
-    cycleCount: p >= 0.96 ? 2 : 1,
-    seated: p >= 0.96,
+    cycleCount: seated ? 2 : 1,
+    seated,
   };
 }
 
@@ -1284,7 +1307,7 @@ export function buildAutoregressiveLoopRig(frame: number, unitsPerRoom = 6.2): M
   A.slab('bed-rail-f', {x: -21.5, y: 8.4, w: 23.0, d: 1.1, r: 0.35}, 4.9, 1.5, {tone: 'lo', bevel: 0.08, bias: -15});
 
   // 4 prior token blocks already seated inside the intake track
-  const slotXs = [-19.4, -15.0, -10.6, -6.2, -1.8];
+  const slotXs = [-19.4, -15.0, -10.6, -6.2, SOCKET_X];
   for (let i = 0; i < 4; i++) {
     A.slab(`prior-tok-${i}`, {x: slotXs[i] - 1.55, y: 1.3, w: 3.1, d: 5.0, r: 0.5}, 4.9, 2.8, {
       tone: 'mid',
@@ -1294,7 +1317,7 @@ export function buildAutoregressiveLoopRig(frame: number, unitsPerRoom = 6.2): M
     A.cyl(`prior-pip-${i}`, slotXs[i], 3.8, 0.55, 7.7, 0.5, {tone: 'hi', bevel: 0.06, bias: -30 + i});
   }
   // Empty slot #5 collar frame awaiting the returning coral token
-  A.slab('target-socket', {x: slotXs[4] - 1.75, y: 1.0, w: 3.5, d: 5.6, r: 0.45}, 4.9, 0.55, {
+  A.slab('target-socket', {x: slotXs[4] - 1.75, y: SOCKET_Y - 2.8, w: 3.5, d: 5.6, r: 0.45}, 4.9, 0.55, {
     tone: 'hi',
     bevel: 0.08,
     bias: -28,
@@ -1347,27 +1370,7 @@ export function buildAutoregressiveLoopRig(frame: number, unitsPerRoom = 6.2): M
     bias: -45,
   });
 
-  // Travelling coral token moving smoothly along the closed return arc from emitter → slot #5
-  const u = st.loopProgress;
-  let tokX: number;
-  let tokY: number;
-  let tokZ: number;
-  if (u < 0.25) {
-    const k = u / 0.25;
-    tokX = 14.8;
-    tokY = lerp(0.5, -9.6, k);
-    tokZ = lerp(12.2, 17.8, k);
-  } else if (u < 0.75) {
-    const k = (u - 0.25) / 0.5;
-    tokX = lerp(14.8, -1.8, k);
-    tokY = -9.6;
-    tokZ = 17.8 + Math.sin(k * Math.PI) * 5.0;
-  } else {
-    const k = (u - 0.75) / 0.25;
-    tokX = -1.8;
-    tokY = lerp(-9.6, 3.8, k);
-    tokZ = lerp(17.8, 5.5, k);
-  }
+  const {tokX, tokY, tokZ} = st;
   A.slab('loop-token', {x: tokX - 1.6, y: tokY - 2.3, w: 3.2, d: 4.6, r: 0.52}, tokZ, 2.8, {
     tone: 'hi',
     lit: true,
@@ -1393,6 +1396,7 @@ export function buildAutoregressiveLoopRig(frame: number, unitsPerRoom = 6.2): M
   return {
     name: 'autoregressive-loop-rig',
     svg,
+    assembly: A,
     partCount: A.parts,
     lintIssues: A.lint(),
     boundsScreen,
@@ -1414,6 +1418,34 @@ export const ALL_AI_BLUEPRINTS: readonly BlueprintSheet[] = [
   LOOP_RIG_BLUEPRINT,
 ];
 
+// Read back the prisms that produced the SVG, including the actual mount faces.
+// The moving blade has a world-space witness only at the first full stroke.
+export function assertAiBlueprintPose(bp: BlueprintSheet, assembly: Assembly, frame: number) {
+  const part = (id: string) => {
+    const name = assembly.name + '.' + id;
+    const solid = assembly.R.solids.find((p: {name: string}) => p.name === name);
+    if (!solid || solid.kind !== 'prism') throw Error(bp.objectId + ': missing slab ' + name);
+    return solid;
+  };
+  for (const spec of bp.parts) {
+    const body = part(spec.id);
+    const span = (axis: number) => {
+      const values = body.poly.map((p: number[]) => p[axis]);
+      return Math.max(...values) - Math.min(...values);
+    };
+    const dimensions = [span(0), span(1), body.s1 - body.s0];
+    if (dimensions.some((n, i) => !Number.isFinite(n) || Math.abs(n - spec.dimensions[i]) > 1e-6))
+      throw Error(bp.objectId + ': slab dimensions differ for ' + spec.id);
+  }
+  for (const c of bp.contacts) {
+    if (c.id === 'cutter-blade-seat' && frame !== 96) continue;
+    const gap = Math.max(Math.abs(geometry.sdf(part(c.fromPart), c.fromPoint)),
+      Math.abs(geometry.sdf(part(c.toPart), c.toPoint)));
+    if (!Number.isFinite(gap) || gap > (c.tolerance ?? 0.05))
+      throw Error(bp.objectId + ': contact ' + c.id + ' misses its surface by ' + gap);
+  }
+}
+
 /** Runs contact & invariant validation across all 7 reusable AI/LLM mechanisms. */
 export function assertAllAiMechanisms() {
   for (const bp of ALL_AI_BLUEPRINTS) {
@@ -1429,12 +1461,14 @@ export function assertAllAiMechanisms() {
     buildAutoregressiveLoopRig,
   ];
   const results = [];
-  for (const fn of builders) {
-    for (const f of [0, 90, 180, 270]) {
+  for (const [index, fn] of builders.entries()) {
+    for (const f of [0, 90, 96, 180, 190, 196, 270, 299]) {
       const res = fn(f);
-      if (res.partCount < 25) {
-        throw new Error(`${res.name} has too few parts (${res.partCount} < 25)`);
+      assertAiBlueprintPose(ALL_AI_BLUEPRINTS[index], res.assembly, f);
+      if (res.partCount < PART_NORM.mechanism) {
+        throw new Error(`${res.name} has too few parts (${res.partCount} < 30)`);
       }
+      if (res.lintIssues.length) throw Error(res.name + ' frame ' + f + ': ' + res.lintIssues.join('; '));
       if (!res.boundsScreen.every(Number.isFinite)) {
         throw new Error(`${res.name} produced non-finite bounds at frame ${f}`);
       }

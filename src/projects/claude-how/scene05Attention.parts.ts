@@ -137,7 +137,7 @@ export const SCENE05_BLUEPRINT: BlueprintSheet = {
 };
 
 export interface AttentionBridgeState {
-  phase: 'anticipation' | 'action' | 'hold';
+  phase: 'idle' | 'anticipation' | 'action' | 'settle' | 'hold';
   sweepProgress: number; // 0 = neutral uniform, 1 = locked softmax weights
   prismAngleRad: number; // yaw around vertical axis (screen-plane pointing toward weighted centroid)
   weights: number[]; // always sums to 1.000
@@ -183,7 +183,7 @@ export function attentionBridgeState(frame: number): AttentionBridgeState {
   }
 
   return {
-    phase: choreo.phase === 'hold' ? 'hold' : choreo.phase === 'action' ? 'action' : 'anticipation',
+    phase: choreo.phase,
     sweepProgress: Math.max(0, Math.min(1, choreo.main)),
     prismAngleRad,
     weights,

@@ -1,3 +1,6 @@
+import {attentionCopy, MOTION, numberStyle, safeFrame} from '../src/projects/claude-how/scenes/attention.motion';
+import {COLORS, contrastRatio} from '../src/theme/tokens';
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -53,9 +56,27 @@ test('claude-how Scene 5 motion is deterministic with anticipation -> action -> 
   const sAnt = attentionBridgeState(28);
   const sAct = attentionBridgeState(90);
   const sHold = attentionBridgeState(260);
-  assert.equal(s0.phase, 'anticipation');
+  assert.equal(s0.phase, 'idle');
+  assert.equal(attentionBridgeState(159).phase, 'action');
+  assert.equal(attentionBridgeState(160).phase, 'settle');
+  assert.equal(attentionBridgeState(192).phase, 'settle');
+  assert.equal(attentionBridgeState(193).phase, 'hold');
   assert.equal(sAnt.phase, 'anticipation');
   assert.equal(sAct.phase, 'action');
   assert.equal(sHold.phase, 'hold');
   assert.deepEqual(attentionBridgeState(90).weights, sAct.weights);
+});
+
+test('phone labels and all three caption pages respect safe area, reading time and contrast', () => {
+  assert.ok(numberStyle.fontSize >= 32 && contrastRatio(numberStyle.fill, COLORS.bg) >= 4.5);
+  for(const [i,page] of attentionCopy.entries()) {
+    assert.ok((attentionCopy[i+1]?.from ?? SCENE05_DURATION_FRAMES)-page.from >= 90);
+  }
+  for(const f of [0,95,96,159,160,191,192,193,299]){
+    const {plates}=MOTION[0].pose(f);
+    assert.equal(plates?.length,13);
+    for(const p of plates ?? []) {
+      assert.ok(p.x>=safeFrame.x0 && p.y>=safeFrame.y0 && p.x+p.w<=safeFrame.x1 && p.y+p.h<=safeFrame.y1, p.name);
+    }
+  }
 });

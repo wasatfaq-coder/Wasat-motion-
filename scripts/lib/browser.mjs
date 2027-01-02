@@ -48,5 +48,13 @@ export const findBrowser = ({env=process.env,cwd=process.cwd(),platform=process.
       }
     }
   }
+  const names = platform === 'win32' ? ['chrome.exe','chromium.exe'] :
+    ['google-chrome','google-chrome-stable','chromium','chromium-browser','chrome-headless-shell'];
+  for (const dir of (env.PATH ?? '').split(path.delimiter).filter(Boolean)) {
+    for (const name of names) {
+      const file = path.resolve(cwd,dir,name);
+      if (executable(file)) return file;
+    }
+  }
   return null;
 };

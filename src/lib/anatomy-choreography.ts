@@ -74,13 +74,15 @@ export function evaluateChoreography(
   const ant = local > 0 && local < antFrames ? anticipate(antSec, antDurSec, antShare) : 0;
 
   const mainLocal = local - antFrames;
-  const mainSec = mainFrames / fps;
+  // mainFrames sets the duration, not just a cutoff on a fixed-speed spring.
+  // Six time constants give a soft approach. Normalize the small residual at the stop.
+  const springDuration = 6 / Math.sqrt(SPRING_MECHANICAL.stiffness / SPRING_MECHANICAL.mass);
   const main =
     mainLocal <= 0
       ? 0
       : mainLocal >= mainFrames
         ? 1
-        : clamp01(spring(mainLocal / fps, SPRING_MECHANICAL) / spring(mainSec, SPRING_MECHANICAL));
+        : clamp01(spring((mainLocal / mainFrames) * springDuration, SPRING_MECHANICAL) / spring(springDuration, SPRING_MECHANICAL));
 
   const ftStart = antFrames + Math.round(mainFrames * 0.55);
   const ft =

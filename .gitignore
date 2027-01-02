@@ -16,3 +16,8 @@ graphify-out/
 
 # Temporary dev-only blueprints/reference photos for Blueprint Sheet measuring (never imported into src/ or public/)
 .refs-tmp/
+
+# Remotion CLI bundle
+/build/
+
+.venv-modeling/

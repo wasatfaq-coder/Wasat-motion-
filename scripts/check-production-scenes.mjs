@@ -70,13 +70,26 @@ if(process.argv.includes('--selftest')){
  const register=load(path.join(t.content,'visual-register.json'));
  const result=productionStagingProblems(load(path.join(t.content,'production-scenes.json')),{
   scope,timeline,register,script:timeline?load(path.join(t.content,'script.json')):undefined,explanationSelectionRequired:register?.explanationSelection?.required===true});
+ if(register?.modelingStack!==undefined){
+  const {modelingEvidenceProblems}=await import('./lib/modeling-evidence.mjs');
+  result.push(...await modelingEvidenceProblems({register,timeline,manifest:load(path.join(t.content,'production-scenes.json')),slug:t.slug}));
+ }
  if(timeline && (register?.productionFlowVersion!==undefined || register?.kinematics?.required===true)){
   const {mechanicalProblems}=await import('./lib/mechanical-joints.mjs');
   result.push(...await mechanicalProblems({register,timeline,slug:t.slug,manifest:load(path.join(t.content,'production-scenes.json'))}));
  }
  {
   const {validateSchematicHonesty}=await import('./lib/craft-gate.mjs');
-  result.push(...validateSchematicHonesty(register,{manifest:load(path.join(t.content,'production-scenes.json'))}));
+  // During staging the model can still be planned. The timed check needs its file.
+  const modelExists = file => {
+   try {
+    const dir=fs.realpathSync(path.resolve('src','projects',t.slug));
+    const model=fs.realpathSync(path.resolve(dir,file));
+    return model.startsWith(dir+path.sep) && fs.statSync(model).isFile();
+   } catch { return false; }
+  };
+  result.push(...validateSchematicHonesty(register,{manifest:load(path.join(t.content,'production-scenes.json')),
+    modelExists:timeline && register?.productionFlowVersion!==undefined ? modelExists : null}));
  }
  if(timeline && register?.extendedQA?.required===true){
   try{

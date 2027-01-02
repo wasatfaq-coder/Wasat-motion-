@@ -172,7 +172,7 @@ async function main(args) {
   let browser,serveUrl;
   try {
     serveUrl = await bundle({entryPoint:entry,onProgress:()=>{}});
-    browser = await openBrowser('chrome',{browserExecutable:process.env.REMOTION_BROWSER_EXECUTABLE || findBrowser()});
+    browser = await openBrowser('chrome',{browserExecutable:findBrowser()});
     const comp = await selectComposition({serveUrl,id:manifest.composition,puppeteerInstance:browser});
     validatePreproductionManifest(manifest,comp);
     await mkdir(join(dir,'stills'));

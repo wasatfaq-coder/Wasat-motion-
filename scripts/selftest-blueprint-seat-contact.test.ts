@@ -259,3 +259,12 @@ test('ordered production craft trajectory uses screw lead from the registered cr
     assert.match(bad.issues.join('\n'),/screw fails declared lead/);
   }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+import {contactTrajectory as attentionProof, stateSweep as attentionSweep, motion as attentionMotion} from './fixtures/attention-slide.parts';
+
+test('documented AI adapter follows both carriage and emitter across the powered stroke',()=>{
+  const report=verifyBlueprintContactTrajectory(attentionProof.slide,196,attentionSweep.slide,attentionMotion);
+  assert.deepEqual(report.issues,[]);
+  assert.equal(report.status,'pass');
+  assert.equal(report.checkedFrames,196);
+});

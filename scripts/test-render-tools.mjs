@@ -16,10 +16,7 @@ import {seekProofSchedule,assertDistinctSeekStates} from './lib/spatial-seek-pro
 import {checkSpatialVideo} from '../experiments/render-tools/check-spatial-video.mjs';
 import {checkGridVideo,checkGridPixels} from '../experiments/render-tools/check-grid.mjs';
 
-const rawExecutable = findBrowser() ?? (process.env.PATH ?? '').split(path.delimiter)
- .map(d=>path.join(d,'google-chrome')).find(file=>{
-  try {fs.accessSync(file,fs.constants.X_OK);return true;} catch {return false;}
- });
+const rawExecutable = findBrowser();
 assert.ok(rawExecutable,'Real Chromium required: run the existing render doctor first');
 const executable=fs.realpathSync(rawExecutable);
 const chromeMode=/headless[-_]shell/.test(path.basename(executable))?'headless-shell':'chrome-for-testing';

@@ -126,6 +126,12 @@ try {
     assert.notEqual(rejected.status,0);
     assert.match(rejected.stderr,/canonical topic composition, content and timeline/);
   }
+  const rootBefore=fs.readFileSync(path.join(tmp,'src/Root.tsx'),'utf8');
+  const collision=cmd('scripts/new-topic.mjs','scales-part01','Проверка','--format','how');
+  assert.notEqual(collision.status,0);
+  assert.match(collision.stderr,/ScalesPart01/);
+  assert.equal(fs.readFileSync(path.join(tmp,'src/Root.tsx'),'utf8'),rootBefore);
+  for(const base of ['projects','src/projects','public'])assert.ok(!fs.existsSync(path.join(tmp,base,'scales-part01')));
   assert.equal(cmd('scripts/new-topic.mjs','direct','Каркас без согласования','--format','how').status,0);
   const blocked=cmd('scripts/master.mjs','--topic','direct');
   assert.notEqual(blocked.status,0);

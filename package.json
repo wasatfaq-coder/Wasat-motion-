@@ -31,6 +31,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
     "@react-three/fiber": "9.8.2",
     "@remotion/eslint-config-flat": "4.0.549",
     "@remotion/three": "4.0.549",
@@ -38,6 +39,7 @@
     "@types/react-dom": "19.3.0",
     "@types/three": "0.188.0",
     "@types/web": "0.0.166",
+    "esbuild": "0.28.1",
     "eslint": "10.16.0",
     "prettier": "3.8.1",
     "three": "0.188.0",
@@ -55,7 +57,8 @@
     "review:roles": "node scripts/review-independent-role.mjs",
     "review:animatic": "node scripts/review-anatomy-animatic.mjs",
     "lines": "node scripts/lines-check.mjs",
-    "check:kit": "node --import tsx --test --test-skip-pattern=170-second scripts/selftest-stage5-prep.test.ts scripts/selftest-stage5-mechanisms.test.ts scripts/selftest-event-coverage.test.ts scripts/selftest-event-partitions.test.ts scripts/selftest-wave1-qa-choreography.test.ts scripts/selftest-craft-upgrade.test.ts scripts/selftest-blueprint-seat-contact.test.ts scripts/selftest-audit-completeness.mjs scripts/selftest-event-sfx-proposals.mjs scripts/selftest-independent-role-review.mjs",
+    "check:ai-frames": "node scripts/check-ai-frames.mjs",
+    "check:kit": "node --import tsx --test --test-skip-pattern=170-second scripts/selftest-stage5-prep.test.ts scripts/selftest-stage5-mechanisms.test.ts scripts/selftest-event-coverage.test.ts scripts/selftest-event-partitions.test.ts scripts/selftest-wave1-qa-choreography.test.ts scripts/selftest-craft-upgrade.test.ts scripts/selftest-claude-how.test.ts scripts/selftest-blueprint-seat-contact.test.ts scripts/selftest-audit-completeness.mjs scripts/selftest-event-sfx-proposals.mjs scripts/selftest-independent-role-review.mjs",
     "test": "node scripts/run-audit-suite.mjs full",
     "style": "node scripts/style-check.mjs",
     "art:core": "node scripts/selftest-art-core.mjs && node scripts/selftest-catalog-art.mjs && node scripts/style-check.mjs",
@@ -86,7 +89,16 @@
     "test:explorer": "node scripts/selftest-explorer.mjs",
     "review:phone-audio": "node scripts/check-phone-audio-review.mjs",
     "test:render-tools": "tsc -p experiments/drive-depth && tsc -p experiments/render-tools && node --import tsx --test experiments/render-tools/selftest.ts experiments/render-tools/check-grid.test.mjs experiments/render-tools/spatial-director.test.ts experiments/render-tools/check-spatial-video.test.mjs",
-    "test:render-tools:live": "node scripts/test-render-tools.mjs"
+    "test:render-tools:live": "node scripts/test-render-tools.mjs && npm run check:ai-frames",
+    "model:doctor": "node scripts/modeling-doctor.mjs",
+    "model:build": "node experiments/modeling-stack/stack.mjs build",
+    "model:verify": "node experiments/modeling-stack/stack.mjs verify",
+    "test:modeling-stack": "node --test scripts/selftest-modeling-stack.mjs",
+    "test:modeling-stack:live": "node scripts/test-modeling-stack-live.mjs",
+    "model:control": "node scripts/run-modeling-control.mjs",
+    "test:modeling-direction": "node --test scripts/selftest-modeling-direction.mjs",
+    "test:modeling-direction:live": "node scripts/render-modeling-control.mjs",
+    "model:control:verify": "node scripts/verify-modeling-control-media.mjs"
   },
   "allowScripts": {
     "esbuild": false

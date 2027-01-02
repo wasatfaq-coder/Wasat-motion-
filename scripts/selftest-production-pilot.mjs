@@ -63,6 +63,10 @@ try {
   reject(x=>x.witness.action.frame=x.witness.result.frame,/ordered pilot/);
   const changed=structuredClone(p); changed.scene.result='A different visible ending';
   assert.notEqual(pilotSourceFingerprint(changed),identity.sourceSha256);
+  const plan=pilotScene({slug,working,script,register,id:scene});
+  for (const edit of [{mechanism:'other'},{geometryVersion:2},{model:'new.parts.ts'}]) {
+    assert.notEqual(pilotSourceFingerprint({...plan,...edit}),identity.sourceSha256);
+  }
   assert.match(productionPilotProblems(changed,report,evidence).join(),/changed since/);
   assert.match(productionPilotProblems(p,report,{...evidence,width:640}).join(),/360×640/);
   clip(frozen,'color=c=gray:s=360x640:r=30:d=4','sine=f=430:r=48000:d=4');

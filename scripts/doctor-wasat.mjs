@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {resolveShortPlatform} from './lib/short-platforms.mjs';
 import {findBrowser} from './lib/browser.mjs';
 
 const require=createRequire(import.meta.url);
@@ -14,9 +15,13 @@ const checkTool=cmd=>spawnSync(cmd,['-version'],{stdio:'ignore',timeout:5000}).s
 const message=error=>String(error?.message??error).trim().split('\n')[0].slice(0,250);
 const cfr='60/1',count=6,dimensions={width:180,height:320};
 const blocked=(phase,reason)=>({status:'blocked',phase,reason});
-const pathChrome=()=> (process.env.PATH??'').split(path.delimiter).filter(Boolean).map(d=>path.join(d,'google-chrome')).find(file=>{
- try{fs.accessSync(file,fs.constants.X_OK);return true;}catch{return false;}
-});
+function platformStatus(){
+ try{
+  const {ageDays,maxAgeDays,recheckOn}=resolveShortPlatform('both').freshness;
+  const daysLeft=maxAgeDays-ageDays;
+  return {status:daysLeft<=7?'recheck-soon':'fresh',daysLeft,recheckOn};
+ }catch(e){return {status:'blocked',reason:message(e)};}
+}
 function tooling(){
  let dependencies=false;
  try{require.resolve('remotion');require.resolve('tsx');dependencies=true;}catch{}
@@ -25,7 +30,7 @@ function tooling(){
  try{os.networkInterfaces();}catch{localServerProbe=false;}
  const provider=process.env.WASAT_AGENT_PROVIDER??'host';
  const claude=provider==='claude'?spawnSync('claude',['--version'],{stdio:'ignore',timeout:5000}).status===0:null;
- return {node:process.version,dependencies,ffmpeg,ffprobe,localServerProbe,provider,claude,
+ return {platformProfiles:platformStatus(),node:process.version,dependencies,ffmpeg,ffprobe,localServerProbe,provider,claude,
   stagingToolsReady:dependencies,
   renderPreflight:dependencies&&localServerProbe?'browser-and-render-still-unverified':'blocked-in-this-environment',
   mediaReviewPreflight:ffmpeg&&ffprobe?'requires-actual-mp4-and-separate-reviewer':'media-tools-missing',
@@ -56,7 +61,7 @@ async function smoke(state,browserArg){
  let phase='browser';
  let working,browser;
  try{
-  const executable=browserArg??process.env.WASAT_CHROME??process.env.REMOTION_BROWSER_EXECUTABLE??findBrowser()??pathChrome();
+  const executable=browserArg??findBrowser();
   if(!executable) return blocked(phase,'no installed browser known; pass --browser PATH or WASAT_CHROME');
   const resolved=fs.realpathSync(executable);
   fs.accessSync(resolved,fs.constants.X_OK);
@@ -90,22 +95,30 @@ async function smoke(state,browserArg){
  }
 }
 function parseArgs(args){
- let smoke=false,browser;
+ let smoke=false,modeling=false,browser;
  for(let i=0;i<args.length;i++){
   const name=args[i];
   if(name==='--smoke'&&!smoke){smoke=true;continue;}
+  if(name==='--modeling'&&!modeling){modeling=true;continue;}
   if(name==='--browser'&&!browser&&args[i+1]&&!args[i+1].startsWith('--')){browser=args[++i];continue;}
-  throw new Error('usage: npm run doctor:wasat -- [--smoke [--browser PATH]]');
+  throw new Error('usage: npm run doctor:wasat -- [--smoke [--browser PATH]] [--modeling]');
  }
  if(browser&&!smoke)throw new Error('--browser is only used with --smoke');
- return {smoke,browser};
+ return {smoke,browser,modeling};
 }
 async function main(){
  const state=tooling();
+ if(process.env.GITHUB_ACTIONS==='true'&&state.platformProfiles.status!=='fresh')
+  console.warn('::warning::Review official short platform limits. '+(state.platformProfiles.reason??state.platformProfiles.recheckOn));
  let args;
  try{args=parseArgs(options);}catch(error){
   console.log(JSON.stringify({...state,renderSmoke:blocked('arguments',message(error))},null,2));
   process.exitCode=2;return;
+ }
+ if(args.modeling){
+  try{const {doctor}=await import('./modeling-doctor.mjs');state.modeling=await doctor();}
+  catch(error){state.modeling=blocked('modeling',message(error));}
+  if(state.modeling.status!=='available')process.exitCode=1;
  }
  if(args.smoke){
   state.renderSmoke=await smoke(state,args.browser);

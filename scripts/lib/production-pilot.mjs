@@ -10,16 +10,18 @@ const stable = value => Array.isArray(value) ? value.map(stable) :
 const normalize = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/ё/g, 'е')
   .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
-export const pilotSourceFingerprint = ({slug, scene, scriptScene, mode, geometryMode}) =>
+export const pilotSourceFingerprint = ({slug, scene, scriptScene, mode, geometryMode, mechanism, model, geometryVersion}) =>
   createHash('sha256').update(JSON.stringify(stable({
-    schema: 1, slug, mode, geometryMode, scene, scriptScene: mode === 'voiced' ? scriptScene : null,
+    schema: 2, slug, mode, geometryMode, mechanism, model, geometryVersion, scene, scriptScene: mode === 'voiced' ? scriptScene : null,
   }))).digest('hex');
 
 export const pilotScene = ({slug, working, script, register, id, timeline}) => {
   const planned = (working?.scenes ?? []).filter?.(s => s?.id === id) ?? [];
   const spoken = (script?.scenes ?? []).filter?.(s => s?.id === id) ?? [];
   const mode = timeline?.audioMode ?? script?.audioMode;
-  return {slug, mode, scriptMode:script?.audioMode,
+  const record=register?.scenes?.[id];
+  const craft=register?.mechanisms?.[record?.mechanism]?.craft;
+  return {slug, mode, model:craft?.model, geometryVersion:record?.geometryVersion, scriptMode:script?.audioMode,
     scene: planned.length === 1 ? planned[0] : null, scriptScene: spoken.length === 1 ? spoken[0] : null,
     geometryMode: register?.scenes?.[id]?.mode ?? null, mechanism: register?.scenes?.[id]?.mechanism};
 };

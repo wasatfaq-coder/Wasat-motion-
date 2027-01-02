@@ -9,18 +9,24 @@
 - **Жёсткий запрет:** файлы из `.refs-tmp/` **никогда** не импортируются в `src/`, не копируются в `public/` и не попадают в финальный MP4. Они нужны только для обмера и визуальной сверки рядом с рендером `360×640`.
 
 ## 2. Обязательные поля Blueprint Sheet
-Хранится в `projects/<slug>/content/blueprints/<object-id>.json` (или экспортируется как `BlueprintSheet` из `src/lib/blueprint-sheet.ts`):
+Хранится в `projects/<slug>/content/blueprints/<object-id>.blueprint.json` (или экспортируется как `BlueprintSheet` из `src/lib/blueprint-sheet.ts`):
 
 - `objectId`, `kind`: `'real' | 'mechanism'`
 - `units`: `'kit'` (единицы комнаты `Assembly`)
 - `bounds`: `{ width, depth, height }` — габариты в единицах модели
 - `sources`: минимум 1 источник (для `real` — минимум 2 ракурса из фото/чертежей/teardown)
-- `parts`: массив `{ id, mount, dimensions: [w, d, h], purpose }` — ровно одна база с `mount: 'ground'`
+- `parts`: массив `{ id, mount, dimensions: [w, d, h], purpose }` — хотя бы одна опора с `mount: 'ground'`
 - `contacts`: массив `{ id, fromPart, toPart, fromPoint: [x,y,z], toPoint: [x,y,z], tolerance, mode }`
   - `mode`: `'seat' | 'slide' | 'hinge' | 'pin' | 'flow'`
   - Все координаты берутся из **единых констант** (не дублируй числа руками в двух местах!).
 
 ## 3. Проверка
 - В коде: `assertBlueprintContacts(sheet)` (`src/lib/blueprint-sheet.ts`) проверяет, что зазор между `fromPoint` и `toPoint` не превышает `tolerance` (по умолчанию `0.25` ед.).
-- В гейте: `validateBlueprintSheet(sheet)` (`scripts/lib/craft-gate.mjs`) проверяет наличие опор, `ground`-станины, ракурсов и отсутствие ссылок на `.refs-tmp/` в исходниках.
+- В гейте: `validateBlueprintSheetJson(sheet)` (`scripts/lib/craft-gate.mjs`) проверяет наличие опор, `ground`-станины, ракурсов и отсутствие ссылок на `.refs-tmp/` в исходниках.
 - Визуально: после сборки сцены отрендери `360×640` и **`4×` кроп** самого важного стыка — глазами проверь, что деталь опирается, а не висит или врезается.
+
+## Проверка из терминала
+
+`node scripts/blueprint-check.mjs --topic SLUG` ищет файлы с окончанием `.blueprint.json` в каталоге контента. Для придуманного механизма достаточно одного проектного вида с доступной спецификацией. Для реального объекта нужны как минимум два разных ракурса.
+
+`node scripts/blueprint-check.mjs --ai-kit` дополнительно сравнивает имена и размеры объявленных плит с геометрией семи сборок и сверяет точки контактов с поверхностями на контрольных кадрах. Для [авторской модели](ai-mechanisms.md#подключение-к-своей-теме) есть отдельный режим `--topic SLUG --trajectory`. Пустой набор листов или пустой таймлайн в соответствующем режиме даёт код 2. Сцена без механизма в непустом таймлайне может законно обходиться без проверки траектории.

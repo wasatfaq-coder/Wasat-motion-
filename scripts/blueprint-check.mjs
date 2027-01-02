@@ -25,13 +25,18 @@ const aiKit = args.includes('--ai-kit');
 const topicIdx = args.indexOf('--topic');
 const topic = topicIdx >= 0 ? args[topicIdx + 1] : null;
 
+if (topicIdx >= 0 && (!topic || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(topic) ||
+    !fs.existsSync(path.join('projects',topic,'content','visual-register.json')))) {
+  throw Error('blueprint-check: expected an existing --topic SLUG');
+}
 if(args.includes('--trajectory')){
   if(!topic||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(topic))throw Error('--trajectory requires a valid --topic');
   const content=path.join('projects',topic,'content');
   const {inspectCraftTrajectory}=await import('./lib/craft-trajectory.mjs');
   const read=file=>JSON.parse(fs.readFileSync(file,'utf8'));
-  const r=await inspectCraftTrajectory(process.cwd(),topic,read(path.join(content,'visual-register.json')),
-    read(path.join('src','projects',topic,'data','timeline.json')),content);
+  const timeline=read(path.join('src','projects',topic,'data','timeline.json'));
+  if(!timeline?.scenes?.length){console.error('craft trajectory: no timeline scenes to check');process.exit(2);}
+  const r=await inspectCraftTrajectory(process.cwd(),topic,read(path.join(content,'visual-register.json')),timeline,content);
   if(r.issues.length){for(const issue of r.issues)console.error('ERROR '+issue);process.exit(1);}
   console.log(r.reports.length
     ? 'craft trajectory: '+r.reports.reduce((n,x)=>n+x.checkedFrames,0)+' rebuilt frames checked; not a rendered-pixel or universal collision proof'
@@ -71,6 +76,7 @@ for (const file of files) {
 
 if (aiKit || (!topic && files.length === 0)) {
   const mod = await tsImport(new URL('../src/lib/ai-mechanisms.ts', import.meta.url).href, import.meta.url);
+  mod.assertAllAiMechanisms();
   const sheets = mod.ALL_AI_BLUEPRINTS ?? [];
   for (const sheet of sheets) {
     const issues = validateBlueprintSheetJson(sheet);
@@ -79,9 +85,9 @@ if (aiKit || (!topic && files.length === 0)) {
   }
 }
 
-if (checked === 0) {
+if (checked === 0 && !errors.length) {
   console.log('blueprint-check: нет файлов *.blueprint.json для проверки (добавьте файл или укажите --ai-kit).');
-  process.exit(0);
+  process.exit(2);
 }
 
 if (errors.length > 0) {

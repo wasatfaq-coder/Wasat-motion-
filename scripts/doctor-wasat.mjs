@@ -95,15 +95,16 @@ async function smoke(state,browserArg){
  }
 }
 function parseArgs(args){
- let smoke=false,browser;
+ let smoke=false,modeling=false,browser;
  for(let i=0;i<args.length;i++){
   const name=args[i];
   if(name==='--smoke'&&!smoke){smoke=true;continue;}
+  if(name==='--modeling'&&!modeling){modeling=true;continue;}
   if(name==='--browser'&&!browser&&args[i+1]&&!args[i+1].startsWith('--')){browser=args[++i];continue;}
-  throw new Error('usage: npm run doctor:wasat -- [--smoke [--browser PATH]]');
+  throw new Error('usage: npm run doctor:wasat -- [--smoke [--browser PATH]] [--modeling]');
  }
  if(browser&&!smoke)throw new Error('--browser is only used with --smoke');
- return {smoke,browser};
+ return {smoke,browser,modeling};
 }
 async function main(){
  const state=tooling();
@@ -113,6 +114,11 @@ async function main(){
  try{args=parseArgs(options);}catch(error){
   console.log(JSON.stringify({...state,renderSmoke:blocked('arguments',message(error))},null,2));
   process.exitCode=2;return;
+ }
+ if(args.modeling){
+  try{const {doctor}=await import('./modeling-doctor.mjs');state.modeling=await doctor();}
+  catch(error){state.modeling=blocked('modeling',message(error));}
+  if(state.modeling.status!=='available')process.exitCode=1;
  }
  if(args.smoke){
   state.renderSmoke=await smoke(state,args.browser);

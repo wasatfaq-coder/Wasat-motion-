@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "units": "mm",
+  "parts": [
+    {"id":"bed","shape":"box","size":[90,72,6],"center":[0,0,-3],"material":"paper"},
+    {"id":"left-rail","shape":"box","size":[80,5,9],"center":[0,15,4.5],"material":"steel"},
+    {"id":"right-rail","shape":"box","size":[80,5,9],"center":[0,-15,4.5],"material":"steel"},
+    {"id":"slider","shape":"box","size":[18,18,8],"center":[-25,0,4],"material":"coral"},
+    {"id":"stop","shape":"box","size":[6,25,12],"center":[31,0,6],"material":"ink"},
+    {"id":"collar","shape":"tube","size":[8,4,7],"center":[-31,27,3.5],"material":"steel"},
+    {"id":"pin","shape":"cylinder","size":[3,7],"center":[-31,27,3.5],"material":"coral"}
+  ],
+  "interaction":{"kind":"slider-stop","moving":"slider","stop":"stop","speedMmPerSec":25,"maxSteps":1800,"toleranceMm":0.5}
+}

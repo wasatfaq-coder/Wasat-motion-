@@ -3,8 +3,8 @@ import {posix} from 'node:path';
 import ts from 'typescript';
 
 // Source-level check, not a provenance detector. Only required for opted-in topics.
-const visualAsset = /\.(?:png|jpe?g|gif|webp|avif|bmp|tiff?|ico|svgz?|apng|heic|heif|jxl|pdf|mp4|webm|mov|m4v|avi|mkv|lottie)(?:[?#].*)?$/i;
-const imageData = /^data:(?:image|video|application\/pdf)/i;
+const visualAsset = /\.(?:png|jpe?g|gif|webp|avif|bmp|tiff?|ico|svgz?|apng|heic|heif|jxl|pdf|mp4|webm|mov|m4v|avi|mkv|lottie|glb|gltf)(?:[?#].*)?$/i;
+const imageData = /^data:(?:image|video|application\/pdf|model\/gltf)/i;
 const fontAsset = /\.(?:woff2?|otf|ttf)(?:[?#].*)?$/i;
 const externalAddress = /^(?:https?:|\/\/|blob:)/i;
 const imageTags = new Set(['image','img','picture','video','offthreadvideo','html5video','iframe','object','embed','foreignobject','canvas','feimage']);
@@ -73,7 +73,7 @@ function inspectFile(file, fail) {
     if (ts.isCallExpression(node)) {
       const name = finalName(node.expression, f);
       if (name === 'require' || node.expression.kind === ts.SyntaxKind.ImportKeyword) importCheck(node.arguments[0] ?? node);
-      if (name === 'staticfile' || name === 'url') {
+      if (name === 'staticfile' || name === 'url' || name === 'load' || name === 'loadasync') {
         const value = valueOf(node.arguments[0]);
         if (value !== null && hasVisualAsset(value)) report(node, 'visual asset loading is forbidden; draw it in SVG source');
       }

@@ -416,12 +416,14 @@ else {
 // 4) Default to isometry. A front atlas view requires a stated purpose, source and shared event.
 const regFile = path.join(contentDir, 'visual-register.json');
 const reg = fs.existsSync(regFile) ? readJson(regFile) : null;
+if (reg?.modelingStack!==undefined && reg?.productionFlowVersion===undefined)
+  add('error','modelingStack requires the ordered production route; it cannot replace mandatory checks');
 const ownFiles = [...new Set(walkRoots([topicDir, scenesDir]))];
 if (reg?.codeOnlyVisuals?.required) {
   checkCodeOnlyVisuals(reg, ownFiles.filter((f) => /\.(?:[cm]?[jt]sx?|css)$/.test(f)), add);
   const assetRoots = [...ownFiles, ...walkRoots([path.join('public', TOPIC.prefix)])];
   for (const f of new Set(assetRoots)) {
-    if (/\.(?:svgz?|png|jpe?g|gif|webp|avif|bmp|tiff?|ico|apng|heic|heif|jxl|pdf|mp4|webm|mov|m4v|avi|mkv|lottie)$/i.test(f)) {
+    if (/\.(?:svgz?|png|jpe?g|gif|webp|avif|bmp|tiff?|ico|apng|heic|heif|jxl|pdf|mp4|webm|mov|m4v|avi|mkv|lottie|glb|gltf)$/i.test(f)) {
       add('error', `code-only visuals: remove production visual asset ${f}; draw it in source`);
     }
   }

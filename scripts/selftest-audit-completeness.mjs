@@ -44,6 +44,16 @@ test('a failed regression leaves all later independent checks scheduled', () => 
   for(const [,line] of ci.matchAll(/^ +run: ((?:node scripts|npm run test:regressions).*)$/gm))
     for (const command of line.split(' && ')) assert.ok(full.includes(command),command);
 });
+test('required audit aggregator cannot pass if either independent mandatory job failed or skipped', () => {
+  const ci=fs.readFileSync(new URL('../.github/workflows/audit.yml',import.meta.url),'utf8');
+  assert.match(ci,/^  core:\s*$/m);assert.match(ci,/^  modeling:\s*$/m);
+  assert.match(ci,/^  audit:\n\s+name: audit\n\s+needs: \[core, modeling\]/m);
+  assert.match(ci,/CORE_RESULT: \$\{\{ needs\.core\.result \}\}/);
+  assert.match(ci,/MODELING_RESULT: \$\{\{ needs\.modeling\.result \}\}/);
+  assert.match(ci,/test "\$CORE_RESULT" = success/);
+  assert.match(ci,/test "\$MODELING_RESULT" = success/);
+  assert.doesNotMatch(ci,/continue-on-error:\s*true/);
+});
 test('every existing selftest file is scheduled directly or by a known suite entrypoint', () => {
   const root = new URL('../', import.meta.url);
   const pkg = JSON.parse(fs.readFileSync(new URL('package.json', root), 'utf8'));

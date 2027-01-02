@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  audit:
+  core:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
@@ -68,3 +68,75 @@ jobs:
       - name: docs/rules is in sync with MASTER_PROMPT_FINAL.md (and the splitter catches stale/missing sections)
         if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/rules-split.mjs --selftest && node scripts/rules-split.mjs --check
+
+  modeling:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: provision FFmpeg for MP4 and audio regressions
+        id: provision
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
+      - uses: actions/setup-python@v5
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
+        with:
+          python-version: '3.12'
+      - name: provision Blender and CadQuery for the optional modeling path
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
+        id: modeling-tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender python3-numpy
+          python -m pip install -r experiments/modeling-stack/requirements.txt
+          npm run model:doctor
+      - name: live CadQuery, Blender, Three.js and Rapier handoff
+        if: ${{ !cancelled() && steps.modeling-tools.outcome == 'success' }}
+        run: npm run test:modeling-stack:live
+      - name: provision exact Chrome headless shell for spatial WebGL
+        if: ${{ !cancelled() && steps.modeling-tools.outcome == 'success' }}
+        id: spatial-browser
+        run: |
+          # Full Chrome 159 in single-process mode crashes SwANGLE on this runner.
+          # Use the corresponding official Chrome for Testing headless shell, not a mock renderer.
+          version=159.0.8154.112
+          archive="$RUNNER_TEMP/wasat-control-chrome.zip"
+          destination="$RUNNER_TEMP/wasat-control-chrome"
+          curl --fail --location --retry 2 "https://storage.googleapis.com/chrome-for-testing-public/$version/linux64/chrome-headless-shell-linux64.zip" -o "$archive"
+          echo "698e182d4e1144476a76e1453057a7cd8b4a5532270ff8813942df620b02a802  $archive" | sha256sum --check
+          unzip -q "$archive" -d "$destination"
+          executable="$destination/chrome-headless-shell-linux64/chrome-headless-shell"
+          "$executable" --version | grep -F "$version"
+          echo "path=$executable" >> "$GITHUB_OUTPUT"
+      - name: live cinematic control and sampled exact 360x640 frames
+        if: ${{ !cancelled() && steps.spatial-browser.outcome == 'success' }}
+        env:
+          WASAT_CONTROL_BROWSER_BINARY: ${{ steps.spatial-browser.outputs.path }}
+        run: npm run test:modeling-direction:live -- --browser "$PWD/scripts/launch-modeling-browser.sh"
+
+  # Preserve the original required job name. It must never turn green when an
+  # independent mandatory job failed, was cancelled, or was skipped.
+  audit:
+    name: audit
+    needs: [core, modeling]
+    if: ${{ always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: require both complete audit jobs
+        env:
+          CORE_RESULT: ${{ needs.core.result }}
+          MODELING_RESULT: ${{ needs.modeling.result }}
+        run: |
+          echo "Core: $CORE_RESULT; Modeling: $MODELING_RESULT"
+          test "$CORE_RESULT" = success
+          test "$MODELING_RESULT" = success

@@ -14,6 +14,8 @@ assert.equal(checks('<svg><rect width={10}/></svg>', true, {one:{characters:['co
 assert.equal(checks("<img src='hero.png'/>", false),'');
 for (const [source, expected] of [
   ["import Pic from './thing.svg?raw';", /visual asset/],
+  ["import Mesh from './unreviewed.glb';", /visual asset/],
+  ["loader.loadAsync('unreviewed.glb');", /visual asset loading/],
   ["export {default} from './thing.png';", /visual asset/],
   ["const p=import('./' + 'x.webp');", /visual asset/],
   ["import {Img as Stock} from 'remotion'; <Stock src={path}/>;", /forbidden/],

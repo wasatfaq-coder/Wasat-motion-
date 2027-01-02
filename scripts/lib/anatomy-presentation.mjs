@@ -13,7 +13,7 @@ export const presentationKinds=Object.freeze(Object.keys(THEMES));
 export function recommendPresentation(kinds){
  return [...new Set(kinds)].map(k=>{
    if(!Object.hasOwn(THEMES,k))throw new Error('unknown presentation kind: '+k);
-   const v=THEMES[k];return {kind:k,...v,templates:[...v.templates]};
+   const v=THEMES[k];return {kind:k,...v,templates:[...v.templates],considerInvention:['abstract','process','comparison'].includes(k)};
  });
 }
 export function checkPresentation(reg,tl,add){

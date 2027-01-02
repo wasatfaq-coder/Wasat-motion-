@@ -7,6 +7,7 @@ import {runAuditBatch} from './lib/audit-batch.mjs';
 
 // The original regression commands, in the same order. No shell chaining that skips later failures.
 export const REGRESSION_COMMANDS = [
+  ["npm", "run", "test:invent"],
   ["npm", "run", "test:render-tools"],
   ["npm", "run", "test:modeling-stack"],
   ["npm", "run", "test:modeling-direction"],

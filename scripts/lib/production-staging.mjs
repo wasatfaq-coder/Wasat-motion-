@@ -1,4 +1,5 @@
 import {actionPlanProblems} from './action-evidence.mjs';
+import {inventionProblems} from './mechanism-inventor.mjs';
 import {explanationChoiceProblems} from './anatomy-explanation-choice.mjs';
 
 const key=x=>typeof x==='string'&&/^[a-z0-9][a-z0-9_-]*$/.test(x);
@@ -15,6 +16,10 @@ export function productionStagingProblems(manifest,{scope,timeline,register,scri
   return ['новая тема требует production-scenes.json версии 2 с отбором вариантов объяснения'];
  const issues=[],seen=new Set(),results=new Set(),firstUse=new Map(),approvedUnits=new Set(scope?.episode?.unitIds??[]),used=new Set();
  const actual=timeline?.scenes?.map(x=>x.id);
+ const modern=register?.explanationSelection?.version===2||manifest.selection===2;
+ const devices=new Map();
+ if(modern&&(manifest.version!==2||manifest.selection!==2||register?.explanationSelection?.version!==2))
+  issues.push('до постановки сохраните selection:2 в плане и версию отбора 2 в реестре');
  const mappings=new Map(), actions=new Map();
  let last=null;
  for(const [index,c] of manifest.scenes.entries()){
@@ -48,7 +53,8 @@ export function productionStagingProblems(manifest,{scope,timeline,register,scri
   if(!text(c?.before)||!text(c?.action?.what)||!text(c?.result)||!kinds.has(c?.action?.kind)||
     (text(c?.action?.what)&&isCamera(c.action.what))||norm(c?.before)===norm(c?.result)||norm(c?.action?.what)===norm(c?.result))
    issue('опишите разные видимые состояния до и после и действие; смена ракурса или титра не считается');
-  if(manifest.version===2)for(const message of explanationChoiceProblems(c))issue(message);
+  if(manifest.version===2)for(const message of explanationChoiceProblems(c,modern))issue(message);
+  if(modern&&c)for(const message of inventionProblems(c,register,devices))issue(message);
   // Detect copied staging even when the title, hero id and result were renamed.
   const signature=[c?.before,c?.action?.what,c?.witness].map(norm).join('|');
   if(actions.has(signature)&&!(prior&&c?.reuse))
@@ -56,8 +62,8 @@ export function productionStagingProblems(manifest,{scope,timeline,register,scri
   else actions.set(signature,id);
   // Only an explicitly recurring metaphor shares a vocabulary, never unrelated images.
   const explanation=c?.explanation;
-  const pairs=explanation?.options?.metaphor?.mapping;
-  if(manifest.version===2&&explanation?.choice==='metaphor'&&Array.isArray(pairs)&&key(c?.hero)){
+  const pairs=explanation?.options?.[explanation.choice]?.mapping;
+  if(manifest.version===2&&['metaphor','mechanism','combined'].includes(explanation?.choice)&&Array.isArray(pairs)&&key(c?.hero)){
    const terms=mappings.get(c.hero)??new Map();
    for(const pair of pairs){
     if(!text(pair?.image)||!text(pair?.meaning))continue;

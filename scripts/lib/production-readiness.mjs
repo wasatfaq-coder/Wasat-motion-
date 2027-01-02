@@ -28,7 +28,7 @@ const requiredPolicies=['productionPilot',...Object.keys(orderedFinalChecks)];
 export const stageInfo = {
   scope: ['Редактор + владелец темы','scope-approval.json','Подтвердить площадку, длительность и смысловые шаги через intake.'],
   sources: ['Фактчекер','dossier.json, script.json','Связать тезис и реплики с проверенными источниками и точными местами в них.'],
-  staging: ['Постановщик + инженер','production-scenes.json, visual-register.json','Поставить раздельные сцены, выбрать прямой показ или метафору, определить предмет, опоры и действие.'],
+  staging: ['Постановщик + инженер','production-scenes.json, visual-register.json','Поставить раздельные сцены, сравнить пять способов объяснения с изобретателем, определить предмет, опоры и действие.'],
   timing: ['Режиссёр озвучки + монтажёр','script.json, публичные файлы озвучки, transcripts/, timeline.json','Сверить речь с реальными файлами, собрать таймлайн, привязать каждую реплику к действию.'],
   pilot: ['Постановщик сложной сцены + инженер','out/SLUG/pilot.mp4, reviews/production-preflight.json','Отрендерить и проверить короткую сложную сцену: читаемость, причинность, геометрию и реальные затраты.'],
   animatic: ['Независимый рецензент аниматика','out/SLUG/animatic.mp4, reviews/anatomy-animatic.json','Посмотреть точный черновик сначала без звука, потом с финальной репликой в её интервале, выдать review:animatic.'],
@@ -77,7 +77,7 @@ export function inspectProductionReadiness(root,slug){
     cards=readContent('production-scenes');
     insist(!strict||register.explanationSelection?.required===true&&register.referenceFidelity?.required===true,
       'new topics must keep explanation selection and reference fidelity enabled');
-    noProblems(productionStagingProblems(cards,{scope,explanationSelectionRequired:register.explanationSelection?.required===true}));
+    noProblems(productionStagingProblems(cards,{scope,register,explanationSelectionRequired:register.explanationSelection?.required===true}));
     const ids=script.scenes.map(s=>s.id);
     insist(cards.scenes.length===ids.length&&cards.scenes.every((s,i)=>s.id===ids[i]),
       'staging cards and authored script need the same ordered scenes');

@@ -12,6 +12,7 @@
 | `anatomy-topic-scope-planner` | Рекомендация площадки, учебных шагов, длительности и разбиения. Профиль назначается вручную; `intake plan` не запускает профиль. Пользователь подтверждает объём. |
 | `fact-checker` | Независимо сверяет факты, титры, схему и обложку с первоисточниками. Проверка JSON не доказывает верность факта. |
 | `anatomy-sequence-director` | Готовит порядок отдельных авторских сцен, вопрос, действие, результат и видимый перенос между сценами. |
+| `mechanism-inventor` | Переводит проверенный смысл в варианты устройства, обосновывает выбор, передаёт модель и ограничения художнику. Автор конструкции не принимает свою работу. |
 | `image-architect` | Строит предметы, конструкции и читаемую композицию. Число деталей не оправдывает фиктивную деталировку. |
 | `metaphor-auditor` | Проверяет решение показывать буквально, схемой или метафорой; у придуманного механизма проверяет детали, законы и границу аналогии. |
 | `anatomy-retention-editor` | Планирует честный ранний вопрос и последующую видимую отдачу; проверяет паузы на точном аниматике. Не заменяет финальный просмотр. |
@@ -30,7 +31,7 @@
 | --- | --- | --- | --- | --- |
 | `scope` | required | `researcher`, `anatomy-topic-scope-planner` | Владелец темы подтверждает выбор | `scope-approval.json` от intake; следующий получатель — постановщик. |
 | `sources` | required | `researcher` и автор сценария | Отдельный `fact-checker` | `dossier.json`, `script.json`; точное место источника и тезис получает постановщик. Не отдельная фиктивная подпись CLI. |
-| `staging` | required | `anatomy-sequence-director`, `image-architect` | Отдельный `metaphor-auditor`; `anatomy-retention-editor` по хуку/плато | `production-scenes.json`, `visual-register.json`; `stage:check` → монтажёр, художник, инженер. |
+| `staging` | required | `anatomy-sequence-director`, `mechanism-inventor`, `image-architect` | Отдельный `metaphor-auditor`; `anatomy-retention-editor` по хуку/плато | `production-scenes.json`, `visual-register.json`; `stage:check` → монтажёр, художник, инженер. |
 | `timing` | required | Монтажёр, `speech-sound-editor` | Отдельный `anatomy-retention-editor`; проверка готового звучания при наличии речи | `src/projects/SLUG/data/timeline.json`, `CONTENT/transcripts/` и реальная дорожка для voiced либо честные немые метки; `build-timeline.mjs`, `vo-check.mjs` → постановщик пробы. |
 | `pilot` | required | Постановщик и инженер сложной сцены | Отдельный `anatomy-animatic-reviewer` либо другой непроизводственный проверяющий | `OUT/pilot.mp4`, `REVIEWS/production-preflight.json`: SHA точного MP4, отпечаток источников, до/действие/после, геометрия или причина отсутствия механизма, голос если нужен и замер; `stage:pilot` → автор аниматика. |
 | `animatic` | required | Автор монтажа и постановки | Отдельный `anatomy-animatic-reviewer` | `OUT/animatic.mp4`, `REVIEWS/anatomy-animatic.json`: проверенные байты, отпечаток плана, просмотры/наблюдения, отдельный от пробы MP4; `review:animatic` → художник. |

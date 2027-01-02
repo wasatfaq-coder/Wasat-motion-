@@ -79,6 +79,8 @@
     "review:motion": "node scripts/review-motion-auto.mjs",
     "review:directing": "node scripts/review-directing.mjs",
     "doctor:wasat": "node scripts/doctor-wasat.mjs",
+    "invent": "node --import tsx scripts/invent.mjs",
+    "test:invent": "node --import tsx --test scripts/selftest-inventor.mjs",
     "stage:check": "node scripts/check-production-scenes.mjs",
     "stage:appearance": "node scripts/check-appearance-preflight.mjs",
     "stage:status": "node scripts/production-status.mjs",

@@ -652,7 +652,9 @@ else {
     if (sc.dark) darks.push(id);
     if (sc.mode === 'mechanism') {
       if (!mechs[sc.mechanism]) add('error', `register: ${id} is a mechanism scene without a registered mechanism card («${sc.mechanism ?? '?'}»)`);
-      if (sc.interface === 'real' || sc.data) add('error', `register: ${id} shows an interface or data as a mechanism: visible things stay literal (decision 34)`);
+      if (sc.interface === 'real' || sc.data && !(sc.data.plane==='frontal' && sc.data.source?.trim() &&
+          sc.data.separateFromAnalogy===true && mechs[sc.mechanism]?.simplifies?.trim()))
+        add('error', `register: ${id} keep real UI literal and sourced frontal data separate from the process analogy`);
     }
     if (sc.mode === 'symbol') {
       const catalog = readJson('src/lib/symbols/catalog.json').symbols;

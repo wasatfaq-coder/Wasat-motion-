@@ -94,7 +94,7 @@ try {
     assert.equal(reg.eventDirection.animatic.firstLookRequired,true);
     assert.deepEqual(reg.phoneAudioReview,{required:true,version:1});
     const stageFile=path.join(dir,'production-scenes.json');
-    assert.deepEqual(JSON.parse(fs.readFileSync(stageFile,'utf8')),{version:2,scenes:[]});
+    assert.deepEqual(JSON.parse(fs.readFileSync(stageFile,'utf8')),{version:2,selection:2,scenes:[]});
     const unit=releaseScope(JSON.parse(fs.readFileSync(path.join(dir,'scope-approval.json'),'utf8')),{slug:result.topic,now}).episode.unitIds[0];
     const scene={id:'first',unit,hero:'scale',heroDescription:'Один и тот же столбец на шкале',
       before:'Обе шкалы одинаковые',action:{kind:'compare',what:'Ось слева начинают выше'},
@@ -104,7 +104,7 @@ try {
       return cmd('scripts/check-production-scenes.mjs','--topic',result.topic);
     };
     assert.match(stage({version:1,scenes:[scene]}).stderr,/версии 2/);
-    assert.match(stage({version:2,scenes:[scene]}).stderr,/до постановки/);
+    assert.match(stage({version:2,selection:2,scenes:[scene]}).stderr,/до постановки/);
     scene.explanation={question:'Как начало шкалы влияет на вид столбца?',
       choice:'literal',why:'Достаточно одного столбца без дополнительных правил.',
       options:{
@@ -112,9 +112,19 @@ try {
         comparison:{idea:'Сопоставить два способа нарисовать те же данные',verdict:'visible',action:'Два графика кладут рядом на стол',result:'Одинаковое значение выглядит по-разному',newConcepts:[]},
         metaphor:{idea:'Поднять предмет в игрушечном лифте',verdict:'misleading',why:'Предмет действительно поднялся бы, а данные не менялись.'}
       }};
-    const stageResult=stage({version:2,scenes:[scene]});
+    assert.notEqual(stage({version:2,selection:2,scenes:[scene]}).status,0);
+    scene.explanation.domain='visible';
+    const {criteria}=await import('./lib/anatomy-explanation-choice.mjs');
+    for(const kind of ['literal','comparison']){
+      const opt=scene.explanation.options[kind];
+      opt.marks=Object.fromEntries(criteria.map(k=>[k,k==='clarity'&&kind==='comparison'?1:2]));
+      opt.evidence='Смотрим на начало оси и положение одного столбца';
+    }
+    scene.explanation.options.mechanism={idea:'Растянуть шток на величину сдвига',verdict:'misleading',why:'Шток изменит реальный размер'};
+    scene.explanation.options.combined={idea:'Совместить шток и шкалу',verdict:'needs-narration',why:'Требуется оговорка о масштабе'};
+    const stageResult=stage({version:2,selection:2,scenes:[scene]});
     assert.equal(stageResult.status,0,stageResult.stderr);
-    fs.writeFileSync(stageFile,JSON.stringify({version:2,scenes:[]}));
+    fs.writeFileSync(stageFile,JSON.stringify({version:2,selection:2,scenes:[]}));
 
     assert.equal(reg.eventDirection.demonstrations.liveSectionContinuity,'return-v1');
     assert.equal(reg.series,'scales');

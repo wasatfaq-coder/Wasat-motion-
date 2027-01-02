@@ -51,8 +51,8 @@ if(process.argv.includes('--selftest')){
  assert.match(judge({edit:p=>{delete p.options.metaphor.limit;}}),/аналогия перестаёт/);
  assert.match(judge({edit:p=>{p.options.metaphor.mapping.push({...p.options.metaphor.mapping[0]});}}),/деталь что означает/);
  assert.match(judge({edit:p=>{p.options.literal={...p.options.literal,verdict:'needs-narration',why:'Причину может сообщить только диктор.'};}}),/не объясняет.*без озвучки/);
- assert.match(judge({edit:p=>{p.choice='metaphor';}}),/самый простой.*прямой показ/);
- assert.match(judge({edit:p=>{p.choice='comparison';}}),/самый простой.*прямой показ/);
+ assert.match(judge({edit:p=>{p.choice='metaphor';}}),/совпасть с постановочной/);
+ assert.match(judge({edit:p=>{p.choice='comparison';}}),/совпасть с постановочной/);
  assert.match(judge({scene:{...a,result:'Окно остаётся полностью закрытым'}}),/совпасть с постановочной/);
  assert.match(judge({edit:p=>{p.options.literal.verdict='misleading';}}),/почему вариант не подходит/);
  const m=choice.options.metaphor;

@@ -1,3 +1,5 @@
+import {invent} from './mechanism-inventor.mjs';
+import {isDeepStrictEqual} from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -38,6 +40,17 @@ export async function inspectCraftTrajectory(root, slug, register, timeline, con
       const plan=read(planFile);
       if(!moduleCache.has(model))moduleCache.set(model,await tsImport(pathToFileURL(model).href,import.meta.url));
       const mod=moduleCache.get(model);
+      if(register.explanationSelection?.version===2){
+        const staged=read(path.join(content,'production-scenes.json')).scenes.find(s=>s.id===shot.id);
+        const e=staged?.explanation,inv=e?.invention;
+        const chosen=inv&&(inv.alternatives??invent(inv.task)).find(v=>v.signature===inv.pick);
+        if(!chosen||!isDeepStrictEqual(chosen,mod.design)||plan.invention!==inv.pick||
+            card.invention!==inv.pick||plan.limit!==inv.task.limit)
+          throw Error('design differs from the selected operating principle or analogy limit');
+        for(const m of e.options[e.choice].mapping){
+          if(!plan.parts.some(p=>p.claim===m.part&&p.ids.includes(m.part)))throw Error('mapping without material part '+m.part);
+        }
+      }
       const sweep=mod.stateSweep,proof=mod.contactTrajectory,canonical=mod[card.craft.export??'MECHANISM'];
       if(canonical?.role!=='mechanism'||typeof canonical.name!=='string'||!Array.isArray(canonical?.R?.solids)||!Array.isArray(canonical.R.routes))
         throw Error('missing canonical authored mechanism Assembly export');

@@ -19,7 +19,7 @@ export const stageRoles = Object.freeze({
 });
 const requirements = {
   'sources/fact-checker': ['claim-source', 'factual-limits'],
-  'staging/metaphor-auditor': ['mapping-and-limit', 'visible-cause-result'],
+  'staging/metaphor-auditor': ['mapping-and-limit', 'visible-cause-result', 'principle-diversity-and-reuse', 'necessary-parts-and-drive'],
   'staging/anatomy-retention-editor': ['visual-diversity', 'viewer-focus'],
   'timing/anatomy-retention-editor': ['spoken-beat-action', 'meaningful-motion'],
 };

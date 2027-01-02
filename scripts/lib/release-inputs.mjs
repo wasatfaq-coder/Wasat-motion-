@@ -62,6 +62,13 @@ export function releaseSourceProblems(register,sceneIds,script,dossier,{scope,me
     if(mechanismCards&&record?.mechanism&&register.mechanisms?.[record.mechanism]?.status!=='approved')
       problems.push(id+': approve the used mechanism card before release');
     const refs=available(cites);
+    if(mechanismCards&&record?.mechanism&&register.explanationSelection?.version===2){
+      const card=register.mechanisms?.[record.mechanism];
+      if(!list(card?.parts).length||card.parts.some(p=>!refs.has(p?.source)))
+        problems.push(id+': cite the verified source for each semantic part of the mechanism');
+      if(record.data&&!refs.has(record.data.source))
+        problems.push(id+': cite the exact source for the separate frontal data');
+    }
     for(const result of list(record?.scopeResults)){
       const unit=list(scope?.approvedUnits).find(u=>u.id===result?.unit);
       if(unit&&unit.sourceRefs.some(id=>!refs.has(id)))

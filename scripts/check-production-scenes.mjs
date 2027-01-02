@@ -70,6 +70,10 @@ if(process.argv.includes('--selftest')){
  const register=load(path.join(t.content,'visual-register.json'));
  const result=productionStagingProblems(load(path.join(t.content,'production-scenes.json')),{
   scope,timeline,register,script:timeline?load(path.join(t.content,'script.json')):undefined,explanationSelectionRequired:register?.explanationSelection?.required===true});
+ if(register?.modelingStack!==undefined){
+  const {modelingEvidenceProblems}=await import('./lib/modeling-evidence.mjs');
+  result.push(...await modelingEvidenceProblems({register,timeline,manifest:load(path.join(t.content,'production-scenes.json')),slug:t.slug}));
+ }
  if(timeline && (register?.productionFlowVersion!==undefined || register?.kinematics?.required===true)){
   const {mechanicalProblems}=await import('./lib/mechanical-joints.mjs');
   result.push(...await mechanicalProblems({register,timeline,slug:t.slug,manifest:load(path.join(t.content,'production-scenes.json'))}));

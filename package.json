@@ -38,6 +38,7 @@
     "@types/react": "19.3.0",
     "@types/three": "0.188.0",
     "@types/web": "0.0.166",
+    "esbuild": "0.28.1",
     "eslint": "10.16.0",
     "prettier": "3.8.1",
     "three": "0.188.0",
@@ -88,11 +89,15 @@
     "review:phone-audio": "node scripts/check-phone-audio-review.mjs",
     "test:render-tools": "tsc -p experiments/drive-depth && tsc -p experiments/render-tools && node --import tsx --test experiments/render-tools/selftest.ts experiments/render-tools/check-grid.test.mjs",
     "test:render-tools:live": "node scripts/test-render-tools.mjs && npm run check:ai-frames",
-    "model:doctor": "node experiments/modeling-stack/stack.mjs doctor",
+    "model:doctor": "node scripts/modeling-doctor.mjs",
     "model:build": "node experiments/modeling-stack/stack.mjs build",
     "model:verify": "node experiments/modeling-stack/stack.mjs verify",
     "test:modeling-stack": "node --test scripts/selftest-modeling-stack.mjs",
-    "test:modeling-stack:live": "node scripts/test-modeling-stack-live.mjs"
+    "test:modeling-stack:live": "node scripts/test-modeling-stack-live.mjs",
+    "model:control": "node scripts/run-modeling-control.mjs",
+    "test:modeling-direction": "node --test scripts/selftest-modeling-direction.mjs",
+    "test:modeling-direction:live": "node scripts/render-modeling-control.mjs",
+    "model:control:verify": "node scripts/verify-modeling-control-media.mjs"
   },
   "allowScripts": {
     "esbuild": false

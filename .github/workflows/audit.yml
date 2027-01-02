@@ -50,12 +50,15 @@ jobs:
         id: modeling-tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends blender
+          sudo apt-get install -y --no-install-recommends blender python3-numpy
           python -m pip install -r experiments/modeling-stack/requirements.txt
           npm run model:doctor
       - name: live CadQuery, Blender, Three.js and Rapier handoff
         if: ${{ !cancelled() && steps.modeling-tools.outcome == 'success' }}
         run: npm run test:modeling-stack:live
+      - name: live cinematic control and sampled exact 360x640 frames
+        if: ${{ !cancelled() && steps.modeling-tools.outcome == 'success' }}
+        run: npm run test:modeling-direction:live
       - name: audit shared core
         if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/audit.mjs

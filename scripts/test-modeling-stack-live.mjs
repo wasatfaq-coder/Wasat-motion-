@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {build,doctor,verify} from '../experiments/modeling-stack/stack.mjs';
+import {build,verify} from '../experiments/modeling-stack/stack.mjs';
+import {doctor} from './modeling-doctor.mjs';
 
 const parent=fs.mkdtempSync(path.join(os.tmpdir(),'wasat-modeling-live-'));
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
@@ -27,6 +28,13 @@ try{
  const badOut=path.join(parent,'overlap');
  await assert.rejects(build(badPath,badOut),/initial CAD intersection/);
  assert.equal(fs.existsSync(path.join(badOut,'receipt.json')),false);
+ // A real named moving mount must touch its registered parent, not float.
+ const detailed=read(new URL('../experiments/modeling-stack/control-mechanism.json',import.meta.url));
+ detailed.parts.find(p=>p.id==='handle-cap').center[2]+=1;
+ const detached=path.join(parent,'detached.json');fs.writeFileSync(detached,JSON.stringify(detailed));
+ const detachedOut=path.join(parent,'detached');
+ await assert.rejects(build(detached,detachedOut),/detached CAD mount/);
+ assert.equal(fs.existsSync(path.join(detachedOut,'receipt.json')),false);
  // Content mutation invalidates the exact evidence.
  fs.appendFileSync(path.join(first,'model.glb'),'stale');
  await assert.rejects(verify(first),/stale or incomplete/);

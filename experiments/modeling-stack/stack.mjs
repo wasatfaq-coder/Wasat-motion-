@@ -20,24 +20,47 @@ const materials=new Set(['paper','steel','ink','coral']);
 const keys=(o,allowed)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>allowed.includes(k));
 
 export function validateSpec(spec){
- required(keys(spec,['version','units','parts','interaction'])&&spec.version===1&&spec.units==='mm','model version 1 with mm required');
+ required(keys(spec,['version','units','parts','interaction','design'])&&spec.version===1&&spec.units==='mm','model version 1 with mm required');
  required(Array.isArray(spec.parts)&&spec.parts.length>0&&spec.parts.length<=128,'1–128 named parts required');
  const ids=new Set();
  for(const p of spec.parts){
-  required(keys(p,['id','shape','size','center','material'])&&typeof p.id==='string'&&idPattern.test(p.id)&&!ids.has(p.id),'unique stable part IDs required');
+  required(keys(p,['id','shape','size','center','material','purpose','holes'])&&typeof p.id==='string'&&idPattern.test(p.id)&&!ids.has(p.id),'unique stable part IDs required');
   ids.add(p.id);
   required(triple(p.center,-10000,10000)&&materials.has(p.material),'finite part center and Anatomy material required: '+p.id);
   const size=p.size;
-  const count={box:3,cylinder:2,tube:3}[p.shape];
+  const count={box:3,cylinder:2,tube:3,plate:3}[p.shape];
   required(Number.isInteger(count)&&Array.isArray(size)&&size.length===count&&size.every(x=>finite(x,.2,10000)),'unsupported geometry or invalid size: '+p.id);
   if(p.shape==='tube')required(size[0]-size[1]>=.2,'tube needs a positive wall: '+p.id);
+  if(p.shape==='plate'){
+   required(Array.isArray(p.holes)&&p.holes.length>0&&p.holes.length<=24,'drilled plate requires through holes');
+   for(const [i,h] of p.holes.entries()){
+    required(keys(h,['center','radius'])&&Array.isArray(h.center)&&h.center.length===2&&h.center.every(v=>finite(v,-10000,10000))&&finite(h.radius,.2,5000),'invalid hole: '+p.id);
+    required(h.center.every((v,k)=>Math.abs(v)+h.radius<=size[k]/2-.2),'hole outside plate: '+p.id);
+    for(const other of p.holes.slice(0,i))required(Math.hypot(h.center[0]-other.center[0],h.center[1]-other.center[1])>=h.radius+other.radius+.2,'overlapping holes: '+p.id);
+   }
+  }else required(p.holes===undefined,'holes not supported for this body');
+  if(spec.design)required(typeof p.purpose==='string'&&p.purpose.trim().length>=8,'each authored part needs purposeful function: '+p.id);
+ }
+ const d=spec.design;
+ if(d!==undefined){
+  required(keys(d,['mode','purpose','references','cause','visibleResult'])&&['invented','literal'].includes(d.mode)&&[d.purpose,d.cause,d.visibleResult].every(v=>typeof v==='string'&&v.trim().length>=15),'documented explanation and causal payoff required');
+  required(Array.isArray(d.references)&&d.references.length>=(d.mode==='literal'?2:1)&&d.references.every(r=>keys(r,['source','view'])&&[r.source,r.view].every(v=>typeof v==='string'&&v.trim().length>=5))&&new Set(d.references.map(r=>r.view)).size===d.references.length,'distinct reference views required; literal objects need at least two');
  }
  const q=spec.interaction;
  if(q!==undefined){
-  required(keys(q,['kind','moving','stop','speedMmPerSec','maxSteps','toleranceMm'])&&q.kind==='slider-stop','unsupported physics interaction');
+  required(keys(q,['kind','moving','stop','speedMmPerSec','maxSteps','toleranceMm','attached'])&&q.kind==='slider-stop','unsupported physics interaction');
   const moving=spec.parts.find(p=>p.id===q.moving),stop=spec.parts.find(p=>p.id===q.stop);
   required(moving&&stop&&moving!==stop&&moving.shape==='box'&&stop.shape==='box','slider-stop needs distinct named box solids');
   required(finite(q.speedMmPerSec,1,120)&&Number.isInteger(q.maxSteps)&&finite(q.maxSteps,30,3600)&&finite(q.toleranceMm,.05,.75),'bounded physics settings required');
+  if(q.attached!==undefined){
+   required(Array.isArray(q.attached)&&q.attached.length<=32,'bounded attached group required');
+   const connected=new Set([q.moving]);
+   for(const a of q.attached){
+    const part=spec.parts.find(p=>p.id===a?.id);
+    required(keys(a,['id','parent'])&&part&&a.id!==q.stop&&!connected.has(a.id)&&connected.has(a.parent)&&['box','cylinder'].includes(part.shape),'attached parts must be supported convex solids with a connected parent');
+    connected.add(a.id);
+   }
+  }
  }
  return spec;
 }
@@ -68,12 +91,15 @@ export async function doctor(){
 
 function expectedGeometry(part){
  const [a,b,c]=part.size;
- if(part.shape==='box')return {half:[a/2,b/2,c/2],volume:a*b*c};
+ if(part.shape==='box'||part.shape==='plate')return {half:[a/2,b/2,c/2],
+  volume:(a*b-(part.holes??[]).reduce((sum,h)=>sum+Math.PI*h.radius*h.radius,0))*c};
  if(part.shape==='cylinder')return {half:[a,a,b/2],volume:Math.PI*a*a*b};
  return {half:[a,a,c/2],volume:Math.PI*(a*a-b*b)*c};
 }
 export function validateMeshes(spec,model){
  required(model?.version===1&&model.units==='mm'&&typeof model.cadquery==='string'&&Array.isArray(model.parts)&&model.parts.length===spec.parts.length,'incomplete CAD mesh output');
+ const attachments=spec.interaction?.attached??[];
+ required(Array.isArray(model.mounts??[])&&(model.mounts??[]).length===attachments.length&&attachments.every((a,i)=>a.id===model.mounts[i].id&&a.parent===model.mounts[i].parent&&finite(model.mounts[i].gapMm,0,0.05)),'missing or detached CAD mount evidence');
  for(const [i,m] of model.parts.entries()){
   const part=spec.parts[i],{half,volume}=expectedGeometry(part);
   required(m.id===part.id&&m.material===part.material&&triple(m.centerMm,-10000,10000)&&m.centerMm.every((n,k)=>near(n,part.center[k])),'CAD part identity, pivot or material mismatch');
@@ -121,16 +147,17 @@ export async function verifyGlb(spec,bytes){
 export async function simulateInteraction(spec,model){
  if(!spec.interaction)return {status:'not-selected',reason:'geometry-only'};
  const q=spec.interaction,moving=spec.parts.find(p=>p.id===q.moving),stop=spec.parts.find(p=>p.id===q.stop);
+ const movingIds=new Set([q.moving,...(q.attached??[]).map(a=>a.id)]);
+ const group=spec.parts.filter(p=>movingIds.has(p.id));
  const overlapYZ=[1,2].every(k=>Math.abs(moving.center[k]-stop.center[k])<(moving.size[k]+stop.size[k])/2-q.toleranceMm);
  const expected=stop.center[0]-stop.size[0]/2-(moving.center[0]+moving.size[0]/2);
  required(overlapYZ&&expected>q.toleranceMm,'named stop must intersect slider path in +X with positive initial gap');
  // Independent geometric guard for supported straight-line fixture: swept AABB of a box.
- for(const part of spec.parts.filter(p=>p!==moving&&p!==stop)){
-  const half=expectedGeometry(part).half;
-  const swept=[[moving.center[0]-moving.size[0]/2,moving.center[1]-moving.size[1]/2,moving.center[2]-moving.size[2]/2],
-   [moving.center[0]+moving.size[0]/2+expected,moving.center[1]+moving.size[1]/2,moving.center[2]+moving.size[2]/2]];
+ for(const member of group)for(const part of spec.parts.filter(p=>!movingIds.has(p.id)&&(p!==stop||member!==moving))){
+  const half=expectedGeometry(part).half,mh=expectedGeometry(member).half;
+  const swept=[member.center.map((v,k)=>v-mh[k]),member.center.map((v,k)=>v+mh[k]+(k===0?expected:0))];
   const depth=half.map((h,k)=>Math.min(swept[1][k],part.center[k]+h)-Math.max(swept[0][k],part.center[k]-h));
-  required(depth.some(d=>d<=1e-6),'unintended swept-volume obstruction or unsupported concave path: '+part.id);
+  required(depth.some(d=>d<=1e-6),'unintended swept-volume obstruction or unsupported concave path: '+member.id+' / '+part.id);
  }
  required(q.speedMmPerSec*q.maxSteps/120>expected+q.toleranceMm,'insufficient simulation horizon');
  await RAPIER.init();
@@ -139,32 +166,38 @@ export async function simulateInteraction(spec,model){
  const map=new Map();let mover,body,stable=0,contact=false,trace=[];
  try{
   world.timestep=1/120;world.numSolverIterations=12;
+  const desc=RAPIER.RigidBodyDesc.dynamic().lockRotations().enabledTranslations(true,false,false).setCcdEnabled(true);
+  const mp=V(moving.center);desc.setTranslation(mp.x,mp.y,mp.z);body=world.createRigidBody(desc);
   for(const part of spec.parts){
-   const dynamic=part===moving;
-   const desc=(dynamic?RAPIER.RigidBodyDesc.dynamic().lockRotations().enabledTranslations(true,false,false).setCcdEnabled(true):RAPIER.RigidBodyDesc.fixed());
-   const pos=V(part.center);desc.setTranslation(pos.x,pos.y,pos.z);
-   const rigid=world.createRigidBody(desc);if(dynamic)body=rigid;
+   const dynamic=movingIds.has(part.id);
+   let rigid=body;
+   if(!dynamic){const fixed=RAPIER.RigidBodyDesc.fixed(),pos=V(part.center);fixed.setTranslation(pos.x,pos.y,pos.z);rigid=world.createRigidBody(fixed);}
    const mesh=model.parts.find(m=>m.id===part.id);
    let collider;
    if(part.shape==='box')collider=RAPIER.ColliderDesc.cuboid(...part.size.map(x=>x*scale/2));
+   else if(dynamic)collider=RAPIER.ColliderDesc.convexHull(Float32Array.from(mesh.verticesMm.flat().map(n=>n*scale)));
    else collider=RAPIER.ColliderDesc.trimesh(Float32Array.from(mesh.verticesMm.flat().map(n=>n*scale)),Uint32Array.from(mesh.triangles.flat()));
+   required(collider,'could not construct collider: '+part.id);
+   if(dynamic){const offset=V(part.center.map((v,k)=>v-moving.center[k]));collider.setTranslation(offset.x,offset.y,offset.z);}
    const c=world.createCollider(collider.setFriction(0).setRestitution(0),rigid);
-   map.set(part.id,c);if(dynamic)mover=c;
+   map.set(part.id,c);if(part===moving)mover=c;
   }
   for(let step=1;step<=q.maxSteps;step++){
-   body.setLinvel({x:q.speedMmPerSec*scale,y:0,z:0},true);
+   const remaining=expected-(body.translation().x/scale-moving.center[0]);
+   const approachSpeed=Math.min(q.speedMmPerSec,Math.max(2,remaining*60));
+   body.setLinvel({x:approachSpeed*scale,y:0,z:0},true);
    world.step();
    const t=body.translation(),distance=t.x/scale-moving.center[0];
    required(Number.isFinite(distance)&&distance>=-q.toleranceMm&&distance<=expected+q.toleranceMm,'slider overshoot/penetration at step '+step);
    required(near(t.y/scale,moving.center[1],q.toleranceMm)&&near(t.z/scale,moving.center[2],q.toleranceMm),'slider left its guide');
    let touching=false;
-   for(const [partId,c] of map){
-    if(c===mover)continue;
-    world.contactPair(mover,c,manifold=>{
+   for(const [movingId,mc] of map)for(const [partId,c] of map){
+    if(!movingIds.has(movingId)||movingIds.has(partId))continue;
+    world.contactPair(mc,c,manifold=>{
      for(let i=0;i<manifold.numContacts();i++){
       const d=manifold.contactDist(i)/scale;
       required(Number.isFinite(d)&&d>=-q.toleranceMm,'penetration: '+partId);
-      if(partId===q.stop&&Math.abs(d)<=q.toleranceMm)touching=true;
+      if(movingId===q.moving&&partId===q.stop&&Math.abs(d)<=q.toleranceMm)touching=true;
      }
     });
    }
@@ -174,7 +207,8 @@ export async function simulateInteraction(spec,model){
   }
   required(contact,'no sustained contact with designated stop');
   return {status:'passed',kind:q.kind,moving:q.moving,stop:q.stop,expectedTravelMm:expected,
-   finalTravelMm:trace.at(-1)[1],fps:120,trace,rapier:RAPIER.version(),releaseApproval:false};
+   finalTravelMm:trace.at(-1)[1],fps:120,trace,attached:[...movingIds].filter(id=>id!==q.moving),
+   firstContactStep:trace.find(row=>row[2])?.[0],rapier:RAPIER.version(),releaseApproval:false};
  }finally{world.free();}
 }
 

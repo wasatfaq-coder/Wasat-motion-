@@ -116,7 +116,7 @@ async function main(){
   process.exitCode=2;return;
  }
  if(args.modeling){
-  try{const {doctor}=await import('../experiments/modeling-stack/stack.mjs');state.modeling=await doctor();}
+  try{const {doctor}=await import('./modeling-doctor.mjs');state.modeling=await doctor();}
   catch(error){state.modeling=blocked('modeling',message(error));}
   if(state.modeling.status!=='available')process.exitCode=1;
  }

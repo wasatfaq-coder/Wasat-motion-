@@ -18,7 +18,7 @@ This repository produces vertical motion-explainer videos (YouTube Shorts) with 
 - Для реальных предметов и технических разрезов применяй [проверку геометрии и действия](docs/real-object-review.md) перед показом кадров.
 - Ask the user one question at a time with options (the grill-me way) when a decision is theirs.
 - Subagents may not be able to write files or open some sites: they return the full report as text, the main session saves it.
-- **Agents** (`.claude/agents/*.md`, **13** role profiles; each sets `model:` only as a Claude Code hint — the contract in `docs/anatomy-agent-contract.md` and `WORKFLOW.md` is model-agnostic for Claude, GPT, and Gemini). Contact sheets for agents at scale 1×.
+- **Agents** (`.claude/agents/*.md`, **14** role profiles; each sets `model:` only as a Claude Code hint — the contract in `docs/anatomy-agent-contract.md` and `WORKFLOW.md` is model-agnostic for Claude, GPT, and Gemini). Contact sheets for agents at scale 1×.
 - **Checks in two levels** (regulation section 15): after an edit `node scripts/audit.mjs --topic <slug> --quick`; at a STOP `node scripts/pregate.mjs <slug>` (full level, also CI). Run `node scripts/object-audit.mjs --settle <file>` after any geometry change.
 - **Sketches** go to the user without the gate: render them to `out/sketch/eskiz-*` (no stamp in the frame). Frames, covers and videos at a STOP or for the master go through the `shorts-quality-gate` agent first; facts through `fact-checker`. For a preview use the structured independent review: `node scripts/gate-stamp.mjs --review review.json <files>`. For a final MP4 use `npm run verify:handoff -- --file out/SLUG/final.mp4` before any handoff, including Library. The Claude file hook uses the same exact-file check; it does not control other upload tools.
 - **Root cause** (`docs/root-causes.md`): a first-time defect is fixed in the topic and noted; a repeated (`repeat: true`) or BLOCKER defect is fixed in shared code with a guard and a self-test case.
@@ -33,7 +33,7 @@ This repository produces vertical motion-explainer videos (YouTube Shorts) with 
 
 ### Серия производства и проверок Anatomy
 
-1. Попроси `anatomy-sequence-director` подготовить хук, причинные сцены, метки речи и переносы деталей.
+1. После согласованного охвата, проверенного досье и сценария назначь `mechanism-inventor` через фактический запрос и запись `plan:inventor`; сравни пять подходов v3. Затем попроси `anatomy-sequence-director` подготовить хук, причинные сцены, метки речи и переносы деталей. Необязательный `invent` строит геометрическую заготовку только для связанного кандидата, не заменяя творческую роль или проверку.
 2. Запиши фактический голос (или немые метки), собери таймлайн и прогони сложнейшую пробу. До детализации проверь ранний MP4 отдельно через `anatomy-animatic-reviewer`; отчёт привязан к плану и SHA именно черновика. После смыслового изменения повтори прогон.
 3. До полного рендера пройди `stage:appearance`: проверка точности предметов и Anatomy на независимых телефонных кадрах. Если есть люди, проверь силуэты и опоры. Для хвата предметов отдельно запусти `anatomy-pose-contact-reviewer`: не принимай совпадение IK-точек за видимую опору, проверь плечи, предплечья и обе кисти в готовом SVG-рендере. Готовый фильм проверяет отдельный `anatomy-reference-reviewer`. Профили не заменяют факт-проверку.
 

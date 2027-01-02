@@ -249,14 +249,15 @@ export class Assembly {
     name: string,
     points: Point3[],
     r: number,
-    c: Common & {bend?: number; closed?: boolean; gaps?: [number, number][]; caps?: boolean | [boolean, boolean]; maxLength?: number; tone?: K.Tone; limp?: boolean; lit?: boolean; rings?: Record<string, unknown>; ends?: [boolean, boolean]; free?: string} = {},
+    c: Common & {bend?: number; closed?: boolean; gaps?: [number, number][]; caps?: boolean | [boolean, boolean]; maxLength?: number; spacing?: number; tone?: K.Tone; limp?: boolean; lit?: boolean; rings?: Record<string, unknown>; ends?: [boolean, boolean]; free?: string} = {},
   ) {
     const n = this.full(name);
     // an unchecked end (ends false) must say why it is free (a thread tail, a cable that runs out of the frame); a cable
     // that simply stops shows a cut in the air once the frame holds the whole object (lint «loose»)
     if ((c.ends ?? [true, true]).includes(false) && !c.free?.trim()) this.loose.push(n);
     const route = (c.bend ? G.fillet(points, c.bend, 7, {P: this.P, tube: r}) : points) as Point3[];
-    const pieces = T.tubePieces(route, r, this.P, {maxLength: c.maxLength ?? 14, closed: c.closed ?? false, gaps: c.gaps ?? [], caps: c.closed ? false : (c.caps ?? true), rings: c.rings ?? null});
+    if (c.spacing !== undefined && (!Number.isFinite(c.spacing) || c.spacing <= 0)) throw new Error('Invalid pipe spacing');
+    const pieces = T.tubePieces(route, r, this.P, {maxLength: c.maxLength ?? 14, spacing: c.spacing, closed: c.closed ?? false, gaps: c.gaps ?? [], caps: c.closed ? false : (c.caps ?? true), rings: c.rings ?? null});
     this.R.route(n, route, r, {gaps: c.gaps ?? [], closed: c.closed ?? false, limp: c.limp ?? false, ends: c.ends ?? [true, true], piece: c.piece ?? '', move: c.move ?? [0, 0, 0], ...this.meta(c)});
     const mark = (svg: string) => (c.lit ? svg.replace('<g class="tb">', '<g class="tb" data-lit="">') : svg);
     return pieces.map((piece: {mid: Point3; points: Point3[]; radii: number[]}, i: number) =>

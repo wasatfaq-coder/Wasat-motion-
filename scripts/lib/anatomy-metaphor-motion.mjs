@@ -22,7 +22,8 @@ export function checkMetaphorMotion(register,timeline,review,add){
   const scene=register?.eventDirection?.scenes?.[shot.id];
   const presentation=scene?.presentation;
   const plan=scene?.metaphorMotion;
-  const needed=plan!=null||design?.mode==='mechanism'||presentation?.kind==='abstract'||presentation?.format==='mapped-metaphor'||
+  const needed=plan!=null||design?.mode==='mechanism'||presentation?.kind==='abstract'||presentation?.format==='mapped-metaphor'||presentation?.kind==='mechanism'||
+    (presentation?.kind==='combined'&&list(presentation?.approaches).some(x=>x==='metaphor'||x==='mechanism'))||
     presentation?.metaphor!=null||register?.mechanisms?.[design?.mechanism]?.depiction==='analogy';
   if(!needed)continue;
   const rr=list(review?.scenes).filter(r=>r?.id===shot.id);

@@ -36,6 +36,8 @@ import {checkCausalPayoff} from './lib/causal-payoff.mjs';
 import {checkDemonstrations} from './lib/anatomy-demonstrations.mjs';
 import {checkAnatomyTrackSync} from './lib/anatomy-track-sync.mjs';
 import {checkPresentation} from './lib/anatomy-presentation.mjs';
+import {mechanismEvidenceProblems} from './lib/mechanism-evidence.mjs';
+import {newExplanationTopic} from './lib/production-staging.mjs';
 import {checkAnatomyReferencePlan} from './lib/anatomy-reference-gate.mjs';
 import {checkStorySeriesPlan} from './lib/anatomy-story-series.mjs';
 import {checkDirectorCardPlan} from './lib/anatomy-director-card.mjs';
@@ -469,7 +471,11 @@ if (TOPIC && tl.scenes.length && reg?.scopePolicyVersion === 1 && !quick) {
 }
 
 // The structural plan alone does not check the actual event target or hold.
-if (TOPIC && !quick && !only.size && tl.scenes.length && reg?.productionFlowVersion !== undefined) {
+if (TOPIC && !quick && !only.size && tl.scenes.length &&
+    newExplanationTopic(TOPIC.slug) && reg?.productionFlowVersion !== 1)
+  add('error','new canonical topic cannot disable the ordered production workflow or invention gate');
+if (TOPIC && !quick && !only.size && tl.scenes.length &&
+    (reg?.productionFlowVersion !== undefined || newExplanationTopic(TOPIC.slug))) {
   runFile('staging + timeline', process.execPath, ['scripts/check-production-scenes.mjs',
     '--topic', TOPIC.slug, '--content', contentDir, '--timeline', timelineFile, '--timeline-check']);
 }
@@ -637,6 +643,8 @@ else {
   if(tl.scenes.length&&(reg.scopePolicyVersion===1||reg.constructionDetail?.required===true))
     checkConstructionDetailPlan(reg,tl,add,{lookup:(scene,layer)=>detailInventory.get(scene+'/'+layer)});
   if (Object.keys(reg.metaphors ?? {}).length) add('error', 'register: `metaphors` is the old registry; describe each invented image as a mechanism card in `mechanisms` (decision 40)');
+  const prodPath = path.join(contentDir, 'production-scenes.json');
+  const prodManifest = fs.existsSync(prodPath) ? readJson(prodPath) : null;
   const chapters = new Map((reg.chapters ?? []).map((c) => [c.n, c]));
   const darks = [];
   const order = tl.scenes.length ? tl.scenes.map((s) => s.id) : Object.keys(scenes);
@@ -652,9 +660,9 @@ else {
     if (sc.dark) darks.push(id);
     if (sc.mode === 'mechanism') {
       if (!mechs[sc.mechanism]) add('error', `register: ${id} is a mechanism scene without a registered mechanism card («${sc.mechanism ?? '?'}»)`);
-      if (sc.interface === 'real' || sc.data && !(sc.data.plane==='frontal' && sc.data.source?.trim() &&
-          sc.data.separateFromAnalogy===true && mechs[sc.mechanism]?.simplifies?.trim()))
-        add('error', `register: ${id} keep real UI literal and sourced frontal data separate from the process analogy`);
+      for (const msg of mechanismEvidenceProblems(sc, (Array.isArray(prodManifest?.scenes) ? prodManifest.scenes.find(c => c?.id === id) : undefined), {
+        version: prodManifest?.version, selectionVersion: reg.explanationSelection?.version
+      })) add('error', 'register: '+id+' '+msg+' (decision 34)');
     }
     if (sc.mode === 'symbol') {
       const catalog = readJson('src/lib/symbols/catalog.json').symbols;
@@ -668,7 +676,7 @@ else {
       }
       if (sc.interface === 'real' || sc.data) add('error', `register: ${id} shows an interface or data: these stay literal, never symbolic`);
     }
-    if (sc.interface === 'real' && sc.mode !== 'literal') add('error', `register: ${id} real interface requires literal mode`);
+    if (sc.interface === 'real' && !['literal', 'mechanism'].includes(sc.mode)) add('error', `register: ${id} real interface requires literal mode`);
     if (sc.data && sc.data.plane !== 'frontal') add(sc.data.waiver ? 'warn' : 'error', `data accuracy: ${id} shows measured values on a «${sc.data.plane}» plane; compared values sit on a frontal plate${sc.data.waiver ? ` — waiver: ${sc.data.waiver}` : ''}`);
     if (sc.data?.plane === 'frontal' && !String(sc.data.source ?? '').trim()) add('warn', `data: ${id} plate names no source and date (decision 19)`);
     const loc = sc.location;
@@ -737,8 +745,6 @@ else {
     if (reg.sensitive?.sourcesOnScreen !== true) add('error', `sensitive: ${sens} topic; confirm \`sensitive.sourcesOnScreen\` in the register (sources and hedges on screen, decision 16)`);
   }
   // craft-gate v2: block fake mode="schematic" + empty objects[] and validate *.blueprint.json files
-  const prodPath = path.join(contentDir, 'production-scenes.json');
-  const prodManifest = fs.existsSync(prodPath) ? readJson(prodPath) : null;
   for (const msg of validateSchematicHonesty(reg, {manifest: prodManifest})) add('error', msg);
   if (fs.existsSync(contentDir)) {
     for (const f of walk(contentDir).filter((p) => p.endsWith('.blueprint.json'))) {

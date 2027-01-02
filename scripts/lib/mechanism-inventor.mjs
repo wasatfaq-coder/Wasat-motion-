@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto';
+const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 // The host supplies the meaning. No network, topic IDs or unverified factual claims.
 const families = {
   compact: [
@@ -155,97 +157,40 @@ export function invent(task) {
     };
   });
 }
-export function inventionProblems(scene, register, history) {
-  const {explanation: e} = scene;
-  if (!e) return [];
-  const selected = e.options?.[e.choice];
-  const use = e.choice === 'mechanism' || (e.choice === 'combined' && selected?.usesMechanism === true);
-  const sc = register?.scenes?.[scene.id];
-  const errors = [];
-  if (!['visible', 'invisible', 'digital', 'abstract', 'psychological', 'social'].includes(e.domain))
-    errors.push('укажите класс процесса domain');
-  if (sc && (sc.mode === 'mechanism' || !!sc.mechanism) !== use) errors.push('выбор и режим механизма расходятся');
-  if (e.domain === 'visible' && !use && !e.invention) return errors;
-  const inv = e.invention;
-  const bad = taskIssues(inv?.task, !!inv?.alternatives);
-  if (bad.length) return [...errors, ...bad];
-  if (inv.task.question !== e.question) errors.push('устройство отвечает на другой вопрос');
-  let variants;
-  if (inv.alternatives !== undefined) {
-    variants = inv.alternatives;
-    if (
-      !Array.isArray(variants) ||
-      variants.length < 3 ||
-      variants.length > 5 ||
-      variants.some(
-        (v) =>
-          !v ||
-          !['principle', 'drive', 'risk', 'effect', 'support'].every((k) => meaningful(v[k])) ||
-          !Array.isArray(v.transmission) ||
-          v.transmission.length < 2 ||
-          !v.transmission.every((x) => typeof x === 'string' && /^[a-z][a-z-]+$/.test(x)) ||
-          v.signature !== v.transmission.join('/'),
-      ) ||
-      !['signature', 'drive', 'principle', 'effect'].every((k) => unique(variants.map((v) => v[k])))
-    )
-      return [...errors, 'нужны 3–5 разных принципов, опоры, передача движения, эффект и риск'];
-  } else
-    try {
-      variants = invent(inv.task);
-    } catch (err) {
-      return [...errors, err.message];
-    }
-  const winner = variants.find((c) => c.signature === inv.pick);
-  if (
-    !winner ||
-    !meaningful(inv.why) ||
-    !Array.isArray(inv.tradeoffs) ||
-    inv.tradeoffs.length !== variants.length ||
-    !inv.tradeoffs.every(meaningful) ||
-    !unique(inv.tradeoffs)
-  )
-    return [...errors, 'сравните разные принципы, обоснуйте выбор и риски каждого'];
-  if (!use) return errors;
-  if (
-    !scene.reuse &&
-    (scene.result !== inv.task.output || !inv.task.steps.some((s) => s.action === scene.action?.what))
-  )
-    errors.push('действие и результат должны следовать из задания изобретателя');
-  const card = register?.mechanisms?.[scene.hero];
-  if (
-    !card ||
-    sc?.mechanism !== scene.hero ||
-    !card.craft?.model?.endsWith?.('.parts.ts') ||
-    card.invention !== winner.signature ||
-    card.simplifies !== inv.task.limit ||
-    selected?.limit !== inv.task.limit ||
-    card.idea !== inv.task.question ||
-    !meaningful(card.misread)
-  )
-    errors.push('привяжите выбранный проект к карточке, её границе и модели Assembly');
-  if (
-    !Array.isArray(selected?.mapping) ||
-    ![inv.task.input, inv.task.output].every((value) => selected.mapping.some((p) => p?.meaning === value))
-  )
-    errors.push('нет соответствия входа и выхода деталям');
-  if (
-    !Array.isArray(card?.parts) ||
-    !Array.isArray(selected?.mapping) ||
-    selected.mapping.some(
-      (m) =>
-        !m?.part ||
-        !card.parts.some(
-          (p) => p?.part === m.part && meaningful(p?.claim) && typeof p.source === 'string' && p.source.trim(),
-        ),
-    )
-  )
-    errors.push('свяжите значения с именованными деталями и источниками');
-  const earlier = history.get(winner.signature);
-  if (
-    earlier &&
-    !(earlier.hero === scene.hero && scene.reuse?.from === earlier.id && earlier.result !== scene.result)
-  )
-    errors.push('повтор конструктивного принципа без нового действия той же сборки');
-  if (!earlier) history.set(winner.signature, scene);
-  return errors;
+// Optional engineering recipe inside a v3 authored candidate. This is not a
+// second choice/authoring schema: the actual Mechanism Inventor still supplies
+// the complete distinct candidate designs and evaluates their explanatory fit.
+const stable=value=>value!==null&&typeof value==='object'?(Array.isArray(value)?value.map(stable):Object.fromEntries(Object.keys(value).sort().map(key=>[key,stable(value[key])]))):value;
+function textKey(x){return String(x??'').normalize('NFKC').toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();}
+export function generatedDesignFor(candidate,question){
+  const b=candidate?.builder;
+  if(b===undefined)return null;
+  if(!b||b.version!==1||typeof b.signature!=='string')throw Error('invalid generated builder recipe version/signature');
+  const t=b.task;
+  const problems=taskIssues(t);
+  if(problems.length)throw Error(problems.join('; '));
+  for(const [a,expected,label] of [[t.question,question,'viewer question'],[t.input,candidate.input,'input'],[t.output,candidate.output,'output'],[t.limit,candidate.limit,'analogy limit']])
+    if(textKey(a)!==textKey(expected))throw Error('generated recipe changed '+label);
+  if(!candidate.conditions?.some(c=>textKey(c)===textKey(t.condition)))throw Error('generated recipe condition is absent from authored design');
+  let last=-1;
+  for(const s of t.steps){
+    const at=candidate.steps?.findIndex((m,i)=>i>last&&textKey(m.action)===textKey(s.action))??-1;
+    if(at<0)throw Error('generated recipe operation must identify an ordered authored causal action');
+    last=at;
+  }
+  const design=invent(t).find(v=>v.signature===b.signature);
+  if(!design)throw Error('unknown generated physical principle');
+  return design;
 }
+export function generatedBinding(candidate,question,azimuth){
+  const design=generatedDesignFor(candidate,question);
+  if(!design)return null;
+  if(!Number.isFinite(azimuth))throw Error('generated recipe needs a finite view angle');
+  return {version:1,kind:'generated-cells',candidateId:candidate.id,candidateSha256:hash(stable(candidate)),signature:design.signature,azimuth};
+}
+export function generatedDimensionsMatch(candidate,model){
+  const d=candidate?.dimensions,e=model?.dimensions;
+  return d?.unit==='kit-unit'&&e?.unit==='kit-unit'&&['width','height','depth'].every(k=>Number.isFinite(d[k])&&Number.isFinite(e[k])&&Math.abs(d[k]-e[k])<=1e-6);
+}
+const semanticIds=candidate=>candidate.parts.filter(p=>p.role==='semantic').map(p=>p.id);
+export const generatedSemanticParts=semanticIds;

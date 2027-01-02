@@ -19,7 +19,7 @@ const commandNames = Object.keys(JSON.parse(read('package.json')).scripts);
 const stageRows = {
   scope:['required', ['scope-approval.json']],
   sources:['required', ['dossier.json','script.json']],
-  staging:['required',['production-scenes.json','visual-register.json','stage:check']],
+  staging:['required',['production-scenes.json','mechanism-invention.json','visual-register.json','plan:inventor','stage:check']],
   timing:['required',['timeline.json','transcripts/']],
   pilot:['required',['pilot.mp4','production-preflight.json','stage:pilot']],
   animatic:['required',['animatic.mp4','anatomy-animatic.json','review:animatic']],

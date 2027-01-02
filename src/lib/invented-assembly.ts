@@ -74,7 +74,7 @@ function surfaceMarks(id: string, [x, y, z]: Point3, [w, d, h]: Point3, P: K.Pro
 }
 
 // All dimensions in kit units. One work bed, one timeline, no independent SVG animation.
-export function makeInvention(id: string, cells: Cell[], limit: string, azimuth = 45) {
+export function makeInvention(id: string, cells: Cell[], limit: string, azimuth = 45, semanticParts?: readonly string[]) {
   if (!Number.isFinite(azimuth)) throw Error('invalid view angle');
   if (!/^[a-z][a-z0-9-]*$/.test(id) || !cells.length || !limit.trim()) throw Error('empty design');
   const parts: Block[] = [],
@@ -385,13 +385,18 @@ export function makeInvention(id: string, cells: Cell[], limit: string, azimuth 
   const byId = new Map(parts.map((p) => [p.id, p]));
   const parent = (p: Block) => byId.get(p.mount)!;
   const sliding = (p: Block) => !!p.group && p.group !== parent(p).group;
+  const claims=semanticParts===undefined?undefined:new Set(semanticParts);
+  if(claims&&(!claims.size||claims.size!==semanticParts!.length||[...claims].some(id=>!byId.has(id))))
+    throw Error('semantic mapping must identify actual distinct generated material parts');
+  // The optional author mapping replaces suggested technical witness IDs. The
+  // preview may suggest candidates, but never invents factual part meanings.
   const craft = {
     limit,
     parts: parts.map((p) => ({
       ids: [p.id],
       mount: p.mount,
       purpose: p.purpose,
-      ...(p.surface === 'lamp' || /-(shoe|lock|fin|head|door)$/.test(p.id) ? {claim: p.id} : {}),
+      ...((claims?claims.has(p.id):p.surface === 'lamp' || /-(shoe|lock|fin|head|door)$/.test(p.id)) ? {claim: p.id} : {}),
     })),
     motion: drives,
   };
@@ -550,8 +555,12 @@ export function makeInvention(id: string, cells: Cell[], limit: string, azimuth 
         ? {relation: 'base'}
         : {relation: sliding(p) ? 'slide' : 'fixed', target: layer(parent(p))},
   }));
+  const span=(axis:number)=>Math.max(...parts.map(p=>p.at[axis]+p.size[axis]+Math.max(0,drives.find(m=>m.id===p.group)?.vector[axis]??0)))-
+    Math.min(...parts.map(p=>p.at[axis]+Math.min(0,drives.find(m=>m.id===p.group)?.vector[axis]??0)));
+  const dimensions={width:span(0),depth:span(1),height:span(2),unit:'kit-unit' as const};
   return {
     MECHANISM,
+    dimensions,
     craft,
     parts,
     shares,

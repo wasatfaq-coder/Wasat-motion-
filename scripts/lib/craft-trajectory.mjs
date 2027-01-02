@@ -1,4 +1,6 @@
-import {invent} from './mechanism-inventor.mjs';
+import {generatedDesignFor,generatedBinding,generatedSemanticParts,generatedDimensionsMatch} from './mechanism-inventor.mjs';
+import {selectedUsesMechanism} from './mechanism-invention.mjs';
+import {verifyMechanismInventionStage,verifyInventionCraftPlan} from './mechanism-invention-role.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -40,16 +42,25 @@ export async function inspectCraftTrajectory(root, slug, register, timeline, con
       const plan=read(planFile);
       if(!moduleCache.has(model))moduleCache.set(model,await tsImport(pathToFileURL(model).href,import.meta.url));
       const mod=moduleCache.get(model);
-      if(register.explanationSelection?.version===2){
-        const staged=read(path.join(content,'production-scenes.json')).scenes.find(s=>s.id===shot.id);
-        const e=staged?.explanation,inv=e?.invention;
-        const chosen=inv&&(inv.alternatives??invent(inv.task)).find(v=>v.signature===inv.pick);
-        if(!chosen||!isDeepStrictEqual(chosen,mod.design)||plan.invention!==inv.pick||
-            card.invention!==inv.pick||plan.limit!==inv.task.limit)
-          throw Error('design differs from the selected operating principle or analogy limit');
-        for(const m of e.options[e.choice].mapping){
-          if(!plan.parts.some(p=>p.claim===m.part&&p.ids.includes(m.part)))throw Error('mapping without material part '+m.part);
-        }
+      let generated;
+      if(register.explanationSelection?.version===3){
+        const manifest=read(path.join(content,'production-scenes.json'));
+        const staged=manifest.scenes.find(s=>s.id===shot.id);
+        if(sc.mode==='mechanism'&&!selectedUsesMechanism(staged?.explanation))throw Error('fictional mechanism has no selected v3 inventor design');
+        if(selectedUsesMechanism(staged?.explanation)){
+          verifyMechanismInventionStage(root,slug,register,manifest);
+          const candidate=verifyInventionCraftPlan(staged,register,plan);
+          const design=generatedDesignFor(candidate,staged.explanation.question);
+          if(design){
+            const binding=generatedBinding(candidate,staged.explanation.question,plan.invention?.azimuth);
+            if(!isDeepStrictEqual(design,mod.design)||!isDeepStrictEqual(binding,mod.invention)||!isDeepStrictEqual(binding,plan.invention))
+              throw Error('generated model design differs from the selected author recipe');
+            const {makeInvention}=await tsImport(new URL('../../src/lib/invented-assembly.ts',import.meta.url).href,import.meta.url);
+            generated=makeInvention(sc.mechanism,design.cells,candidate.limit,binding.azimuth,generatedSemanticParts(candidate));
+            if(!generatedDimensionsMatch(candidate,generated)||!isDeepStrictEqual(generated.craft,{limit:plan.limit,parts:plan.parts,motion:plan.motion}))
+              throw Error('generated inventory, dimensions or motion differ from the selected recipe');
+          }else if(mod.invention!==undefined||plan.invention!==undefined)throw Error('stale generated mechanism model: the selected design has no builder recipe');
+        }else if(mod.invention!==undefined||plan.invention!==undefined)throw Error('generated model cannot be hidden behind another v3 approach');
       }
       const sweep=mod.stateSweep,proof=mod.contactTrajectory,canonical=mod[card.craft.export??'MECHANISM'];
       if(canonical?.role!=='mechanism'||typeof canonical.name!=='string'||!Array.isArray(canonical?.R?.solids)||!Array.isArray(canonical.R.routes))
@@ -88,12 +99,16 @@ export async function inspectCraftTrajectory(root, slug, register, timeline, con
         if(!Array.isArray(d.bindings)||d.bindings.some(b=>b.solidName!==canonical.name+'.'+b.partId))
           throw Error('trajectory bindings must name the exact craft model part, not an alias');
         const expected=JSON.stringify(inventory(canonical)),home=JSON.stringify(allGeometry(canonical));
+        if(generated&&(!generated.stateSweep[key]||JSON.stringify(inventory(generated.MECHANISM))!==expected||JSON.stringify(allGeometry(generated.MECHANISM))!==home))
+          throw Error('generated canonical geometry differs from the selected recipe');
         const rebuild=phase=>{
           const model=sweep[key](phase);
           if(model?.role!=='mechanism'||model.name!==canonical.name||JSON.stringify(inventory(model))!==expected)
             throw Error('pose inventory differs from canonical mechanism');
           if(phase===0&&JSON.stringify(allGeometry(model))!==home)
             throw Error('initial pose geometry differs from canonical mechanism');
+          if(generated&&JSON.stringify(allGeometry(model))!==JSON.stringify(allGeometry(generated.stateSweep[key](phase))))
+            throw Error('actual frame geometry differs from the generated author recipe');
           return model;
         };
         const result=validator.verifyBlueprintContactTrajectory(d,shot.durationInFrames,rebuild,moving);

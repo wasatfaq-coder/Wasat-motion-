@@ -33,6 +33,8 @@ export function roleRequest(root, slug, stage, role) {
   insist(unique(ids)&&ids.every(id=>/^[a-z0-9][a-z0-9_-]*$/i.test(id)), 'role review needs unique valid authored scene IDs');
   const files = ['scope-approval.json','script.json','dossier.json'];
   if (stage !== 'sources') files.push('production-scenes.json','visual-register.json');
+  const modern=stage!=='sources'&&read(path.join(root,content,'visual-register.json'))?.explanationSelection?.version===3;
+  if(modern)files.push('mechanism-invention.json');
   if (stage === 'timing') files.push('timing.json','directing-plan.json');
   const rels = files.map(f => content+f);
   if (stage === 'timing') {
@@ -46,11 +48,17 @@ export function roleRequest(root, slug, stage, role) {
   const authors = read(path.join(root, authorFile));
   insist(authors.version===1 && unique(authors.stages?.[stage]), 'declare actual author identities for '+stage);
   rels.push(authorFile);
+  const actualAuthors=[...authors.stages[stage]];
+  if(modern){
+    const inventorId=read(path.join(root,content,'mechanism-invention.json'))?.author?.id;
+    insist(nonempty(inventorId),'record an actual Mechanism Inventor execution before independent staging/timing review');
+    if(!actualAuthors.some(id=>id.toLowerCase()===inventorId.toLowerCase()))actualAuthors.push(inventorId);
+  }
   const profilePath = '.claude/agents/'+role+'.md';
   const profile = fs.readFileSync(path.join(root,profilePath),'utf8');
-  const request = {version:1, slug, stage, role, authors:authors.stages[stage],
+  const request = {version:1, slug, stage, role, authors:actualAuthors,
     profileSha256:hash(profile), profile, sceneIds:ids,
-    criteria:requirements[stage+'/'+role],
+    criteria:[...requirements[stage+'/'+role],...(modern&&stage==='staging'&&role==='metaphor-auditor'?['inventive-distinctness','working-design-choice']:[])],
     instruction:'Review current input files independently. Give one finding per scene and criterion; cite the exact source passage or authored scene/beat. Return fail with blockers for uncertainty, missing evidence or defects. Never approve your own work.',
     files:rels.map(file=>({path:file,sha256:hash(fs.readFileSync(path.join(root,file)))}))};
   return {...request, requestSha256:hash(JSON.stringify(request))};

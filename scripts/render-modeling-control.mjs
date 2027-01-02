@@ -11,6 +11,7 @@ import {build,verify} from '../experiments/modeling-stack/stack.mjs';
 import {controlShots,validateDirection,contactEvents,FPS,FRAME_COUNT} from '../experiments/modeling-stack/control-direction.mjs';
 import {contactWave} from '../experiments/modeling-stack/control-audio.mjs';
 import {findBrowser} from './lib/browser.mjs';
+import {createBrowserShutdown} from './lib/modeling-browser-close.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),modelDir=path.join(root,'experiments/modeling-stack');
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -19,7 +20,7 @@ const write=(p,v)=>fs.writeFileSync(p,JSON.stringify(v,null,2)+'\n',{flag:'wx'})
 const required=(ok,msg)=>{if(!ok)throw Error(msg);};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const refFiles=['AnatomyUniversal-10.png','AnatomyUniversal-17.png','AnatomyUniversal-20.png'];
-const sourcePaths=['package-lock.json','src/theme/tokens.ts','scripts/render-modeling-control.mjs',
+const sourcePaths=['package-lock.json','src/theme/tokens.ts','scripts/render-modeling-control.mjs','scripts/lib/modeling-browser-close.mjs',
  'experiments/modeling-stack/control-direction.mjs','experiments/modeling-stack/control-camera.mjs',
  'experiments/modeling-stack/control-render-entry.mjs','experiments/modeling-stack/control-audio.mjs',
  'experiments/modeling-stack/control-mechanism.json','experiments/modeling-stack/control-blueprint.md'];
@@ -54,6 +55,7 @@ async function browserSession(executable,output){
  const proc=spawn(executable,['--headless=new','--allow-file-access-from-files','--no-sandbox','--disable-dev-shm-usage',
   '--disable-breakpad','--disable-background-networking','--single-process','--no-zygote','--use-gl=angle','--use-angle=swiftshader',
   '--enable-unsafe-swiftshader','--remote-debugging-pipe','--user-data-dir='+path.join(output,'chrome-profile'),'about:blank'],{stdio:['ignore','ignore','pipe','pipe','pipe']});
+ const close=createBrowserShutdown(proc,{requestClose:()=>call('Browser.close')});
  let tail='',buffer='',seq=0;const pending=new Map();
  proc.stderr.on('data',v=>{tail=(tail+String(v)).slice(-4000);});
  const fail=error=>{for(const [id,{reject,timer}] of pending){clearTimeout(timer);reject(error);pending.delete(id);}};
@@ -89,8 +91,8 @@ async function browserSession(executable,output){
     required(meta.frame===frame&&typeof data==='string'&&data.startsWith('data:'+format+';base64,'),'wrong browser frame');
     const image=Buffer.from(data.split(',')[1],'base64');
     return {image,meta};
-   },close:()=>{if(proc.exitCode===null)proc.kill('SIGTERM');}};
- }catch(error){proc.kill('SIGTERM');throw error;}
+   },close};
+ }catch(error){await close();throw error;}
 }
 function inspectPng(image){
  required(image.length>1000&&image.toString('hex',0,8)==='89504e470d0a1a0a'&&image.readUInt32BE(16)===360&&image.readUInt32BE(20)===640,'bad rendered PNG dimensions');
@@ -149,8 +151,9 @@ export async function renderControl(output,{full=false,browserPath,modelPath}={}
   __CONTROL_SPEC__:JSON.stringify(spec),__CONTROL_PHYSICS__:JSON.stringify(physics),__CONTROL_GLB__:JSON.stringify(fs.readFileSync(path.join(localModel,'model.glb')).toString('base64'))}});
  fs.writeFileSync(path.join(out,'index.html'),'<!doctype html><meta charset="UTF-8"><canvas width="360" height="640"></canvas><script type="module" src="scene.js"></script>');
  const executable=browserPath??findBrowser();required(executable,'no Chromium; specify --browser');
- const browser=await browserSession(executable,out);
+ let browser;
  try{
+  browser=await browserSession(executable,out);
   const points=[...new Set([...controlShots.flatMap(s=>[s.start,Math.floor((s.start+s.end)/2),s.end-1]),...events.flatMap(e=>[e.frame-1,e.frame,e.frame+12])])].sort((a,b)=>a-b);
   const frameDir=path.join(out,'frames');fs.mkdirSync(frameDir);const frames=[];
   for(const at of points){
@@ -172,12 +175,13 @@ export async function renderControl(output,{full=false,browserPath,modelPath}={}
    referenceReview:{selected:refFiles.map(name=>({file:'styles/anatomy/refs/'+name,sha256:sha(fs.readFileSync(path.join(root,'styles/anatomy/refs',name)))})),
     criteria:['recognizable geometry','purpose-driven detail','visible cause-action-result','quiet palette/contours','phone readability','cinematic continuity'],
     status:'awaiting-independent-artistic-review'},media:full?await encodeFull(browser,out,audio):null};
+  await browser.close();
   required(exact(sourceSnapshot,sourceHashes()),'control source changed during render');
   write(path.join(out,'report.json'),report);
   await verifyControlReport(out,localModel);
   console.log('Spatial control: '+frames.length+' actual 360x640 PNGs, repeated frames identical, contact events tied to sound, camera focus no crop, no artistic release approval.');
   return report;
- }finally{browser.close();fs.rmSync(path.join(out,'chrome-profile'),{recursive:true,force:true});}
+ }finally{await browser?.close();fs.rmSync(path.join(out,'chrome-profile'),{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  let temp;
@@ -187,5 +191,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   if(full&&!take('--out'))throw Error('--full requires an explicit output directory');
   await renderControl(output,{full,browserPath:take('--browser'),modelPath:take('--model')});
  }catch(error){console.error(error.stack);process.exitCode=1;}
- finally{if(temp)fs.rmSync(temp,{recursive:true,force:true});}
+ finally{if(temp)fs.rmSync(temp,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 }

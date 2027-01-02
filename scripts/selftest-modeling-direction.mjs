@@ -84,3 +84,34 @@ test('topic that selects CAD cannot omit or substitute exact proof at the timed 
   node.mode='three-release';assert.match((await modelingEvidenceProblems({register,timeline,slug,root,verifyModel})).join(),/does not authorize/);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test('browser shutdown waits for late filesystem writes and shares one closure promise',async()=>{
+ const {spawn}=await import('node:child_process');
+ const {once}=await import('node:events');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {createBrowserShutdown}=await import('./lib/modeling-browser-close.mjs');
+ const dir=fs.mkdtempSync(join(tmpdir(),'wasat-browser-close-'));
+ const child=spawn(process.execPath,['-e',
+  "const fs=require('node:fs'); process.on('SIGTERM',()=>setTimeout(()=>{fs.writeFileSync(process.argv[1]+'/late-file','closed');process.exit(0)},100)); console.log('ready');setInterval(()=>{},1000)",dir],
+  {stdio:['ignore','pipe','pipe']});
+ const close=createBrowserShutdown(child,{termMs:2000});
+ try{
+  await once(child.stdout,'data');
+  const first=close();assert.equal(first,close());await first;
+  assert.equal(child.exitCode,0);
+  assert.equal(fs.readFileSync(join(dir,'late-file'),'utf8'),'closed');
+  fs.rmSync(dir,{recursive:true,force:true});
+  assert.equal(fs.existsSync(dir),false);
+ }finally{await close();fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('browser shutdown permits CDP disconnection but requires actual process closure',async()=>{
+ const {spawn}=await import('node:child_process');
+ const {once}=await import('node:events');
+ const {createBrowserShutdown}=await import('./lib/modeling-browser-close.mjs');
+ const child=spawn(process.execPath,['-e',"process.stdin.once('data',()=>setTimeout(()=>process.exit(0),100)); console.log('ready')"],
+  {stdio:['pipe','pipe','pipe']});
+ const close=createBrowserShutdown(child,{requestClose:()=>{child.stdin.write('Browser.close');return Promise.reject(Error('CDP disconnected'));},graceMs:2000});
+ try{await once(child.stdout,'data');await close();assert.equal(child.exitCode,0);assert.equal(child.signalCode,null);}
+ finally{await close();}
+});

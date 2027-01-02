@@ -7,6 +7,7 @@ import {runAuditBatch} from './lib/audit-batch.mjs';
 
 // The original regression commands, in the same order. No shell chaining that skips later failures.
 export const REGRESSION_COMMANDS = [
+  ["npm", "run", "test:invent"],
   ["npm", "run", "test:render-tools"],
   ["npm", "run", "test:modeling-stack"],
   ["npm", "run", "test:modeling-direction"],
@@ -28,6 +29,10 @@ export const REGRESSION_COMMANDS = [
   ["node", "scripts/selftest-svg-copy-audit.mjs"],
   ["node", "scripts/selftest-reference-fidelity.mjs"],
   ["node", "scripts/selftest-mechanism-craft.mjs"],
+  ["node", "--test", "scripts/selftest-mechanism-evidence.mjs"],
+  ["node", "scripts/selftest-mechanism-invention.mjs"],
+  ["node", "--import", "tsx", "--test", "scripts/selftest-anatomy-mechanical-nodes.test.ts"],
+  ["node", "--import", "tsx", "--test", "scripts/selftest-invention-pilots.test.ts"],
   ["node", "scripts/selftest-mechanical-joints.mjs"],
   ["node", "scripts/selftest-anatomy-cutaway.mjs"],
   ["node", "scripts/selftest-anatomy-cascade.mjs"],
@@ -99,6 +104,7 @@ export const FULL_COMMANDS = [
   ["node", "scripts/audit-topics.mjs", "--kit-ci"],
   ["node", "scripts/doctor-wasat.mjs", "--smoke"],
   ["node", "scripts/selftest-control-production.mjs", "--live"],
+  ["node", "--import", "tsx", "scripts/render-invention-pilots.mjs"],
   ["npm", "run", "test:render-tools:live"],
   ["npm", "run", "test:modeling-stack:live"],
   ["npm", "run", "test:modeling-direction:live"],

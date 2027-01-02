@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {physicalExplanation} from './fixtures/explanation-v3.mjs';
+import {runMechanismInventor} from './lib/mechanism-invention-role.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -66,7 +68,7 @@ try {
   for(const file of ['scripts/topic-intake.mjs','scripts/new-topic.mjs','scripts/templates/ActionStudy.tsx.template','scripts/master.mjs','scripts/lib/topic.mjs','scripts/lib/topic-intake.mjs',
     'scripts/lib/topic-episode-planner.mjs','scripts/lib/short-platforms.mjs','scripts/lib/export-motion.mjs','scripts/lib/release-inputs.mjs',
     'scripts/check-reference-release.mjs','scripts/check-production-scenes.mjs','docs/short-platform-profiles.json','src/Root.tsx',
-    'src/lib/blueprint-integrity.mjs']){
+    'src/lib/blueprint-integrity.mjs','.claude/agents/mechanism-inventor.md']){
     fs.mkdirSync(path.dirname(path.join(tmp,file)),{recursive:true});fs.copyFileSync(file,path.join(tmp,file));
   }
   // Master imports through a broad read-only graph. The shared Blueprint module
@@ -90,11 +92,12 @@ try {
     assert.match(fs.readFileSync(path.join(dir,'brief.yaml'),'utf8'),/platform_target: both/);
     const reg=JSON.parse(fs.readFileSync(path.join(dir,'visual-register.json'),'utf8'));
     assert.equal(reg.scopePolicyVersion,1);
-    assert.equal(reg.explanationSelection.required,true);
+    assert.deepEqual(reg.explanationSelection,{required:true,version:3});
+    assert.deepEqual(reg.mechanismInvention,{required:true,version:1});
     assert.equal(reg.eventDirection.animatic.firstLookRequired,true);
     assert.deepEqual(reg.phoneAudioReview,{required:true,version:1});
     const stageFile=path.join(dir,'production-scenes.json');
-    assert.deepEqual(JSON.parse(fs.readFileSync(stageFile,'utf8')),{version:2,scenes:[]});
+    assert.deepEqual(JSON.parse(fs.readFileSync(stageFile,'utf8')),{version:3,scenes:[]});
     const unit=releaseScope(JSON.parse(fs.readFileSync(path.join(dir,'scope-approval.json'),'utf8')),{slug:result.topic,now}).episode.unitIds[0];
     const scene={id:'first',unit,hero:'scale',heroDescription:'Один и тот же столбец на шкале',
       before:'Обе шкалы одинаковые',action:{kind:'compare',what:'Ось слева начинают выше'},
@@ -103,18 +106,28 @@ try {
       fs.writeFileSync(stageFile,JSON.stringify(manifest));
       return cmd('scripts/check-production-scenes.mjs','--topic',result.topic);
     };
-    assert.match(stage({version:1,scenes:[scene]}).stderr,/версии 2/);
-    assert.match(stage({version:2,scenes:[scene]}).stderr,/до постановки/);
-    scene.explanation={question:'Как начало шкалы влияет на вид столбца?',
-      choice:'literal',why:'Достаточно одного столбца без дополнительных правил.',
-      options:{
-        literal:{idea:'Показать тот же столбец на смещённой оси',verdict:'visible',action:scene.action.what,result:scene.result,newConcepts:[]},
-        comparison:{idea:'Сопоставить два способа нарисовать те же данные',verdict:'visible',action:'Два графика кладут рядом на стол',result:'Одинаковое значение выглядит по-разному',newConcepts:[]},
-        metaphor:{idea:'Поднять предмет в игрушечном лифте',verdict:'misleading',why:'Предмет действительно поднялся бы, а данные не менялись.'}
-      }};
-    const stageResult=stage({version:2,scenes:[scene]});
+    assert.match(stage({version:1,scenes:[scene]}).stderr,/версии 3/);
+    assert.match(stage({version:2,scenes:[scene]}).stderr,/версии 3/);
+    assert.match(stage({version:3,scenes:[scene]}).stderr,/до постановки/);
+    Object.assign(scene,physicalExplanation(scene,{question:'Как начало шкалы влияет на вид столбца?',literal:'Показать тот же столбец на смещённой оси',comparison:'Сопоставить два способа нарисовать те же данные'}));
+    assert.match(stage({version:3,scenes:[scene]}).stderr,/Mechanism Inventor/);
+    fs.writeFileSync(path.join(dir,'script.json'),JSON.stringify({scenes:[{id:scene.id,unit,source:['data-scale']}]}));
+    fs.writeFileSync(path.join(dir,'dossier.json'),JSON.stringify({verification:[{id:'data-scale'}]}));
+    fs.writeFileSync(path.join(dir,'review-authors.json'),JSON.stringify({stages:{staging:['Synthetic intake fixture inventor']}}));
+    // Real adapter subprocess invocation, synthetic test-only result. Never a production approval.
+    const adapter=path.join(tmp,'intake-inventor-fixture.mjs');
+    fs.writeFileSync(adapter,`import fs from 'node:fs'; const r=JSON.parse(fs.readFileSync(0,'utf8'));
+console.log(JSON.stringify({version:1,role:r.role,requestSha256:r.requestSha256,executionId:r.slug+'/test-only',author:{id:'Synthetic intake fixture inventor',host:'Test-only adapter subprocess',kind:'model'},status:'completed',blockers:[],scenes:[{id:${JSON.stringify(scene.id)},domain:${JSON.stringify(scene.explanation.domain)},invention:${JSON.stringify(scene.invention)}}]}));`);
+    runMechanismInventor(tmp,result.topic,process.execPath,[adapter]);
+    const stageResult=stage({version:3,scenes:[scene]});
     assert.equal(stageResult.status,0,stageResult.stderr);
-    fs.writeFileSync(stageFile,JSON.stringify({version:2,scenes:[]}));
+    const stale=structuredClone(scene);stale.invention.reason='Причина пропуска изменилась после исполнения агента.';
+    assert.match(stage({version:3,scenes:[stale]}).stderr,/differ from the actual author execution/);
+    const oldPolicy={...reg,explanationSelection:{required:true}};
+    fs.writeFileSync(path.join(dir,'visual-register.json'),JSON.stringify(oldPolicy));
+    assert.match(stage({version:2,scenes:[scene]}).stderr,/version = 3/);
+    fs.writeFileSync(path.join(dir,'visual-register.json'),JSON.stringify(reg));
+    fs.writeFileSync(stageFile,JSON.stringify({version:3,scenes:[]}));
 
     assert.equal(reg.eventDirection.demonstrations.liveSectionContinuity,'return-v1');
     assert.equal(reg.series,'scales');

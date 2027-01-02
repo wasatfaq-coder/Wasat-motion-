@@ -11,6 +11,7 @@ import {releaseSourceProblems} from './release-inputs.mjs';
 import {productionStagingProblems} from './production-staging.mjs';
 import {releaseScope,scopeCoverageProblems,fingerprint,slugPattern} from './topic-intake.mjs';
 import {digestFile} from './frame-determinism.mjs';
+import {verifyMechanismInventionStage,verifyInventionCraftBindings} from './mechanism-invention-role.mjs';
 import {verifyStageRoleReviews} from './independent-role-review.mjs';
 import {checkEventTargets,checkInventory} from './event-board.mjs';
 import {hasEventPartitions} from './event-partitions.mjs';
@@ -28,7 +29,7 @@ const requiredPolicies=['productionPilot',...Object.keys(orderedFinalChecks)];
 export const stageInfo = {
   scope: ['Редактор + владелец темы','scope-approval.json','Подтвердить площадку, длительность и смысловые шаги через intake.'],
   sources: ['Фактчекер','dossier.json, script.json','Связать тезис и реплики с проверенными источниками и точными местами в них.'],
-  staging: ['Постановщик + инженер','production-scenes.json, visual-register.json','Поставить раздельные сцены, выбрать прямой показ или метафору, определить предмет, опоры и действие.'],
+  staging: ['Mechanism Inventor + постановщик + инженер','mechanism-invention.json, production-scenes.json, visual-register.json','Сравнить пять подходов, сохранить реальные проектные варианты, определить предмет, опоры и действие.'],
   timing: ['Режиссёр озвучки + монтажёр','script.json, публичные файлы озвучки, transcripts/, timeline.json','Сверить речь с реальными файлами, собрать таймлайн, привязать каждую реплику к действию.'],
   pilot: ['Постановщик сложной сцены + инженер','out/SLUG/pilot.mp4, reviews/production-preflight.json','Отрендерить и проверить короткую сложную сцену: читаемость, причинность, геометрию и реальные затраты.'],
   animatic: ['Независимый рецензент аниматика','out/SLUG/animatic.mp4, reviews/anatomy-animatic.json','Посмотреть точный черновик сначала без звука, потом с финальной репликой в её интервале, выдать review:animatic.'],
@@ -77,7 +78,9 @@ export function inspectProductionReadiness(root,slug){
     cards=readContent('production-scenes');
     insist(!strict||register.explanationSelection?.required===true&&register.referenceFidelity?.required===true,
       'new topics must keep explanation selection and reference fidelity enabled');
-    noProblems(productionStagingProblems(cards,{scope,explanationSelectionRequired:register.explanationSelection?.required===true}));
+    noProblems(productionStagingProblems(cards,{scope,register,script,slug,explanationSelectionRequired:register.explanationSelection?.required===true}));
+    const inventionProof=verifyMechanismInventionStage(root,slug,register,cards);
+    if(inventionProof)roleProof.push({role:'mechanism-inventor',stage:'invention',...inventionProof});
     const ids=script.scenes.map(s=>s.id);
     insist(cards.scenes.length===ids.length&&cards.scenes.every((s,i)=>s.id===ids[i]),
       'staging cards and authored script need the same ordered scenes');
@@ -85,6 +88,7 @@ export function inspectProductionReadiness(root,slug){
     checkReferenceFidelity(register,(_,msg)=>errors.push(msg));noProblems(errors);
     noProblems(releaseSourceProblems(register,ids,script,dossier,{scope}));
     if(strict)roleProof.push(...verifyStageRoleReviews(root,slug,'staging'));
+    insist(new Set(roleProof.map(p=>p.executionId)).size===roleProof.length,'role authoring and reviews must have distinct execution IDs');
   }))return {stages,strict};
   if(!validate('timing',()=>{
     timeline=read(p.timeline);releaseScope(receipt,{slug,timeline});
@@ -94,7 +98,8 @@ export function inspectProductionReadiness(root,slug){
       ? [] : ['new ordered topics require '+key+'.required = true and version = 1']));
     noProblems(anatomyReleaseProofProblems(register,timeline));
     noProblems(scopeCoverageProblems(scope,register,timeline));
-    noProblems(productionStagingProblems(cards,{scope,timeline,register,script,explanationSelectionRequired:register.explanationSelection?.required===true}));
+    noProblems(productionStagingProblems(cards,{scope,timeline,register,script,slug,explanationSelectionRequired:register.explanationSelection?.required===true}));
+    verifyInventionCraftBindings(root,slug,register,cards);
     noProblems(anatomyReleaseSpeechProblems(register,timeline,script,readContent('timing')?.spokenNumbers));
     const details=[];checkConstructionDetailPlan(register,timeline,(_,msg)=>details.push(msg));noProblems(details);
     const voice=spawnSync(process.execPath,['scripts/vo-check.mjs','--topic',slug,'--timeline',p.timeline,'--quiet'],

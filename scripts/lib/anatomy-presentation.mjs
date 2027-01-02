@@ -1,3 +1,4 @@
+import {EXPLANATION_APPROACHES} from './anatomy-explanation-choice.mjs';
 const text=v=>typeof v==='string'&&v.trim().length>0;
 const canon=v=>String(v??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const THEMES={
@@ -8,12 +9,14 @@ const THEMES={
   evidence:{format:'chart',templates:['one-variable','same-event'],visual:'Одна честная шкала с единицами; изменившееся значение видно на графике и в контексте.'},
   chronology:{format:'timeline',templates:['same-event'],visual:'Отметка времени привязана к событию, а не подменяет его; порядок не выдаётся за причинность.'},
   abstract:{format:'mapped-metaphor',templates:['same-event','one-variable'],visual:'Знакомое действие связано с понятием; зрителю видно, где аналогия перестаёт работать.'},
+  mechanism:{format:'invented-device',templates:['same-event','one-variable','live-section'],visual:'Собственная конструкция: смысловой вход → передача движения через реальные связи → видимый результат. Назначение каждой детали и граница аналогии.',implementation:'src/lib/assembly.ts',guide:'docs/anatomy-original-craft.md'},
+  combined:{format:'hybrid-evidence',templates:['same-event','one-variable','live-section'],visual:'Связанные подходы объясняют один вопрос; реальные данные и интерфейс остаются точными, условная конструкция объясняет скрытую часть.',guide:'docs/anatomy-explanation-choice.md'},
 };
 export const presentationKinds=Object.freeze(Object.keys(THEMES));
 export function recommendPresentation(kinds){
  return [...new Set(kinds)].map(k=>{
    if(!Object.hasOwn(THEMES,k))throw new Error('unknown presentation kind: '+k);
-   const v=THEMES[k];return {kind:k,...v,templates:[...v.templates]};
+   const v=THEMES[k];return {kind:k,...v,templates:[...v.templates],consider:[...EXPLANATION_APPROACHES],choiceGuide:'docs/anatomy-explanation-choice.md'};
  });
 }
 export function checkPresentation(reg,tl,add){
@@ -32,9 +35,17 @@ export function checkPresentation(reg,tl,add){
     const demos=Array.isArray(sc?.demonstrations)?sc.demonstrations:[];
     if(demos.some(d=>!def.templates.includes(d?.type))&&!text(show.overrideReason))
       fail(s.id+' uses a template outside the chosen format without a reason');
-    if(show.kind==='abstract'&&(!text(show.metaphor?.represents)||!text(show.metaphor?.limit)||
+    const combined=show.kind==='combined';
+    const approaches=Array.isArray(show.approaches)?show.approaches:[];
+    if(combined&&(approaches.length<2||new Set(approaches).size!==approaches.length||approaches.some(x=>x==='combined'||!EXPLANATION_APPROACHES.includes(x))))
+      fail(s.id+' combined presentation must identify at least two distinct constituent approaches');
+    const invented=show.kind==='mechanism'||combined&&approaches.includes('mechanism');
+    const analogy=show.kind==='abstract'||invented||combined&&approaches.includes('metaphor');
+    if(analogy&&(!text(show.metaphor?.represents)||!text(show.metaphor?.limit)||
        canon(show.metaphor.represents)===canon(show.metaphor.limit)))
       fail(s.id+' needs a metaphor mapping and a distinct limit');
+    if(invented&&(typeof show.inventionId!=='string'||reg?.scenes?.[s.id]?.mechanism!==show.inventionId))
+      fail(s.id+' needs the registered selected inventionId of the actual mechanism');
     if(show.kind==='evidence'&&!text(show.units))fail(s.id+' needs visible units or an explicitly qualitative scale');
     if(show.kind==='chronology'&&show.causeClaim===true&&!text(show.causeSource))
       fail(s.id+' must not present chronological order as causality without a source');

@@ -18,6 +18,19 @@ const dossier={verification:[{id:'c',claim,trust:'single',status:'verified',sour
   sources:[{id:'s',title:'Test source',url:'https://example.org/study'}]};
 const sources=s=>releaseSourceProblems({},['one'],{mainClaim:'c',scenes:[s]},dossier);
 assert.deepEqual(sources(line),[]);
+// A combined device must not invent the factual UI or a measurement source.
+const splitEvidence={explanationSelection:{required:true,version:3},mechanisms:{rig:{status:'approved',parts:[{part:'slot',source:'c'}]}},scenes:{one:{mechanism:'rig',data:{source:'s'},interface:'real',interfaceEvidence:{source:'https://example.org/study'}}}};
+const combinedSources=()=>releaseSourceProblems(splitEvidence,['one'],{mainClaim:'c',scenes:[line]},dossier);
+assert.deepEqual(combinedSources(),[]);
+splitEvidence.scenes.one.interfaceEvidence.source='uncited-ui';
+assert.match(combinedSources().join(),/separate literal interface/);
+splitEvidence.scenes.one.interfaceEvidence.source='s';
+splitEvidence.scenes.one.data.source='uncited-data';
+assert.match(combinedSources().join(),/separate frontal data/);
+splitEvidence.scenes.one.data.source='s';
+splitEvidence.mechanisms.rig.parts[0].source='uncited-claim';
+assert.match(combinedSources().join(),/semantic part/);
+
 assert.match(sources({...line,asr:claim}).join(),/qualification/);
 assert.match(sources({...line,asr:hedge+' '+claim,fragments:[{tts:claim}]}).join(),/qualification/);
 assert.match(sources({...line,hedge:'[pause]'}).join(),/qualification/);

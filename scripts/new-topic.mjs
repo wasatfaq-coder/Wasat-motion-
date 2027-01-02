@@ -90,12 +90,12 @@ ${F.chapters.map((c, i) => `${i + 1}. ${c} — шаг: утверждение �
 Кирпичи набора: ${F.kit}.
 
 ## Образы и механизмы
-Для каждого механизма — карточка в visual-register.json (\`mechanisms\`): что объясняет; деталь → утверждение → источник; законы и глагол движения; где упрощает и как можно понять неверно; момент правды. Три кандидата образа из словаря темы, сверка с docs/style/images-log.json.
+Для каждого механизма — карточка в visual-register.json (\`mechanisms\`): что объясняет; деталь → утверждение → источник; законы и глагол движения; где упрощает и как можно понять неверно; момент правды. Пять подходов по одиннадцати критериям (docs/anatomy-explanation-choice.md). Для подходящих вопросов — 3–5 разных принципов работы механизмов, а не лишь варианты их внешности; сверка с docs/style/images-log.json.
 
 ## Финал
 Возврат к исходному вопросу через предмет, ситуацию или данные; коралловая метка ответа. Честно: чего не знаем, и один сильный факт.
 `);
-write(path.join(content, 'progress.md'), `# Прогресс: ${title}\n\nСоздано ${today}. Слаг: \`${slug}\`. Формат: ${F.name}.\n\n## Шаги\n- [ ] Бриф и источники\n- [ ] Анализ и досье (исследователь): утверждения с уровнем доверия\n- [ ] Концепт, сценарий, раскадровка, карточки механизмов (fact-checker, metaphor-auditor)\n- [ ] Показать причину и результат в ActionStudy, заменив учебный пресс своим объектом (docs/anatomy-scene-review.md)
+write(path.join(content, 'progress.md'), `# Прогресс: ${title}\n\nСоздано ${today}. Слаг: \`${slug}\`. Формат: ${F.name}.\n\n## Шаги\n- [ ] Бриф и источники\n- [ ] Анализ и досье (исследователь): утверждения с уровнем доверия\n- [ ] Концепт и сценарий (fact-checker)\n- [ ] Mechanism Inventor: npm run plan:inventor -- request ${slug}; выполнить реальную авторскую роль, сохранить её результат и рассмотреть пять подходов\n- [ ] Раскадровка и карточки механизмов (независимый metaphor-auditor)\n- [ ] Показать причину и результат в ActionStudy, заменив учебный пресс своим объектом (docs/anatomy-scene-review.md)
 - [ ] Карточки постановки и stage:check, точные референсы реальных предметов
 - [ ] Фактическая озвучка или немые метки, таймлайн и stage:check --timeline-check
 - [ ] Проба сложнейшей сцены, голос (если предусмотрен) и замер времени (docs/anatomy-production-pilot.md)
@@ -115,19 +115,20 @@ write(path.join(content, 'sources.md'), `# Источники\n\nКаждый ф
 write(path.join(content, 'storyboard.md'), `# Раскадровка: ${title}\n\n| Сцена | Глава | Мысль | Вход → видимое действие → результат → связь дальше | Режим | Локация | Главный объект | Механизм | Якорное слово | Что говорит голос | Что показывает кадр | Три слоя движения (событие · отклик · жизнь) | Переход | Звук | Ожидаемый пересказ | Ошибочное прочтение |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n\nКадр не противоречит голосу; единица образа = единица утверждения; один образ — один смысл; гипотезы и уровень доверия сказаны в голосе. События по смыслу (1,5–3 с — ориентир), микроинтрига каждые 5–8 с, повторный хук на 40–50 %.\n`);
 write(path.join(content, 'script.json'), json({mainClaim: null, scenes: []}));
 write(path.join(content, 'review-authors.json'), json({version:1,stages:{sources:[],staging:[],timing:[]}}));
-write(path.join(content, 'production-scenes.json'), json({version:2,scenes:[]}));
+write(path.join(content, 'production-scenes.json'), json({version:3,scenes:[]}));
 write(path.join(content, 'retention.json'), json({duration: null, hook: null, payoff: null, events: [], holds: [], _guide: 'docs/anatomy-retention.md; bind hook and payoff to named scene event frames before rendering'}));
 write(path.join(content, 'sound-map.json'), json({_doc: 'Per scene: [{beat, offset, file, volume, reason, layer: event | response | life}]. Event-layer entries also declare phoneCue: {event, phase: action | result}. Review after every scene change, then node scripts/audit.mjs --topic <slug> --stamp-sfx.'}));
 write(path.join(content, 'timing.json'), json({firstVoiceStartFrames: 6, lastTailMs: 300, pauses: {}, extraTailFrames: {}, spokenNumbers: {}}));
 write(path.join(content, 'visual-register.json'), json({
-  _choose: 'Per scene, the first mode that carries the idea: literal (real objects, places, interfaces, data; the cut for real devices) → schematic (structure, steps, scale, frontal plates) → mechanism (an invented mechanism for what has no visible form: feelings, decisions, society, concepts) → symbol (a person\'s state, src/lib/symbols/catalog.json). Interfaces and data are never mechanism or symbol.',
+  _choose: 'Per scene, assess all five explanation approaches in production-scenes.json v3. Prioritize factual accuracy, clarity, visible causality and readable action, not fewer concepts or literal mode by default. Where a physical analogy helps explain an invisible, digital, abstract, psychological or social process, compare 3–5 original mechanism designs before choosing. Render actual interfaces/data literally or schematically; an explicitly bounded analogy may explain their hidden process without falsifying the real evidence. Use the actual scene mode, register the selected mechanism and its geometry.',
   _doc: 'MASTER_PROMPT_FINAL v3.0. chapters: [{n, title, field: light | dark}] («Табл. NN / NN»; chapter 0 = hook or finale; the field changes only between chapters, dark for action and the main answer, light for data and maps). scenes: {id: {chapter, mode, location, transition?: zoom-into-detail | through-the-cut | shape-match | bridge-object | morph-to-scheme | pull-out | hard-cut (how the picture arrives from the previous scene), mechanism?, symbols?, data?: {plane: frontal, source}, interface?, coral?: true, dark?: true (the scene is in a dark chapter)}}. One leading image per scene; when changing the mechanism, record the causal bridge and transition; one field (light or dark) per chapter; coral means coralMeaning only. mechanisms: {id: {name, idea, parts: [{part, claim, source}], laws, verb, simplifies, misread, truth, status: proposed|approved|rejected}}. heroes: names of hero objects (for the image journal). series: a series name lets a mechanism repeat inside it.',
   releasePolicyVersion: 1,
   scopePolicyVersion: 1,
   extendedQA: {required: true},
   craftPolicyVersion: 2,
   strictCraft: true,
-  explanationSelection: {required: true},
+  explanationSelection: {required: true, version: 3},
+  mechanismInvention: {required: true, version: 1},
   productionFlowVersion: 1,
   productionPilot: {required: true, version: 1},
   appearancePolicyVersion: 1,

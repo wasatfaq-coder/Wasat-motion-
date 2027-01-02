@@ -54,6 +54,17 @@ jobs:
       - name: live control production (caption pixels, exact audio timing, blocked handoff)
         if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/selftest-control-production.mjs --live
+      - name: live original mechanism pilots (three topics, complete frame and contact evidence)
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
+        run: node --import tsx scripts/render-invention-pilots.mjs "${{ runner.temp }}/wasat-invention-pilots"
+      - name: retain original mechanism pilot evidence
+        if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-mechanism-pilot-proof
+          path: ${{ runner.temp }}/wasat-invention-pilots
+          if-no-files-found: error
+          retention-days: 7
       - name: audit shared core
         if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/audit.mjs

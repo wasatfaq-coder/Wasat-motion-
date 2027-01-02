@@ -19,7 +19,7 @@ const commandNames = Object.keys(JSON.parse(read('package.json')).scripts);
 const stageRows = {
   scope:['required', ['scope-approval.json']],
   sources:['required', ['dossier.json','script.json']],
-  staging:['required',['production-scenes.json','visual-register.json','stage:check']],
+  staging:['required',['production-scenes.json','mechanism-invention.json','visual-register.json','plan:inventor','stage:check']],
   timing:['required',['timeline.json','transcripts/']],
   pilot:['required',['pilot.mp4','production-preflight.json','stage:pilot']],
   animatic:['required',['animatic.mp4','anatomy-animatic.json','review:animatic']],
@@ -36,7 +36,7 @@ const rows = s => s.split('\n').filter(line => /^\| `/.test(line))
 function validate(doc) {
   const table = rows(doc);
   const roles = table.filter(row => row.length === 2).flatMap(row => ids(row[0])).sort();
-  assert.equal(roles.length, 13);
+  assert.equal(roles.length, 14);
   assert.deepEqual(roles, [...manifest.keys()].sort(), 'profile and documented names must match');
   const stages = table.filter(row => row.length === 5);
   assert.deepEqual(stages.map(r => ids(r[0])[0]).sort(), Object.keys(stageRows).sort());
@@ -62,4 +62,4 @@ validate(doc);
 assert.throws(() => validate(doc.replace(' | advisory |', ' | required |')));
 assert.throws(() => validate(doc.replace('Отдельный `fact-checker` |', 'Отдельный `researcher` |')));
 assert.throws(() => validate(doc.replace('pilot.mp4`', 'pilot.mov`')));
-console.log('Wasat agent contract: all 13 profiles, stage applicability, exact receipt names and separate assignments verified');
+console.log('Wasat agent contract: all 14 profiles, stage applicability, exact receipt names and separate assignments verified');

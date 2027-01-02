@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {checkPresentation,recommendPresentation,presentationKinds} from './lib/anatomy-presentation.mjs';
-assert.equal(recommendPresentation(presentationKinds).length,7);
+assert.equal(recommendPresentation(presentationKinds).length,9);
 assert.equal(recommendPresentation(['assembly','assembly']).length,1);
 assert.equal(recommendPresentation(['assembly'])[0].example,'AnatomySpatialReveal');
 assert.throws(()=>recommendPresentation(['wat']));
-const test=(show,demos=[])=>{
- const reg={eventDirection:{presentation:{enabled:true,mainQuestion:'почему?',visualAnswer:'включается клетка',openingProof:'первая ячейка'},scenes:{a:{presentation:{why:'видна причина',phoneEvidence:'меняется поле',stayOrMove:'показать обе стороны',...show},demonstrations:demos}}}};
+const test=(show,demos=[],mechanism)=>{
+ const reg={scenes:{a:{mechanism}},eventDirection:{presentation:{enabled:true,mainQuestion:'почему?',visualAnswer:'включается клетка',openingProof:'первая ячейка'},scenes:{a:{presentation:{why:'видна причина',phoneEvidence:'меняется поле',stayOrMove:'показать обе стороны',...show},demonstrations:demos}}}};
  const warning=[];checkPresentation(reg,{scenes:[{id:'a'}]},(_,m)=>warning.push(m));return warning.join(' ');
 };
 assert.equal(test({kind:'assembly',format:'assembly-cutaway'},[{type:'live-section'}]),'');
@@ -16,4 +16,13 @@ assert.equal(test({kind:'abstract',format:'mapped-metaphor',metaphor:{represents
 assert.match(test({kind:'evidence',format:'chart'}),/units/);
 assert.match(test({kind:'chronology',format:'timeline',causeClaim:true}),/causality/);
 assert.equal(test({kind:'location',format:'map'}),'');
-console.log('Anatomy presentation: 7 routes, metaphor limits, chart units and time-order checks pass');
+const valid={kind:'mechanism',format:'invented-device',metaphor:{represents:'порог накопления',limit:'это условное устройство'},inventionId:'threshold-valve'};
+assert.equal(test(valid,[{type:'live-section'}],'threshold-valve'),'');
+assert.match(test(valid,[{type:'live-section'}],'different'),/selected inventionId/);
+assert.match(test({...valid,metaphor:null},[],'threshold-valve'),/distinct limit/);
+const hybrid={...valid,kind:'combined',format:'hybrid-evidence',approaches:['literal','mechanism']};
+assert.equal(test(hybrid,[{type:'one-variable'}],'threshold-valve'),'');
+assert.match(test({...hybrid,approaches:['mechanism','mechanism']},[],'threshold-valve'),/distinct constituent/);
+assert.equal(test({kind:'combined',format:'hybrid-evidence',approaches:['literal','comparison']}),'');
+assert.equal(recommendPresentation(['process'])[0].consider.length,5);
+console.log('Anatomy presentation: 9 routes, selected mechanism, combined evidence, analogy limits, units and causal order checks pass');

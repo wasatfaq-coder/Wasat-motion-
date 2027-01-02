@@ -22,7 +22,8 @@ import {checkAnatomyAnimatic} from './lib/anatomy-animatic.mjs';
 import {runMotionAutoReview} from './lib/anatomy-motion-auto-review.mjs';
 import {hashDecodedAudioSha256} from './lib/audio-provenance.mjs';
 import {releaseScope,scopeCoverageProblems} from './lib/topic-intake.mjs';
-import {productionStagingProblems} from './lib/production-staging.mjs';
+import {productionStagingProblems,newExplanationTopic} from './lib/production-staging.mjs';
+import {hasInventionPolicy,verifyMechanismInventionStage,verifyInventionCraftBindings} from './lib/mechanism-invention-role.mjs';
 import {productionFlowPolicy} from './lib/production-readiness.mjs';
 import {renderReleaseCover,verifyReleaseCover} from './lib/cover-release.mjs';
 import {finalReviewEvidence,verifyFinalReviewEvidence} from './lib/final-review-evidence.mjs';
@@ -50,6 +51,8 @@ if (!referenceRegister) throw new Error('topic visual register is missing; stop 
 const receipt = readOptional(path.join(TOPIC.content,'scope-approval.json'));
 const canonicalContent = path.join('projects',TOPIC.slug,'content');
 const canonicalRegister = readOptional(path.join(canonicalContent,'visual-register.json'));
+if(canonicalRegister&&newExplanationTopic(TOPIC.slug)&&canonicalRegister.productionFlowVersion!==1)
+  throw new Error('new canonical topics cannot opt out of the mandatory production workflow and explanation v3');
 const orderedProduction=productionFlowPolicy(canonicalRegister)||productionFlowPolicy(referenceRegister);
 if(orderedProduction&&!productionFlowPolicy(canonicalRegister))throw new Error('ordered production requires the canonical workflow policy');
 const scoped = orderedProduction || referenceRegister.scopePolicyVersion === 1 || canonicalRegister?.scopePolicyVersion === 1 || !!receipt;
@@ -122,6 +125,10 @@ const check = (name, ok, detail) => {
 };
 
 // 1) Preflight a separately authored production before any master render.
+// A non-canonical legacy diagnostic may still report its editorial findings,
+// but cannot be promoted as a new topic by omitting the canonical register.
+if(newExplanationTopic(TOPIC.slug)&&!canonicalRegister)
+  check('canonical explanation route',false,'new topics require the canonical register and explanation selection v3; an external legacy diagnostic cannot be released');
 const script = readOptional(path.join(TOPIC.content,'script.json'));
 const inputProblems = releaseInputProblems(referenceRegister, tl, script, readOptional(path.join(TOPIC.content,'dossier.json')),{scope});
 check('release inputs',inputProblems.length === 0,inputProblems.join('; ') || 'topic inputs present');
@@ -136,10 +143,16 @@ check('whole script mapped to visual beats',speechProblems.length === 0,speechPr
 if (scope) {
   const coverage = scopeCoverageProblems(scope,referenceRegister,tl);
   check('approved learning scope',coverage.length===0,coverage.join('; ')||'each approved block has a timed visible result');
-  const staging=productionStagingProblems(readOptional(path.join(TOPIC.content,'production-scenes.json')),{scope,timeline:tl,register:referenceRegister,script,
+  const manifest=readOptional(path.join(TOPIC.content,'production-scenes.json'));
+  const staging=productionStagingProblems(manifest,{scope,timeline:tl,register:referenceRegister,script,slug:TOPIC.slug,
     explanationSelectionRequired:referenceRegister.explanationSelection?.required===true});
+  if(hasInventionPolicy(canonicalRegister,manifest)||hasInventionPolicy(referenceRegister,manifest))try{
+    verifyMechanismInventionStage(process.cwd(),TOPIC.slug,canonicalRegister,manifest);
+    verifyInventionCraftBindings(process.cwd(),TOPIC.slug,referenceRegister,manifest);
+  }catch(error){staging.push(error.message);}
   check('separately authored production scenes',staging.length===0,staging.join('; ')||'a distinct action and handoff are declared for every scene');
 }
+if(!scope&&(hasInventionPolicy(canonicalRegister)||hasInventionPolicy(referenceRegister)))check('separately authored production scenes',false,'a new invention policy cannot skip approved scope and staging');
 if (orderedProduction || referenceRegister.kinematics?.required === true) {
   const {mechanicalProblems} = await import('./lib/mechanical-joints.mjs');
   const issues = await mechanicalProblems({register:referenceRegister,timeline:tl,slug:TOPIC.slug,

@@ -21,6 +21,7 @@ import {pathToFileURL} from 'node:url';
 import {tsImport} from 'tsx/esm/api';
 import {AUDIT_INPUTS, hashInputs, markPassed, passedBefore} from './lib-cache.mjs';
 import {checkProgression} from './lib/scene-progression.mjs';
+import {authoredSfxProof} from './lib/local-sfx-assets.mjs';
 import {atlasProblems} from './lib/atlas-layout.mjs';
 import {retentionProblems} from './lib/retention-plan.mjs';
 import {retentionBindingProblems} from './lib/retention-binding.mjs';
@@ -755,7 +756,11 @@ if (fs.existsSync(smFile)) {
   const sm = readJson(smFile);
   sm._reviewed = sm._reviewed ?? {};
   for (const s of tl.scenes) {
-    for (const e of sm[s.id] ?? []) {
+    for (const [i,e] of (sm[s.id] ?? []).entries()) {
+      try{
+        const proof=authoredSfxProof(process.cwd(),e);
+        if(JSON.stringify(proof??null)!==JSON.stringify(s.sfx?.[i]?.provenance??null))throw Error('rebuild timeline: authored SFX provenance changed');
+      }catch(error){add('error',`sound: ${s.id} ${error.message}`);}
       if (!fs.existsSync(path.join('public', e.file))) add('error', `sound: ${s.id} missing file ${e.file}`);
       const b = (s.beats ?? []).find((x) => x.id === e.beat);
       if (!b) add('error', `sound: ${s.id} unknown beat «${e.beat}»`);

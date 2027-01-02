@@ -25,7 +25,7 @@ const gearPoses = [];
 for (let f = 0; f < cutawayFrames; f++) {
   const st = cutawayState(f);
   states.push(st);
-  if (f % 3 === 0) gearPoses.push(st.angles);
+  gearPoses.push(st.angles);
   const view = cutawayStudy(f);
   assert.equal(view.state.frame, f);
   assert.equal(view.state.azimuth, st.azimuth, 'deterministic seek azimuth');
@@ -38,7 +38,7 @@ const meshReport = assertSpurEngagement(
   gearPoses,
   cutawayConfig.centerDistance,
 );
-assert.ok(meshReport.samples >= 200, 'verified engagement over full rotation');
+assert.ok(meshReport.samples === cutawayFrames, 'verified engagement over full rotation');
 
 // 2. View-cut continuity at 45° -> 60° and 60° -> 45°, plus prohibition of camera azimuth interpolation.
 const beforeIn = cutawayFrameLayout(cutawayConfig.viewCutIn - 1);

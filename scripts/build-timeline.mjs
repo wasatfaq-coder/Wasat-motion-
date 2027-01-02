@@ -7,6 +7,7 @@ import {anchorIndices,motionTrack,peakFrame,soundCue} from './lib/event-timing.m
 import path from 'node:path';
 import {requireTopic} from './lib/topic.mjs';
 import {hashFileSha256,voiceDurationMs} from './lib/audio-provenance.mjs';
+import {authoredSfxProof} from './lib/local-sfx-assets.mjs';
 import {combineSpeechCaptions, inferredAudioMode, normalizeSpeechWord as norm, sceneAudioMode,
   speechNumberMap, speechSimilarity, speechWords as wordsOf} from './lib/speech-tokens.mjs';
 
@@ -104,11 +105,13 @@ const peaks = new Map();
 const sfxFor=(scene,beats,duration,voiced=false)=>(soundMap[scene.id]??[]).map(e=>{
   const b=beats.find(x=>x.id===e.beat);
   if(!b||b.frame===null)throw new Error(`sound-map: ${scene.id} refers to an unknown or untimed beat «${e.beat}»`);
+  const proof=authoredSfxProof(process.cwd(),e);
   if(e.align==='peak' && !peaks.has(e.file)){
     if(!/^audio\/sfx\/[a-z0-9-]+\.wav$/.test(e.file)) throw Error('Expected local SFX');
     peaks.set(e.file,peakFrame(path.join('public',e.file),FPS));
   }
-  return soundCue(e,b.frame,e.align==='peak'?peaks.get(e.file):LEAD[e.file]??0,duration,voiced);
+  const cue=soundCue(e,b.frame,e.align==='peak'?peaks.get(e.file):LEAD[e.file]??0,duration,voiced);
+  return proof?{...cue,provenance:proof}:cue;
 });
 
 function silentScene(scene){

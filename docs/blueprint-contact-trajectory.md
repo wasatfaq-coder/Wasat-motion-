@@ -53,9 +53,44 @@ lathe profiles), coincident axes, actual axial overlap and noninterfering
 radial clearance. A rotate motion group must specify `angleDeg` (nonzero,
 signed total rotation) and `witness` (an off-axis moving solid, e.g. a handle).
 A fixed axis alone cannot prove rotation; the visible witness and all member
-anchors must agree on each angle and reach the declared final angle. Other
-joint types require separate proven implementations; do not hide them under
-`seat`. Flow is a logical transfer, not physical support. Arbitrary
+anchors must agree on each angle and reach the declared final angle. A `screw` motion group adds
+`lead` (nonzero signed axial displacement in kit units for a positive 360°
+kit-coordinate turn, not an asserted physical thread handedness) to the same
+axis and off-axis witness requirements:
+
+```json
+{"id":"screw-advance","kind":"screw","guide":"shaft",
+ "members":["nut","handle"],"witness":"handle","angleDeg":720,"lead":1.25,
+ "action":"The nut makes two turns","result":"The nut advances 2.5 kit units"}
+```
+
+The measured, unwrapped angle of the real material witness determines expected
+axial travel, `lead × angle / 360°`, on every authored frame. Negative angles
+and signed leads are supported. The actual pin/bore geometry and overlap must
+also pass every frame. This proves an explicitly schematic screw **kinematic
+envelope**, not the existence, pitch geometry or meshing of a physical thread.
+Do not label a smooth cylinder/ring as a validated threaded joint.
+
+The existing per-scene `MOTION` joint checker independently supports
+`kind: 'screw'` on a construction-detail mount with `relation: 'drive'`.
+Its parent and child body-frame origins must lie on the shared Z axis; both
+anchors must be on actual model material (the collar anchor can be off-axis).
+Provide the signed `lead` and relative axial stop interval `min`/`max`
+(including 0). The checker measures relative body-frame turns and travel on
+each integer frame. It complements, rather than replaces, the craft
+trajectory's real shaft/bore fit and rigid rendered-geometry witnesses.
+
+
+All bound solids now have world-space geometry landmarks from the same
+recorder (turned meridian stations/radii, prism vertices, box corners, ball
+centre/radius, tube points/radii, and supported cut geometry).
+A moving part must preserve shape and follow its group's rigid transform, not
+just the centre and one contact. Unassigned solids and fixed guides must stay
+stationary. Distinct groups can share a stationary guide, but cannot reuse
+moving members, grounds, or moving guides. Attached child solids must move
+with their mount. Independent joints on fixed guides are supported; changing
+mount graphs or compounded/nested moving guides require separate proven
+implementations; do not hide them under `seat`. Flow is a logical transfer, not physical support. Arbitrary
 deformation is explicitly blocked until a specialized verifier is available.
 
 ## Limits
@@ -72,6 +107,10 @@ mount topology, arbitrary articulated joints, flexible parts and complex
 meshing need dedicated verifiers and must not be certified by this limited
 trajectory gate.
 
-The regression includes an actual rebuilt slider, shaft and bore and a
-rotating sleeve with a visible off-axis material witness, plus deliberately
-broken intermediate frames and false static witnesses.
+The regression includes an actual rebuilt slider, shaft and bore, a
+rotating sleeve, two-turn screw envelopes with positive and negative signed
+advance, and the existing 720-frame dual-carriage dispatch mechanism.
+Adversarial fixtures reject wrong lead, ambiguous angular jumps, collar
+interference, changing radius with an otherwise correct contact, omitted
+movement, overlapping motion groups, moving guides and detached
+attachments.

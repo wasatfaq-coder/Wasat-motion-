@@ -10,6 +10,7 @@ import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {argOf,requireTopic} from './lib/topic.mjs';
 import {hashFileSha256,isSha256} from './lib/audio-provenance.mjs';
+import {planNarration} from './lib/audio-provider.mjs';
 import {inferredAudioMode,sceneAudioMode,speechWords} from './lib/speech-tokens.mjs';
 
 const VERSION=2;
@@ -60,6 +61,17 @@ function requestFor(scene,defaults){
     !object(request.settings)||!object(request.options))
     throw new Error(scene.id+': explicit usable voice settings (provider, voice, model, language, MP3 format and settings/options objects) are required');
   return request;
+}
+
+function verifyProviderProof(sceneId, request, proof){
+  // Existing manually verified ElevenLabs v2 receipts remain compatible.
+  // A new Realtime transport must retain the exact approved host operation.
+  if(proof==null){if(request.provider==='openai')throw new Error('OpenAI narration needs a staged host provider proof');return;}
+  const plan=planNarration({version:VERSION,sceneId,request});
+  const conversion=request.provider==='openai'?'pcm_s16le WAV 24000 mono -> MP3 24000 mono 128k':'unchanged MP3 bytes';
+  if(proof.planSha256!==plan.planSha256||!text(proof.hostId)||!text(proof.approvalId)||!isSha256(proof.sourceMediaSha256)||
+    !isSha256(proof.hostReceiptSha256)||proof.conversion!==conversion||
+    (request.provider==='openai'&&proof.disclosure!==plan.transport.disclosure))throw new Error('Provider proof does not match exact host transport');
 }
 
 function verifyFile(root,file,request){
@@ -134,7 +146,8 @@ function main(){
     if(receipt?.version!==VERSION||receipt.sceneId!==id||receipt.generationId!==gen||
       !same(receipt.request,request)||receipt.sha256!==sha256)
       throw new Error(id+': receipt must match exact TTS request, generation identifier and downloaded MP3 SHA-256');
-    assets.vo[id]={version:VERSION,file,key:fingerprint(request),request,generationId:gen,sha256};
+    verifyProviderProof(id,request,receipt.providerProof);
+    assets.vo[id]={version:VERSION,file,key:fingerprint(request),request,generationId:gen,sha256,...(receipt.providerProof?{providerProof:receipt.providerProof}:{})};
     const temp=assetsPath+'.'+process.pid+'.tmp';
     try{
       fs.writeFileSync(temp,JSON.stringify(assets,null,2)+'\n',{flag:'wx'});
@@ -156,6 +169,7 @@ function main(){
       const request=requestFor(s.scene,defaults);
       if(a?.version!==VERSION||!text(a.generationId)||a.file!==fileOf(id)||!isSha256(a.sha256)||
         !same(a.request,request)||a.key!==fingerprint(request))throw new Error('missing, legacy or changed request/receipt');
+      verifyProviderProof(id,request,a.providerProof);
       if(verifyFile(root,a.file,request)!==a.sha256)throw new Error('narration bytes changed since recording');
       console.log(id,'cached');
     }catch(error){

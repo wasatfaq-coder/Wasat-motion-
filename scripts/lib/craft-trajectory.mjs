@@ -67,7 +67,7 @@ export async function inspectCraftTrajectory(root, slug, register, timeline, con
         const byId=new Map(d.sheet.parts.map(p=>[p.id,p]));
         if([...needed].some(id=>!byId.has(id))||d.sheet.parts.some(p=>mounts.get(p.id)!==p.mount))
           throw Error('missing motion member, guide or mount chain in '+key+' blueprint');
-        for(const motion of plan.motion.filter(m=>m.kind==='rotate')){
+        for(const motion of plan.motion.filter(m=>['rotate','screw'].includes(m.kind))){
           if(!Number.isFinite(motion.angleDeg)||typeof motion.witness!=='string'||!motion.members.includes(motion.witness))
             throw Error('rotating group '+motion.id+' requires declared angleDeg and an off-axis material witness');
         }

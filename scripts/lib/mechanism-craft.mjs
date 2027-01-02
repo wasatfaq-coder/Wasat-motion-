@@ -39,9 +39,14 @@ export function craftProblems(craft, claims) {
     if (!ids.has(travel.guide) || !words(travel.action) || !words(travel.result) || !list(travel.members).length) {
       errors.push(`${travel.id}: name the guide, moving solids, visible action and result`);
     }
-    if (!['translate', 'rotate', 'deform'].includes(travel.kind)) errors.push(`${travel.id}: unknown motion kind`);
+    if (!['translate', 'rotate', 'screw', 'deform'].includes(travel.kind)) errors.push(`${travel.id}: unknown motion kind`);
     if (travel.kind === 'translate' && (list(travel.vector).length !== 3 || !travel.vector.every(Number.isFinite) || travel.vector.every((v) => v === 0))) {
       errors.push(`${travel.id}: use a finite nonzero 3D travel vector`);
+    }
+    if (travel.kind === 'screw' && (!Number.isFinite(travel.lead) || Math.abs(travel.lead) < .001 ||
+        !Number.isFinite(travel.angleDeg) || Math.abs(travel.angleDeg) < .001 ||
+        !Number.isFinite(travel.lead * travel.angleDeg / 360) || !list(travel.members).includes(travel.witness))) {
+      errors.push(`${travel.id}: screw requires finite nonzero signed lead and angleDeg, with a named off-axis material witness`);
     }
     for (const id of list(travel.members)) {
       if (!ids.has(id) || moving.has(id) || ids.get(id)?.mount === 'ground') errors.push(`${travel.id}: invalid or duplicate moving part: ${id}`);

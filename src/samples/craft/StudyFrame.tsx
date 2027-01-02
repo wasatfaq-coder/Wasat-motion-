@@ -9,14 +9,15 @@ export function studyView(halfWidth: number, top: number, bottom: number, fill =
   const {x, y, scale, focus} = artView([-halfWidth, top, halfWidth, bottom], fill);
   return {x, y, scale, focus};
 }
-type Props = {label: string; title: string; note: string; children: ReactNode};
-export function StudyFrame({label, title, note, children}: Props) {
+type Props = {label: string; title: string; note: string; children: ReactNode; hideCopy?: boolean};
+export function StudyFrame({label, title, note, children, hideCopy = false}: Props) {
   const x = SAFE.left + 6;
   return (
     <AnatomyStage>
       <style>{ART_LINES}</style>
       <svg width="100%" height="100%" viewBox="0 0 1080 1920" fontFamily="Rubik, system-ui, sans-serif">
         <rect width="1080" height="1920" fill={C.bg} />
+        {!hideCopy && <>
         <FrontalCaption x={x} y={ZONES.captionsTop + 68} fontSize="56" fontWeight="780" fill={C.ink}>
           {title}
         </FrontalCaption>
@@ -40,6 +41,7 @@ export function StudyFrame({label, title, note, children}: Props) {
         >
           {label}
         </SvgLabel>
+        </>}
         <g className="art-object">{children}</g>
       </svg>
     </AnatomyStage>

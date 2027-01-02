@@ -1,4 +1,5 @@
 import {isSha256} from './audio-provenance.mjs';
+import {panForScreen} from './local-sfx-assets.mjs';
 
 const text=v=>typeof v==='string'&&v.trim().length>0;
 const norm=v=>String(v??'').normalize('NFKC').trim().toLowerCase();
@@ -35,6 +36,15 @@ export function phoneAudioPlan(register,timeline,soundMap) {
       if(!text(sound?.file)||!text(sound?.beat)||recorded?.file!==sound.file||!frame(recorded?.frame,0,durationInFrames-1)||
         !Number.isFinite(sound.volume)||recorded.volume!==sound.volume||recorded.reason!==sound.reason){
         fail(id+': planned effect '+(i+1)+' is missing or inconsistent in the timeline');continue;
+      }
+      const proof=recorded.provenance;
+      if(proof||['assetSha256','material','materialEffect','position'].some(k=>sound[k]!==undefined)){
+        try{
+          if(!isSha256(sound.assetSha256)||proof?.assetSha256!==sound.assetSha256||proof.material!==sound.material||proof.materialEffect!==sound.materialEffect||
+            (sound.position!==undefined&&(proof.pan!==panForScreen(sound.position)||proof.position?.x!==sound.position.x||proof.position?.reason!==sound.position.reason||!isSha256(proof.sourceSha256)))||
+            (sound.position===undefined&&(proof.pan!=null||proof.position!=null))||
+            (sound.material!==undefined&&!['recorded','stylized'].includes(proof.materialKind)))throw Error('SFX evidence mismatch');
+        }catch{fail(id+': planned material/spatial effect provenance changed; rebuild and review the exact mix');continue;}
       }
       if(sound.layer!=='event'&&!sound.phoneCue)continue;
       const {event,phase}=sound.phoneCue??{};

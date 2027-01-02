@@ -120,3 +120,35 @@ assert.match(await check({frames: 120}), /duration/);
 assert.match(await check({joints: []}), /missing or duplicate/);
 assert.match(await check({pose: (f) => model(f === 67 ? [0, 0, 0.1] : base)}), /frame 67 .*147.*arm/);
 console.log('Mechanical joints: rigid ram, slide, hinge, mesh and mid-stroke failures checked.');
+
+// Independent scene-level screw-frame proof. The actual cylindrical
+// shaft/bore fit and off-axis solid's rigid trajectory are additionally
+// required in the blueprint/craft gate.
+const {disc,ring}=await import('../src/vendor/anatomy/audit.mjs');
+const screwParent={part:'unit/base',shape:'anchor',anchor:[0,0,0]};
+const screwChild={part:'unit/arm',shape:'tip',anchor:[1.5,0,0]};
+const screwJoint={parent:screwParent,child:screwChild,kind:'screw',lead:1.25,min:0,max:2.5};
+const F=o=>({o,a:[0,0,1],u:[1,0,0],v:[0,1,0]});
+const screwModel=(z,angle,dx=0)=>({
+  bodies:{'unit/base':body(base),'unit/arm':body([dx,0,z],angle)},
+  assembly:{R:{solids:[disc(F(base),-2,6,1,{name:'anchor'}),ring(F([dx,0,z]),-1,1,1.04,2,{name:'tip'})]}},
+});
+const screwTracker=jointTracker([screwJoint]);
+for(let i=0;i<=120;i++)screwTracker(screwModel(2.5*i/120,4*Math.PI*i/120));
+const freshScrew=()=>{
+  const t=jointTracker([screwJoint]);t(screwModel(0,0));return t;
+};
+assert.throws(()=>freshScrew()(screwModel(.25,0)),/screw advance/);
+assert.throws(()=>freshScrew()(screwModel(-.3125,Math.PI/2)),/screw advance/);
+assert.throws(()=>freshScrew()(screwModel(.3125,Math.PI/2,.01)),/coaxial/);
+assert.throws(()=>freshScrew()(screwModel(.625,Math.PI)),/half-turn/);
+const negative=jointTracker([{...screwJoint,lead:-1.25,min:-2.5,max:0}]);
+for(let i=0;i<=120;i++)negative(screwModel(-2.5*i/120,4*Math.PI*i/120));
+const screwRegister=structuredClone(register);
+screwRegister.scenes.demo.constructionDetail.parts[1].mount.relation='drive';
+screwRegister.scenes.demo.constructionDetail.parts[1].modelParts=['tip'];
+const screwSpec={...spec,joints:[screwJoint],pose:f=>screwModel(2.5*f/120,4*Math.PI*f/120)};
+const screwCheck=async patch=>(await mechanicalProblems({register:screwRegister,timeline,load:async()=>[{...screwSpec,...patch}]})).join();
+assert.equal(await screwCheck({}),'');
+assert.match(await screwCheck({pose:f=>screwModel(2.5*f/120+(f===67?.1:0),4*Math.PI*f/120)}),/frame 67.*screw advance/);
+console.log('Mechanical screw joint: signed lead and rotation, coaxial frames, bounded travel, mid-frame failures checked.');

@@ -8,6 +8,7 @@ const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
 const minus = (a, b) => a.map((v, i) => v - b[i]);
 const cross = ([x, y, z], [u, v, w]) => [y * w - z * v, z * u - x * w, x * v - y * u];
 const norm = (v) => Math.hypot(...v);
+const turnDelta = (a,b) => Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const epsilon = 1e-6;
 const unit = (v) => vector(v) && Math.abs(norm(v) - 1) < epsilon;
 const world = (b, v) => b.origin.map((x, i) => x + b.x[i] * v[0] + b.y[i] * v[1] + b.z[i] * v[2]);
@@ -74,6 +75,9 @@ export function jointTracker(joints) {
             xA: [...a.x],
             xB: [...b.x],
             z: a.z,
+            screwHeight: local(a, minus(b.origin,a.origin))[2],
+            screwPrevious: Math.atan2(basis[1],basis[0]),
+            screwTurns: 0,
           });
         const first = initial.get(j);
         if (j.kind === 'mesh') {
@@ -92,6 +96,24 @@ export function jointTracker(joints) {
             Math.abs((a.angle - first.angleA) * r + (b.angle - first.angleB) * s) > epsilon
           )
             throw Error('gear spacing, axes or rolling ratio');
+        } else if (j.kind === 'screw') {
+          // A separate frame-level witness complements the actual
+          // shaft/bore, rigid geometry and full travel proof in the ordered
+          // craft trajectory. Do not infer a physical thread from a frame.
+          const q = local(a, minus(b.origin,a.origin));
+          const angle = Math.atan2(basis[1],basis[0]);
+          const increment = turnDelta(angle,first.screwPrevious);
+          if (!Number.isFinite(j.lead) || Math.abs(j.lead)<.001 ||
+              ![j.min,j.max].every(Number.isFinite) || j.min>=j.max || j.min>0 || j.max<0 ||
+              norm(minus(a.z,b.z))>epsilon || Math.hypot(q[0],q[1])>epsilon ||
+              Math.abs(increment)>=Math.PI-epsilon)
+            throw Error('screw lead, coaxial frames, bounded travel or ambiguous half-turn');
+          first.screwTurns+=increment;
+          first.screwPrevious=angle;
+          const relativeHeight=q[2]-first.screwHeight;
+          if(relativeHeight<j.min-epsilon||relativeHeight>j.max+epsilon||
+              Math.abs(relativeHeight-j.lead*first.screwTurns/(2*Math.PI))>epsilon)
+            throw Error('screw advance disagrees with visible rotation, signed lead or travel stops');
         } else if (j.kind === 'slide') {
           const d = dot(delta, j.axis);
           if (

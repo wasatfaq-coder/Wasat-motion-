@@ -10,7 +10,11 @@ export type TrajectoryDescriptor = {
 };
 export type TranslationGroup = {id:string; kind:'translate'; members:string[]; guide:string; vector:Point3};
 export type RotationGroup = {id:string; kind:'rotate'; members:string[]; guide:string; angleDeg:number; witness:string};
-export type MotionGroup = TranslationGroup | RotationGroup;
+/** Signed axial displacement per positive 360° turn in kit coordinates.
+ * This is a screw's kinematic law, not proof of actual thread tooth meshing. */
+export type ScrewGroup = Omit<RotationGroup,'kind'> & {kind:'screw'; lead:number};
+type AngularGroup = RotationGroup | ScrewGroup;
+export type MotionGroup = TranslationGroup | AngularGroup;
 export type TrajectoryReport = {
   status: 'pass' | 'fail'; checkedFrames: number; expectedFrames: number;
   contactIds: string[]; nonPhysicalFlowIds: string[]; issues: string[];
@@ -19,7 +23,7 @@ export type TrajectoryReport = {
 // Axis proof is limited intentionally to ordinary cylindrical shafts and rings
 // (rectangular lathe profiles). It does not assert tooth meshing, threaded fit,
 // arbitrary joints or world collision tests.
-type Body = {name: string; kind: string; F: {o: Point3; a: Point3; u: Point3; v: Point3}; poly: number[][]; cut?: unknown};
+type Body = {move?: Point3; name: string; kind: string; F: {o: Point3; a: Point3; u: Point3; v: Point3}; poly: number[][]; cut?: unknown};
 const EPS = .001;
 const sub = (a: Point3,b: Point3): Point3 => [a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const add = (a: Point3,b: Point3): Point3 => [a[0]+b[0],a[1]+b[1],a[2]+b[2]];
@@ -93,6 +97,76 @@ function poseAnchor(shape:Body):Point3 {
   }
   throw Error('unsupported rotational witness solid kind '+shape.kind);
 }
+// Record world-space landmarks from the same shapes used for SDF contact.
+// Centres alone let a part silently spin, shrink or deform with a correct
+// declared contact point. These landmarks capture the complete supported
+// solid parameterization (including real cut bodies), not only the AABB.
+type RigidShape = Body&{s0?:number;s1?:number;o?:Point3;axes?:Point3[];half?:Point3;r?:number;
+  points?:Point3[];radii?:number[];round?:boolean[];flats?:number[][]};
+type GeometryWitness = {signature:string; points:Point3[]; measures:number[]};
+function rigidWitness(shape:RigidShape, seen=new Set<object>()):GeometryWitness {
+  if(!shape||typeof shape!=='object'||seen.has(shape))throw Error('invalid or cyclic solid geometry');
+  seen.add(shape);
+  const points:Point3[]=[],measures:number[]=[];
+  let signature=shape.kind;
+  const point=(p:Point3)=>{if(!valid(p))throw Error('non-finite rigid geometry point');points.push([...p]);};
+  const measure=(v:number)=>{if(!Number.isFinite(v))throw Error('non-finite rigid geometry dimension');measures.push(v);};
+  if(shape.kind==='body'||shape.kind==='prism'){
+    const F=shape.F;
+    if(!F||![F.o,F.a,F.u,F.v].every(valid)||[F.a,F.u,F.v].some(v=>Math.abs(norm(v)-1)>EPS)||
+      Math.abs(dot(F.a,F.u))+Math.abs(dot(F.a,F.v))+Math.abs(dot(F.u,F.v))>EPS||
+      !Array.isArray(shape.poly)||shape.poly.length<3||
+      shape.poly.some(row=>!Array.isArray(row)||row.length!==2||!row.every(Number.isFinite)))throw Error('invalid rigid frame or profile');
+    signature+=':'+shape.poly.length;
+    if(shape.kind==='body'){
+      // Rotation around an axisymmetric meridian need not rotate the radial
+      // coordinate convention; world axis stations and radii suffice.
+      for(const [s,r] of shape.poly){point(add(F.o,scale(F.a,s)));measure(r);}
+    }else{
+      for(const z of [shape.s0!,shape.s1!])for(const [x,y] of shape.poly)
+        point(add(add(add(F.o,scale(F.a,z)),scale(F.u,x)),scale(F.v,y)));
+    }
+  }else if(shape.kind==='ball'){
+    point(shape.o!);measure(shape.r!);
+    if(shape.flats){
+      signature+=':flats:'+shape.flats.length;
+      for(const [nx,ny,nz,cut] of shape.flats){
+        point(add(shape.o!,[nx,ny,nz]));measure(cut);
+      }
+    }
+  }else if(shape.kind==='box'){
+    if(!valid(shape.half!)||!shape.axes||shape.axes.length!==3||!shape.axes.every(valid)||
+      shape.axes.some(v=>Math.abs(norm(v)-1)>EPS)||
+      Math.abs(dot(shape.axes[0],shape.axes[1]))+Math.abs(dot(shape.axes[0],shape.axes[2]))+Math.abs(dot(shape.axes[1],shape.axes[2]))>EPS)
+      throw Error('invalid rigid box geometry');
+    for(const i of [-1,1])for(const j of [-1,1])for(const k of [-1,1]){
+      const [x,y,z]=shape.half!;
+      point(add(add(add(shape.o!,scale(shape.axes[0],i*x)),scale(shape.axes[1],j*y)),scale(shape.axes[2],k*z)));
+    }
+  }else if(shape.kind==='tube'){
+    if(!shape.points||shape.points.length<2||shape.points.length!==shape.radii?.length||
+      !Array.isArray(shape.round)||shape.round.length!==2||shape.round.some(v=>typeof v!=='boolean'))throw Error('invalid rigid tube');
+    shape.points.forEach(point);shape.radii!.forEach(measure);
+    signature+=':'+shape.points.length+':'+JSON.stringify(shape.round);
+  }else throw Error('unsupported rigid geometry witness '+shape.kind);
+  if(shape.cut){
+    const cuts=Array.isArray(shape.cut)?shape.cut:[shape.cut];
+    for(const cut of cuts){
+      const witness=rigidWitness(cut,seen);
+      signature+='|cut('+witness.signature+')';
+      points.push(...witness.points);measures.push(...witness.measures);
+    }
+  }
+  seen.delete(shape);
+  return {signature,points,measures};
+}
+function follows(home:GeometryWitness,now:GeometryWitness,pose:(p:Point3)=>Point3):boolean {
+  return home.signature===now.signature&&home.points.length===now.points.length&&home.measures.length===now.measures.length&&
+    home.measures.every((v,i)=>Math.abs(v-now.measures[i])<=EPS)&&
+    home.points.every((p,i)=>norm(sub(pose(p),now.points[i]))<=EPS);
+}
+const isAngular=(group:MotionGroup):group is AngularGroup=>group.kind==='rotate'||group.kind==='screw';
+
 function exactSolids(assembly:Assembly, bindings:readonly SeatSolidBinding[], parts: Set<string>) {
   const out = new Map<string,Body>();
   const names = new Set<string>();
@@ -135,17 +209,38 @@ export function verifyBlueprintContactTrajectory(descriptor:TrajectoryDescriptor
     if(!Array.isArray(motions)||motions.some(g=>!g||!partIds.has(g.guide)||
       !Array.isArray(g.members)||!g.members.length||g.members.includes(g.guide)||new Set(g.members).size!==g.members.length||g.members.some((m:string)=>!partIds.has(m))||
       (g.kind==='translate'?(!valid(g.vector)||norm(g.vector)<=EPS):
-      g.kind==='rotate'?(!Number.isFinite(g.angleDeg)||Math.abs(g.angleDeg)<EPS||Math.abs(g.angleDeg)>=180*(frameCount-1)||
-        !g.members.includes(g.witness)):true))){
+      isAngular(g)?(!Number.isFinite(g.angleDeg)||Math.abs(g.angleDeg)<EPS||Math.abs(g.angleDeg)>=180*(frameCount-1)||
+        !g.members.includes(g.witness)||(g.kind==='screw'&&(!Number.isFinite(g.lead)||Math.abs(g.lead)<EPS||
+          !Number.isFinite(g.lead*g.angleDeg/360)))):true))){
       report.issues.push('missing exact trajectory binding or travel for every motion member and guide');return report;
     }
-    for(const g of motions.filter((m):m is RotationGroup=>m.kind==='rotate')){
+    // Distinct groups can share a stationary guide, but cannot independently
+    // claim a moving part or treat a moving guide as a stationary joint.
+    const groupIds=new Set<string>(), moving=new Map<string,string>();
+    for(const g of motions){
+      if(typeof g.id!=='string'||!g.id.trim()||groupIds.has(g.id)){report.issues.push('missing or duplicate motion group ID');return report;}
+      groupIds.add(g.id);
+      for(const id of g.members){
+        if(moving.has(id)||sheet.parts.find(p=>p.id===id)?.mount==='ground'){
+          report.issues.push('motion group has reused or grounded moving part: '+id);return report;
+        }
+        moving.set(id,g.id);
+      }
+    }
+    for(const g of motions)if(moving.has(g.guide)){
+      report.issues.push('moving guides or nested motion need explicit compound-joint verification: '+g.guide);return report;
+    }
+    for(const part of sheet.parts)if(moving.has(part.mount)&&moving.get(part.mount)!==moving.get(part.id)){
+      report.issues.push('attachment must follow its moving mount: '+part.id);return report;
+    }
+    for(const g of motions.filter(isAngular)){
       if(!contacts.some(c=>['hinge','pin'].includes(c.mode)&&((c.fromPart===g.guide&&g.members.includes(c.toPart))||
         (c.toPart===g.guide&&g.members.includes(c.fromPart))))){
         report.issues.push('rotating group '+g.id+' missing shaft-bearing axis contact');return report;
       }
     }
     const home = new Map<string,Point3>();
+    const homeGeometry=new Map<string,GeometryWitness>();
     const rotations = new Map<string,{o:Point3;axis:Point3;members:Point3[];previous:number;angle:number}>();
     if(bindings.length!==partIds.size){report.issues.push('trajectory bindings must cover every blueprint part');return report;}
     const issue=(frame:number,id:string,problem:string)=>{if(report.issues.length<50)report.issues.push('frame '+frame+' / '+id+': '+problem);};
@@ -154,6 +249,10 @@ export function verifyBlueprintContactTrajectory(descriptor:TrajectoryDescriptor
       try{
         const assembly=build(phase);
         const byPart=exactSolids(assembly,bindings,partIds);
+        const geometry=new Map([...byPart].map(([id,shape])=>[id,rigidWitness(shape)]));
+        if(frame===0)for(const [id,g] of geometry)homeGeometry.set(id,g);
+        for(const [id,g] of geometry)if(!moving.has(id)&&!follows(homeGeometry.get(id)!,g,p=>p))
+          issue(frame,id,'unassigned part or stationary guide changed geometry');
         for(const part of sheet.parts.filter(p=>p.mount==='ground')){
           const shape=byPart.get(part.id);
           if(!shape||!valid(A.boundsOf(shape).min)||Math.abs(A.boundsOf(shape).min[2])>EPS)
@@ -169,9 +268,11 @@ export function verifyBlueprintContactTrajectory(descriptor:TrajectoryDescriptor
           if(!Number.isFinite(share)||share<-EPS||share>1+EPS||norm(sub(movement,scale(group.vector,share)))>EPS||
             deltas.slice(2).some(d=>norm(sub(d,movement))>EPS))
             issue(frame,group.id,'moving group fails declared rigid translation or axis');
+          for(const n of group.members)if(!follows(homeGeometry.get(n)!,geometry.get(n)!,p=>add(p,movement)))
+            issue(frame,group.id,'part '+n+' fails rigid translation geometry (rotation or deformation)');
           if(frame===frameCount-1&&norm(sub(movement,group.vector))>EPS)issue(frame,group.id,'full declared travel not reached');
         }
-        for(const group of motions.filter((m):m is RotationGroup=>m.kind==='rotate')){
+        for(const group of motions.filter(isAngular)){
           const guide=byPart.get(group.guide)!;
           if(!bodyProfile(guide))throw Error('rotate guide must be actual cylindrical shaft or bore: '+group.guide);
           const origin=guide.F.o,axis=guide.F.a;
@@ -186,8 +287,15 @@ export function verifyBlueprintContactTrajectory(descriptor:TrajectoryDescriptor
           const advance=angleDelta(delta,old.previous);
           if(Math.abs(advance)>=Math.PI-EPS)issue(frame,group.id,'rotation crosses ambiguous half-turn in one frame');
           old.angle+=advance;old.previous=delta;
-          if(old.members.some((p,i)=>norm(sub(rotate(p,old.axis,delta),values[i]))>EPS))
-            issue(frame,group.id,'rotating group fails common angle, radius or axial coherence');
+          const travel=group.kind==='screw'?group.lead*old.angle/(2*Math.PI):0;
+          const axial=scale(old.axis,travel);
+          const fraction=old.angle/(group.angleDeg*Math.PI/180);
+          if(group.kind==='screw'&&(fraction<-EPS||fraction>1+EPS))issue(frame,group.id,'screw exceeds declared angular/axial travel');
+          if(old.members.some((p,i)=>norm(sub(add(rotate(p,old.axis,delta),axial),values[i]))>EPS))
+            issue(frame,group.id,group.kind==='screw'?'screw fails declared lead, direction, radius or common axial advance':'rotating group fails common angle, radius or axial coherence');
+          const pose=(p:Point3)=>add(add(old.o,rotate(sub(p,old.o),old.axis,delta)),axial);
+          for(const id of group.members)if(!follows(homeGeometry.get(id)!,geometry.get(id)!,pose))
+            issue(frame,group.id,'part '+id+' fails rigid angular geometry');
           if(frame===frameCount-1&&Math.abs(old.angle-group.angleDeg*Math.PI/180)>EPS)
             issue(frame,group.id,'full declared visible angular travel not reached');
         }

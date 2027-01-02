@@ -190,6 +190,76 @@ test('authored dispatch mechanism: support chain and both carriages checked with
   assert.equal(proof.contactIds.length,12);
 });
 
+import {screwRig} from './fixtures/contact-trajectory.parts';
+import {craftProblems} from './lib/mechanism-craft.mjs';
+
+test('real shaft, bore and visible material witness obey signed screw lead over two complete turns',()=>{
+  for(const [lead,angle] of [[1.25,720],[-.75,720],[.75,-720]]){
+    const {descriptor,screw,build}=screwRig(lead,angle);
+    const r=verifyBlueprintContactTrajectory(descriptor,101,build,[screw]);
+    assert.equal(r.status,'pass',r.issues.join('\n'));assert.equal(r.checkedFrames,101);
+    assert.deepEqual(r.contactIds,['shaft-seat','nut-pin','marker-seat']);
+  }
+  const {descriptor,screw,build}=screwRig(1.25);
+  for(const lead of [-1.25,2.5]){
+    const r=verifyBlueprintContactTrajectory(descriptor,101,build,[{...screw,lead}]);
+    assert.equal(r.status,'fail');assert.match(r.issues.join('\n'),/screw fails declared lead/);
+  }
+  for(const lead of [NaN,Infinity,0]){
+    assert.equal(verifyBlueprintContactTrajectory(descriptor,101,build,[{...screw,lead}]).status,'fail');
+  }
+  const malformed=verifyBlueprintContactTrajectory(descriptor,4,build,[{...screw,angleDeg:720}]);
+  assert.match(malformed.issues.join('\n'),/missing exact trajectory binding/);
+  const deformation=verifyBlueprintContactTrajectory(descriptor,101,p=>build(p,true),[screw]);
+  assert.match(deformation.issues.join('\n'),/frame 17.*nut fails rigid angular geometry/);
+  const clearance=verifyBlueprintContactTrajectory(descriptor,101,p=>build(p,false,true),[screw]);
+  assert.match(clearance.issues.join('\n'),/frame 17.*radial interference/);
+});
+test('geometry and multi-joint inventory are fail-closed when motion is omitted, duplicated, grounded or assigned to moving guides',()=>{
+  assert.match(verifyBlueprintContactTrajectory(descriptor,5,buildTrajectory,[]).issues.join('\n'),/unassigned part or stationary guide changed geometry/);
+  assert.match(verifyBlueprintContactTrajectory(descriptor,5,buildTrajectory,[...translations,{...translations[0],id:'duplicate'}]).issues.join('\n'),/reused or grounded moving part/);
+  assert.match(verifyBlueprintContactTrajectory(descriptor,5,buildTrajectory,[...translations,{...translations[0],members:['bearing'],guide:'shaft'}]).issues.join('\n'),/duplicate motion group ID/);
+  assert.match(verifyBlueprintContactTrajectory(descriptor,5,buildTrajectory,[...translations,{id:'ground',kind:'translate',members:['base'],guide:'shaft',vector:[1,0,0]}]).issues.join('\n'),/grounded moving part/);
+  assert.match(verifyBlueprintContactTrajectory(rotationDescriptor,5,buildRotation,[...translations,{...rotation,members:['bearing'],witness:'bearing'}]).issues.join('\n'),/attachment must follow/);
+  assert.match(verifyBlueprintContactTrajectory(rotationDescriptor,5,buildRotation,[...translations,rotation,
+    {id:'nested',kind:'translate',members:['rail'],guide:'bearing',vector:[1,0,0]}]).issues.join('\n'),/compound-joint verification/);
+  // Keep the correct marker and signed-distance contacts, but alter one
+  // otherwise hidden moving solid size; centre-only verification passed this.
+  const transformed=verifyBlueprintContactTrajectory(descriptor,101,p=>buildTrajectory(p,'reshape'),translations);
+  assert.match(transformed.issues.join('\n'),/frame 17.*slider fails rigid translation geometry/);
+});
+test('craft JSON gate permits screw kinematics only with a real signed lead and declared witness',()=>{
+  const rig=screwRig(1.25);
+  const plan={limit:'Thread profile is represented only by a cylindrical envelope.',claims:[{part:'nut',claim:'fixture claim',source:'docs/test'}],
+    parts:rig.descriptor.sheet.parts.map(part=>({ids:[part.id],mount:part.mount,purpose:part.purpose,
+      ...(part.id==='nut'?{claim:'nut'}:{})})),
+    motion:[{...rig.screw,action:'Rotate and advance',result:'Nut rises'}]};
+  assert.deepEqual(craftProblems(plan,plan.claims),[]);
+  for(const fault of [{lead:0},{lead:NaN},{angleDeg:0},{witness:'ghost'}]){
+    assert.match(craftProblems({...plan,motion:[{...plan.motion[0],...fault}]},plan.claims).join('; '),/screw requires/);
+  }
+});
+
+test('ordered production craft trajectory uses screw lead from the registered craft JSON and rejects a wrong lead',async()=>{
+  const rig=screwRig(1.25),root=fs.mkdtempSync(path.join(os.tmpdir(),'wasat-screw-'));
+  try{
+    const slug='screw',topic=path.join(root,'src','projects',slug),content=path.join(root,'projects',slug,'content');
+    fs.mkdirSync(topic,{recursive:true});fs.mkdirSync(path.join(content,'mechanisms'),{recursive:true});
+    const fixture=path.resolve('scripts/fixtures/contact-trajectory.parts.ts');
+    fs.writeFileSync(path.join(topic,'rig.parts.ts'),
+      'export {screwStateSweep as stateSweep,screwContactTrajectory as contactTrajectory,SCREW_MECHANISM as MECHANISM} from '+JSON.stringify(fixture)+';');
+    const plan={parts:rig.descriptor.sheet.parts.map(p=>({ids:[p.id],mount:p.mount})),motion:[rig.screw]};
+    const file=path.join(content,'mechanisms','rig.craft.json');fs.writeFileSync(file,JSON.stringify(plan));
+    const reg={productionFlowVersion:1,scenes:{s:{mode:'mechanism',mechanism:'rig'}},mechanisms:{rig:{craft:{model:'rig.parts.ts'}}}};
+    const timeline={scenes:[{id:'s',durationInFrames:101}]};
+    const ok=await inspectCraftTrajectory(root,slug,reg,timeline);
+    assert.deepEqual(ok.issues,[]);assert.equal(ok.reports[0].checkedFrames,101);
+    fs.writeFileSync(file,JSON.stringify({...plan,motion:[{...rig.screw,lead:-rig.screw.lead}]}));
+    const bad=await inspectCraftTrajectory(root,slug,reg,timeline);
+    assert.match(bad.issues.join('\n'),/screw fails declared lead/);
+  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
 import {contactTrajectory as attentionProof, stateSweep as attentionSweep, motion as attentionMotion} from './fixtures/attention-slide.parts';
 
 test('documented AI adapter follows both carriage and emitter across the powered stroke',()=>{

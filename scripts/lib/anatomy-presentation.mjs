@@ -1,7 +1,7 @@
 const text=v=>typeof v==='string'&&v.trim().length>0;
 const canon=v=>String(v??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const THEMES={
-  assembly:{format:'assembly-cutaway',templates:['live-section','same-event'],visual:'Знакомый предмет → узел → исходная форма и видимый эффект.'},
+  assembly:{format:'assembly-cutaway',templates:['live-section','same-event'],visual:'Знакомый предмет → узел → исходная форма и видимый эффект.',implementation:'src/lib/anatomy-spatial-director.ts',example:'AnatomySpatialReveal',guide:'docs/anatomy-spatial-direction.md'},
   process:{format:'flow',templates:['same-event'],visual:'Один различимый сигнал или предмет проходит путь; каждый шаг меняет состояние.'},
   comparison:{format:'paired-cases',templates:['one-variable','same-event'],visual:'Два состояния в одном масштабе; условие и результат видны одновременно.'},
   location:{format:'map',templates:['same-event'],visual:'Маршрут на карте ведёт к изменению на том же участке.'},

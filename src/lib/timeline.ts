@@ -2,7 +2,7 @@
 export type Word = {text: string; startFrame: number; endFrame: number; status: string};
 export type Page = {text: string; startFrame: number; endFrame: number; words: Word[]};
 export type Beat = {id: string; word: string; frame: number | null; status: string};
-export type SfxEvent = {duck?: boolean; peakFrame?: number; file: string; frame: number; volume: number; reason: string};
+export type SfxEvent = {provenance?: {assetSha256: string; material?: string; materialEffect?: string; materialKind?: "recorded" | "stylized"; pan?: number; position?: {x:number; reason:string}; sourceSha256?: string}; duck?: boolean; peakFrame?: number; file: string; frame: number; volume: number; reason: string};
 export type SceneData = {
   motion?: {duration: number; knots: [number, number][]};
   episodeFrames?: number;

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {checkPresentation,recommendPresentation,presentationKinds} from './lib/anatomy-presentation.mjs';
 assert.equal(recommendPresentation(presentationKinds).length,7);
 assert.equal(recommendPresentation(['assembly','assembly']).length,1);
+assert.equal(recommendPresentation(['assembly'])[0].example,'AnatomySpatialReveal');
 assert.throws(()=>recommendPresentation(['wat']));
 const test=(show,demos=[])=>{
  const reg={eventDirection:{presentation:{enabled:true,mainQuestion:'почему?',visualAnswer:'включается клетка',openingProof:'первая ячейка'},scenes:{a:{presentation:{why:'видна причина',phoneEvidence:'меняется поле',stayOrMove:'показать обе стороны',...show},demonstrations:demos}}}};

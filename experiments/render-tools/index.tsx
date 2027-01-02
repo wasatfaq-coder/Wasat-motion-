@@ -18,8 +18,14 @@ function Trial({canvas}: {canvas: boolean}) {
 }
 function SvgTrial() {return <Trial canvas={false}/>;}
 function CanvasTrial() {return <Trial canvas/>;}
+import {SpatialReveal3D,SpatialRevealSvg,SpatialRevealMute,SpatialRevealSvgMute} from './SpatialReveal';
+import {revealFrames} from '../../src/lib/anatomy-spatial-reveal';
 function Root() {
   return <>
+    <Composition id="SpatialRevealSvg" component={SpatialRevealSvg} {...FORMAT} durationInFrames={revealFrames}/>
+    <Composition id="SpatialReveal3D" component={SpatialReveal3D} {...FORMAT} durationInFrames={revealFrames}/>
+    <Composition id="SpatialRevealSvgMute" component={SpatialRevealSvgMute} {...FORMAT} durationInFrames={revealFrames}/>
+    <Composition id="SpatialRevealMute" component={SpatialRevealMute} {...FORMAT} durationInFrames={revealFrames}/>
     <Composition id="SignalGridSvg" component={SvgTrial} {...FORMAT} durationInFrames={GRID_FRAMES}/>
     <Composition id="SignalGridCanvas" component={CanvasTrial} {...FORMAT} durationInFrames={GRID_FRAMES}/>
   </>;

@@ -56,9 +56,24 @@ jobs:
       - name: live CadQuery, Blender, Three.js and Rapier handoff
         if: ${{ !cancelled() && steps.modeling-tools.outcome == 'success' }}
         run: npm run test:modeling-stack:live
-      - name: live cinematic control and sampled exact 360x640 frames
+      - name: provision exact Chrome headless shell for spatial WebGL
         if: ${{ !cancelled() && steps.modeling-tools.outcome == 'success' }}
-        run: npm run test:modeling-direction:live
+        id: spatial-browser
+        run: |
+          # Full Chrome 159 in single-process mode crashes SwANGLE on this runner.
+          # Use the corresponding official Chrome for Testing headless shell, not a mock renderer.
+          version=159.0.8154.112
+          archive="$RUNNER_TEMP/wasat-control-chrome.zip"
+          destination="$RUNNER_TEMP/wasat-control-chrome"
+          curl --fail --location --retry 2 "https://storage.googleapis.com/chrome-for-testing-public/$version/linux64/chrome-headless-shell-linux64.zip" -o "$archive"
+          echo "698e182d4e1144476a76e1453057a7cd8b4a5532270ff8813942df620b02a802  $archive" | sha256sum --check
+          unzip -q "$archive" -d "$destination"
+          executable="$destination/chrome-headless-shell-linux64/chrome-headless-shell"
+          "$executable" --version | grep -F "$version"
+          echo "path=$executable" >> "$GITHUB_OUTPUT"
+      - name: live cinematic control and sampled exact 360x640 frames
+        if: ${{ !cancelled() && steps.spatial-browser.outcome == 'success' }}
+        run: npm run test:modeling-direction:live -- --browser "${{ steps.spatial-browser.outputs.path }}"
       - name: audit shared core
         if: ${{ !cancelled() && steps.provision.outcome == 'success' }}
         run: node scripts/audit.mjs
